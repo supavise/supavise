@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"net/http"
-	"sort"
 	"strconv"
 	"strings"
 
@@ -413,26 +412,10 @@ func roleLabel(base int) string {
 	return "member"
 }
 
-// allowedActions lists the actions the entries grant, for the v2 summary.
-func allowedActions(perms []members.Permission) []string {
-	seen := map[string]bool{}
-	out := []string{}
-	for _, p := range perms {
-		if p.Restrictive {
-			continue
-		}
-		for _, a := range p.Actions {
-			if !seen[a] {
-				seen[a] = true
-				out = append(out, a)
-			}
-		}
-	}
-	sort.Strings(out)
-	return out
-}
-
-// permissionsV2 summarizes the caller's role per organization and per project.
+// permissionsV2 answers what Studio's useGrant reads: per organization and per project the caller's
+// role and the FGA permission ids it holds (fga_permissions.go). The ids come from the same rules
+// the routes are checked by. A project entry lists the ids of a project-scoped role on that
+// project, evaluated with that role's entries taking over, as the server does.
 func (s *Server) permissionsV2(w http.ResponseWriter, r *http.Request) error {
 	a, err := s.callerAccess(r)
 	if err != nil {
@@ -447,12 +430,12 @@ func (s *Server) permissionsV2(w http.ResponseWriter, r *http.Request) error {
 		ref := orgRef(&orgs[i])
 		m := a.Membership(orgs[i].ID)
 		entry := map[string]any{"slug": orgs[i].Slug, "role": roleLabel(m.RoleID), "projects": []any{},
-			"permissions": allowedActions(a.Permissions([]members.OrgRef{ref}))}
+			"permissions": fgaOrgIDs(a, ref, m)}
 		var projects []any
 		for _, sr := range m.Scoped {
 			for _, pref := range sr.Refs {
 				projects = append(projects, map[string]any{"ref": pref, "role": roleLabel(sr.BaseRoleID),
-					"permissions": allowedActions(members.PermissionsOfRole(sr.BaseRoleID))})
+					"permissions": fgaIDs(a, ref, pref)})
 			}
 		}
 		if projects != nil {
