@@ -110,6 +110,7 @@ func CheckExtensionFilesFrom(oldArt, art string, installed []InstalledExtension)
 	c.scripts = scanScripts(c.extDir)
 	if oldArt != "" {
 		c.oldDir = firstDir(oldArt, extensionDirs)
+		c.oldLibs = libNames(oldArt)
 	}
 	found := map[string]*ExtensionProblem{}
 	relabels := map[ExtensionRelabel]bool{}
@@ -260,7 +261,27 @@ type extChecker struct {
 	// oldDir is the extension directory of the project's current release, "" when unknown.
 	oldDir  string
 	libs    map[string]bool
+	oldLibs map[string]bool // the libraries of the current release; nil when it is not known
 	scripts map[string]*extScripts
+}
+
+// needsLib reports whether the target release has to ship the library lib for x. When the current
+// release is known the answer is what the project already does: it needs the library if the
+// current release ships it, and runs without one if it does not (pgmq 1.5.1 is plain SQL, and its
+// control file still names $libdir/pgmq, which no release ships). When it is not known, an
+// extension whose control file names a library (scan) and whose installed version's install script
+// mentions no library is plain SQL too. A wrong guess is caught after the start: VerifyExtensions
+// fails on a C function whose library is missing, and the upgrade rolls back.
+func (c *extChecker) needsLib(x InstalledExtension, lib string, scan bool) bool {
+	if c.oldLibs != nil {
+		return c.oldLibs[lib]
+	}
+	if scan {
+		if raw, err := os.ReadFile(filepath.Join(c.extDir, x.Name+"--"+x.Version+".sql")); err == nil {
+			return bytes.Contains(raw, []byte("MODULE_PATHNAME")) || bytes.Contains(raw, []byte("$libdir"))
+		}
+	}
+	return true
 }
 
 // sameSurface reports whether the install script of version from in the current release and the one
@@ -327,7 +348,7 @@ func (c *extChecker) reason(x InstalledExtension) (string, *ExtensionRelabel) {
 			return "", relabel
 		}
 		lib := strings.TrimPrefix(mp, "$libdir/")
-		if !c.libs[lib] {
+		if !c.libs[lib] && c.needsLib(x, lib, true) {
 			return fmt.Sprintf("the target release does not ship the library %s", lib), nil
 		}
 		return "", relabel
@@ -341,7 +362,7 @@ func (c *extChecker) reason(x InstalledExtension) (string, *ExtensionRelabel) {
 			break
 		}
 	}
-	if versioned && !c.libs[x.Name+"-"+x.Version] {
+	if versioned && !c.libs[x.Name+"-"+x.Version] && c.needsLib(x, x.Name+"-"+x.Version, false) {
 		return fmt.Sprintf("the target release does not ship the library %s-%s that this version uses", x.Name, x.Version), nil
 	}
 	return "", relabel

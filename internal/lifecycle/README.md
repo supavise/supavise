@@ -375,6 +375,13 @@ changes:
 An upgrade never runs `ALTER EXTENSION UPDATE`: the owner updates extensions once the project is on the
 new release. A GoTrue or PostgREST upgrade skips these checks.
 
+The library rule follows what the project already does when the current release is known: an extension
+needs its library on the target if the current release ships it, and runs without one if it does not
+(`pgmq` 1.5.1 is plain SQL and its control file still names `$libdir/pgmq`, which no release ships; the
+first version of this check refused every project with pgmq). When the current release is not known, an
+extension whose install script of the installed version mentions neither `MODULE_PATHNAME` nor `$libdir`
+is treated as plain SQL. `VerifyExtensions` is the net under both guesses.
+
 **Labels that changed alone.** A release can bump an extension's version without touching its SQL
 (`pg_graphql` 1.6.2 to 1.6.3 ships `pg_graphql--1.6.3.sql` only: no install script of 1.6.2, no update
 script). When the project's current release and the target both ship the install script of the two

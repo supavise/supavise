@@ -193,3 +193,35 @@ func TestUpgradeWithoutFollowUpsDoesNotCallThePlane(t *testing.T) {
 		t.Fatalf("follow-ups = %+v", h.plane.followUps)
 	}
 }
+
+// pgmq 1.5.1 is plain SQL: its control file names $libdir/pgmq and no release ships that library.
+// A project with it must not be refused for a library that never existed, while a library the
+// current release shipped and the target drops still is.
+func TestExtensionWithoutCompiledCodeNeedsNoLibrary(t *testing.T) {
+	mk := func(libs []string, script string) string {
+		art := fakePostgresArtifact(t, map[string]string{"pgmq": "default_version = '1.5.1'\nmodule_pathname = '$libdir/pgmq'\n"}, nil, libs)
+		if err := os.WriteFile(filepath.Join(art, "share/postgresql/extension/pgmq--1.5.1.sql"), []byte(script), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return art
+	}
+	inst := []InstalledExtension{{Database: "postgres", Name: "pgmq", Version: "1.5.1"}}
+	plain, withC := "create schema pgmq;\n", "create function pgmq.f() returns int as 'MODULE_PATHNAME', 'f' language c;\n"
+
+	// Neither release ships a library: nothing was running from one.
+	if probs, _ := CheckExtensionFilesFrom(mk(nil, plain), mk(nil, plain), inst); len(probs) != 0 {
+		t.Fatalf("both releases without a library: %v", probs)
+	}
+	// The current release is not known: the install script of the installed version says it is plain SQL.
+	if probs := CheckExtensionFiles(mk(nil, plain), inst); len(probs) != 0 {
+		t.Fatalf("a plain SQL script: %v", probs)
+	}
+	// The script names the library: still refused.
+	if probs := CheckExtensionFiles(mk(nil, withC), inst); len(probs) != 1 || !strings.Contains(probs[0].Reason, "library pgmq") {
+		t.Fatalf("compiled code without its library: %v", probs)
+	}
+	// The current release shipped the library and the target does not: refused, whatever the script says.
+	if probs, _ := CheckExtensionFilesFrom(mk([]string{"pgmq"}, plain), mk(nil, plain), inst); len(probs) != 1 {
+		t.Fatalf("a dropped library: %v", probs)
+	}
+}

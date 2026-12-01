@@ -299,6 +299,8 @@ func TestStockObjectsOfAProjectAreNotUnmodeledObjects(t *testing.T) {
 		{"event trigger", "pgrst_drop_watch", true},
 		{"event trigger", "issue_pg_net_access", true},
 		{"event trigger", "issue_graphql_placeholder", true},
+		{"event trigger", "issue_pg_graphql_access", true},
+		{"event trigger", "issue_pg_cron_access", true},
 		{"event trigger", "graphql_watch_ddl", true},
 		{"event trigger", "grant_pg_net_access", true},
 		{"event trigger", "audit_ddl", false},
