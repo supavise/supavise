@@ -275,7 +275,8 @@ func TestStudioEnv(t *testing.T) {
 	cfg.Ports.Studio = 37040
 	env := studioEnv(cfg, false)
 	want := map[string]string{
-		"HOSTNAME":                        "127.0.0.1",
+		"HOST":                            "127.0.0.1", // Nitro
+		"HOSTNAME":                        "127.0.0.1", // the previous artifact's Next server
 		"PORT":                            "37040",
 		"NEXT_PUBLIC_API_URL":             "https://api.example.com/platform",
 		"NEXT_PUBLIC_GOTRUE_URL":          "https://api.example.com/auth/v1",
@@ -287,6 +288,7 @@ func TestStudioEnv(t *testing.T) {
 		"NEXT_PUBLIC_MCP_URL":             "https://api.example.com/mcp",
 		"SUPAVISE_MANAGEMENT_API_URL":     "http://127.0.0.1:7000",
 		"SUPAVISE_PROJECT_URL_TEMPLATE":   "https://{ref}.api.example.com",
+		"SUPAVISE_DASHBOARD_URL":          "https://studio.example.com",
 	}
 	for k, v := range want {
 		if env[k] != v {
@@ -345,7 +347,7 @@ func TestStudioEnvOffersSSOOnlyWithAProvider(t *testing.T) {
 	if got == "" || strings.Contains(got, "sign_in_with_sso") {
 		t.Fatalf("with a provider the list is %q, which must not disable the SSO sign-in", got)
 	}
-	for _, f := range []string{"dashboard_auth:sign_up", "dashboard_auth:sign_in_with_github", "dashboard_auth:show_tos"} {
+	for _, f := range []string{"dashboard_auth:sign_up", "dashboard_auth:sign_in_with_github", "dashboard_auth:show_tos", "mcp:feedback"} {
 		if !strings.Contains(got, f) {
 			t.Errorf("%s is no longer disabled: %q", f, got)
 		}
