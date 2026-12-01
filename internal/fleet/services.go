@@ -314,9 +314,14 @@ func storageEnv(cfg *config.Config, c *creds, credToken string) (map[string]stri
 // shows NEXT_PUBLIC_MCP_URL (a placeholder in the build). Patch 0004 serves the route
 // api.<domain>/mcp forwards to: it calls the Management API at SUPAVISE_MANAGEMENT_API_URL on
 // loopback with the caller's token, and answers get_project_url from
-// SUPAVISE_PROJECT_URL_TEMPLATE. Both are read per request, not substituted into the build.
+// SUPAVISE_PROJECT_URL_TEMPLATE, and builds notebook links on SUPAVISE_DASHBOARD_URL. All three are read
+// per request, not substituted into the build.
 func studioEnv(cfg *config.Config, sso bool) map[string]string {
 	env := map[string]string{
+		// Nitro (the server of the current artifact) binds HOST and ignores HOSTNAME, and without HOST it binds
+		// every interface. The Next server of the previous artifact reads HOSTNAME and ignores HOST. Both are
+		// set, so the unit binds the loopback whichever artifact runs it (a rollback keeps working).
+		"HOST":                    "127.0.0.1",
 		"HOSTNAME":                "127.0.0.1",
 		"PORT":                    strconv.Itoa(cfg.Ports.Studio),
 		"NEXT_PUBLIC_API_URL":     cfg.APIURL() + "/platform",
@@ -342,6 +347,8 @@ func studioEnv(cfg *config.Config, sso bool) map[string]string {
 		env["NEXT_PUBLIC_MCP_URL"] = cfg.APIURL() + "/mcp"
 		env["SUPAVISE_MANAGEMENT_API_URL"] = adminURL(cfg)
 		env["SUPAVISE_PROJECT_URL_TEMPLATE"] = projectURLTemplate(cfg)
+		// The base of the links in notebook results (<dashboard>/project/{ref}/explorer/notebook/{id}).
+		env["SUPAVISE_DASHBOARD_URL"] = cfg.DashboardURL()
 	}
 	return env
 }
@@ -385,7 +392,8 @@ func projectWSScheme(cfg *config.Config) string {
 
 // studioDisabledByDefault is the list of features Studio's build disables before login
 // (studio/placeholders.json, NEXT_PUBLIC_DISABLED_FEATURES): public sign-up, GitHub and ChatGPT
-// sign-in, SSO, the testimonial and the terms notice. A test keeps it equal to the file.
+// sign-in, SSO, the testimonial and the terms notice, and the Feedback group of Connect > MCP (its tools
+// post to a Supabase-owned project). A test keeps it equal to the file.
 var studioDisabledByDefault = []string{
 	"dashboard_auth:sign_up",
 	"dashboard_auth:sign_in_with_github",
@@ -393,6 +401,7 @@ var studioDisabledByDefault = []string{
 	"dashboard_auth:sign_in_with_sso",
 	"dashboard_auth:show_testimonial",
 	"dashboard_auth:show_tos",
+	"mcp:feedback",
 }
 
 // StudioDisabledFeatures is the list Studio is started with: the default list, without the

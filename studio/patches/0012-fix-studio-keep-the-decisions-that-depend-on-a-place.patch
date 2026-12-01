@@ -1,0 +1,68 @@
+From b120fb187dcbffc3317d13f547e1e2b06d932fcc Mon Sep 17 00:00:00 2001
+From: supavise <supavise@users.noreply.invalid>
+Date: Tue, 1 Dec 2026 10:19:35 -0700
+Subject: [PATCH 12/13] fix(studio): keep the decisions that depend on a
+ placeholder at run time
+
+The platform build inlines a placeholder for an optional value and the server replaces it when it
+starts (an empty value means the feature is off). The bundler sees a literal string in
+`HCAPTCHA_SITE_KEY && <HCaptcha/>` and in `if (!proxyUrl && !sdkKey)`, takes the value for set, and
+drops the guard: the sign-in forms showed an hCaptcha widget that could not initialize and blocked the
+sign-in on every node without a site key, and ConfigCat started a client without a key. Reading the
+value through a split of it keeps the decision at run time. The placeholder is still replaced as a whole.
+---
+ apps/studio/components/interfaces/SignIn/SignIn.utils.ts | 7 ++++++-
+ apps/studio/lib/server/configcat.ts                      | 3 ++-
+ packages/common/configcat.ts                             | 4 +++-
+ 3 files changed, 11 insertions(+), 3 deletions(-)
+
+diff --git a/apps/studio/components/interfaces/SignIn/SignIn.utils.ts b/apps/studio/components/interfaces/SignIn/SignIn.utils.ts
+index 6a7c99ef..f163a2c9 100644
+--- a/apps/studio/components/interfaces/SignIn/SignIn.utils.ts
++++ b/apps/studio/components/interfaces/SignIn/SignIn.utils.ts
+@@ -10,7 +10,12 @@ import type { useTrackFunnelError } from '@/lib/telemetry/use-track-funnel-error
+  * widget cannot initialize and would block sign-in; callers treat a missing
+  * captcha ref as "no token".
+  */
+-export const HCAPTCHA_SITE_KEY = process.env.NEXT_PUBLIC_HCAPTCHA_SITE_KEY
++// [Supavise] The platform build inlines a placeholder here and the server replaces it when it starts
++// (studio/placeholders.json; an empty value means no captcha). A bundler that sees a literal string
++// in `HCAPTCHA_SITE_KEY && <HCaptcha/>` decides at build time that a key is set and drops the guard,
++// so the widget showed on every node. Taking the first part of a split keeps the decision at run time.
++export const HCAPTCHA_SITE_KEY =
++  process.env.NEXT_PUBLIC_HCAPTCHA_SITE_KEY?.split('|')[0] || undefined
+ 
+ type TrackFunnelError = ReturnType<typeof useTrackFunnelError>
+ 
+diff --git a/apps/studio/lib/server/configcat.ts b/apps/studio/lib/server/configcat.ts
+index ecbab5f5..d1fdc555 100644
+--- a/apps/studio/lib/server/configcat.ts
++++ b/apps/studio/lib/server/configcat.ts
+@@ -31,7 +31,8 @@ function buildUser(userEmail?: TrustedUserEmail, customAttributes?: Record<strin
+ function getServerClient() {
+   if (serverClient) return serverClient
+ 
+-  const proxyUrl = process.env.NEXT_PUBLIC_CONFIGCAT_PROXY_URL
++  // [Supavise] Split, so that the test below stays a run-time decision (see packages/common/configcat.ts).
++  const proxyUrl = process.env.NEXT_PUBLIC_CONFIGCAT_PROXY_URL?.split('|')[0] || undefined
+   const sdkKey = process.env.NEXT_PUBLIC_CONFIGCAT_SDK_KEY
+ 
+   if (!proxyUrl && !sdkKey) {
+diff --git a/packages/common/configcat.ts b/packages/common/configcat.ts
+index f8a40509..928e625a 100644
+--- a/packages/common/configcat.ts
++++ b/packages/common/configcat.ts
+@@ -16,7 +16,9 @@ let client: configcat.IConfigCatClient
+ async function getClient() {
+   if (client) return client
+ 
+-  const proxyUrl = process.env.NEXT_PUBLIC_CONFIGCAT_PROXY_URL
++  // [Supavise] Split, so that the test below stays a run-time decision: the platform build inlines a
++  // placeholder that the server replaces at start, and a bundler would otherwise take it for a set value.
++  const proxyUrl = process.env.NEXT_PUBLIC_CONFIGCAT_PROXY_URL?.split('|')[0] || undefined
+   const sdkKey = process.env.NEXT_PUBLIC_CONFIGCAT_SDK_KEY
+ 
+   if (!sdkKey && !proxyUrl) {
+-- 
+2.50.1 (Apple Git-155)
+

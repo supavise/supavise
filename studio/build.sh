@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
-# Builds upstream Studio in platform mode, applies studio/patches/*.patch, and packages
-# it like the slim-services studio artifact (app/ bin/ node/ share/), so the systemd unit is unchanged.
+# Builds upstream Studio (TanStack Start on Vite and Nitro) in platform mode, applies
+# studio/patches/*.patch, and packages it like the slim-services studio artifact (app/ bin/ node/
+# share/): app/apps/studio/.output is Nitro's self-contained node-server output, bin/studio starts it.
 #
 #   studio/build.sh <platform>
 #
-# platform: linux-amd64 or linux-arm64 (the host must match; there is no cross build, because Next
-# traces native modules such as sharp for the build host). darwin-arm64 works for local packaging
-# checks together with STUDIO_PREBUILT; the real build needs ~8 GB RAM and is meant for CI
-# (see studio/ci-prepare.sh and studio/README.md).
+# platform: linux-amd64 or linux-arm64 (the host must match; there is no cross build, because Nitro
+# traces native modules for the build host). darwin-arm64 works for local packaging checks together
+# with STUDIO_PREBUILT; the real build needs ~8 GB RAM and is meant for CI (see studio/ci-prepare.sh
+# and studio/README.md).
 #
 # Output: $STUDIO_OUT (default studio/dist)/supavise-studio-<tag>-p<N>-<platform>.tar.zst plus a line in
 # SHA256SUMS next to it.
@@ -17,10 +18,9 @@
 #   STUDIO_WORK           scratch directory (default studio/.build-cache/work-<platform>)
 #   STUDIO_CACHE          download cache for node (default studio/.build-cache/dl)
 #   STUDIO_OUT            output directory (default studio/dist)
-#   STUDIO_BUILD_HEAP_MB  V8 heap cap per Next build process (default 4096)
-#   STUDIO_BUILD_WORKERS  Next static-generation workers (default 1; Next's own default is CPU count - 1)
-#   STUDIO_PREBUILT       an existing apps/studio directory that already holds .next/standalone, .next/static
-#                         and public/: skip fetch, install and build, only package (used by tests)
+#   STUDIO_BUILD_HEAP_MB  V8 heap cap of the build process (default 4096)
+#   STUDIO_PREBUILT       an existing apps/studio directory that already holds .output/ and routeTree.gen.ts:
+#                         skip fetch, install and build, only package (used by tests)
 #   STUDIO_PREBUILT_PLACEHOLDERS  placeholders.json that matches STUDIO_PREBUILT (default placeholders.json)
 #   STUDIO_NODE_DIR       use this node distribution (needs bin/node) instead of downloading one
 #   STUDIO_UNTIL=prune    stop after fetch, patch, prune and the lockfile check (a light preflight)
@@ -32,20 +32,22 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="$(cd "$HERE/.." && pwd)"
 
 # ---- pins -------------------------------------------------------------------------------------
-# Full commit of the upstream tag in internal/versions/versions.yaml (studio.tag = 2026.10.05-sha-94b8b06). The short
+# Full commit of the upstream tag in internal/versions/versions.yaml (studio.tag = 2026.11.30-sha-2135b29). The short
 # sha in the tag must be a prefix of this value; bump both together.
-PINNED_COMMIT=94b8b06eb294cf6b217c68d30357566cc8f146d9
-# Build and runtime toolchain. NODE_VERSION is the latest 22.x at the time of writing; the slim
-# artifact of the same Studio runs on 22.20.0. PNPM_VERSION and TURBO_VERSION are what upstream's
-# apps/studio/Dockerfile uses at this commit.
-NODE_VERSION=22.23.3
-PNPM_VERSION=11.13.1
-TURBO_VERSION=2.9.14
+PINNED_COMMIT=2135b29416831c0c9bec554c86dd2d806577a085
+# Build and runtime toolchain. Upstream requires Node 26.x and pnpm 12.21 (engines, engineStrict: an
+# older pnpm or node fails the install); NODE_VERSION is the newest Node 26 release at the time of
+# writing (upstream's .nvmrc is 26.13.1) and is also the runtime of the artifact. PNPM_VERSION and
+# TURBO_VERSION are what upstream's apps/studio/Dockerfile uses at this commit. The checksums are
+# the lines of https://nodejs.org/dist/v$NODE_VERSION/SHASUMS256.txt.
+NODE_VERSION=26.14.0
+PNPM_VERSION=12.21.0
+TURBO_VERSION=2.11.10
 node_sha256() {
   case "$1" in
-    linux-amd64)  echo 1084aa36196bba4c3a5e69a1ee388a6e4ff729dad09445fbcd434b28fe3c24af ;;
-    linux-arm64)  echo 5ced2d48d1d7198739b7f86804de0171aefb6823b684b12341d3321afc3cb0b2 ;;
-    darwin-arm64) echo 23b25245dcfb9af7262f8ff142e9e2e0af025368117329e7a7458a51e5922f53 ;;
+    linux-amd64)  echo a7fa9204c3f21869de0e3e6658ad8fbd119ade99de373d5791c3b72a7f34341c ;;
+    linux-arm64)  echo 206121672327663b8b41d73a3a72bd412f4e5d336aad55cbdb3abe4af06787c7 ;;
+    darwin-arm64) echo 1c65aaa7d4f1a86e3448f09c536ea45f6e23e2ef472390eee080e9a8deb9a1fe ;;
     *) return 1 ;;
   esac
 }
@@ -100,8 +102,6 @@ WORK="${STUDIO_WORK:-$HERE/.build-cache/work-$PLATFORM}"
 CACHE="${STUDIO_CACHE:-$HERE/.build-cache/dl}"
 OUT="${STUDIO_OUT:-$HERE/dist}"
 HEAP_MB="${STUDIO_BUILD_HEAP_MB:-4096}"
-WORKERS="${STUDIO_BUILD_WORKERS:-1}"
-[[ "$WORKERS" =~ ^[1-9][0-9]*$ ]] || die "STUDIO_BUILD_WORKERS must be a positive integer, got '$WORKERS'"
 mkdir -p "$WORK" "$CACHE" "$OUT"
 touch "$WORK/.supavise-studio-work"   # cleanup below only removes a directory carrying this marker
 
@@ -112,7 +112,7 @@ if [[ -z "${STUDIO_PREBUILT:-}" ]]; then
   if [[ -r /proc/meminfo ]]; then
     mem_kb=$(awk '/^MemTotal:/{print $2}' /proc/meminfo); swap_kb=$(awk '/^SwapTotal:/{print $2}' /proc/meminfo)
     if [[ $((mem_kb + swap_kb)) -lt $((11 * 1024 * 1024)) ]]; then
-      printf 'warning: %d MB RAM + %d MB swap; next build peaks near 8 GB. Run studio/ci-prepare.sh to add swap.\n' \
+      printf 'warning: %d MB RAM + %d MB swap; the build peaks near 8 GB. Run studio/ci-prepare.sh to add swap.\n' \
         $((mem_kb / 1024)) $((swap_kb / 1024)) >&2
     fi
   fi
@@ -148,7 +148,7 @@ log "node $(node --version)"
 
 # ---- fetch, patch, install, build -------------------------------------------------------------
 if [[ -z "${STUDIO_PREBUILT:-}" ]]; then
-  export NEXT_TELEMETRY_DISABLED=1 TURBO_TELEMETRY_DISABLED=1 DO_NOT_TRACK=1 CI=1 npm_config_update_notifier=false
+  export TURBO_TELEMETRY_DISABLED=1 DO_NOT_TRACK=1 CI=1 npm_config_update_notifier=false
   PNPM_HOME_DIR="$TOOLS/pnpm"
   if [[ ! -x "$PNPM_HOME_DIR/node_modules/.bin/pnpm" ]]; then
     log "installing pnpm@$PNPM_VERSION"
@@ -184,7 +184,7 @@ if [[ -z "${STUDIO_PREBUILT:-}" ]]; then
   fi
 
   # The platform build must not inherit the self-hosted defaults that upstream keeps in a dotenv
-  # file next to Studio (Next loads it at build time and would bake its URLs into the bundle and
+  # file next to Studio (Vite loads it at build time and would bake its URLs into the bundle and
   # the CSP). Everything is passed explicitly below instead.
   UPSTREAM_DOTENV="$SRC/apps/studio/.e""nv"
   rm -f "$UPSTREAM_DOTENV"
@@ -208,9 +208,11 @@ if [[ -z "${STUDIO_PREBUILT:-}" ]]; then
       --store-dir "$WORK/pnpm-store" --network-concurrency 8 --child-concurrency 2 --reporter=append-only)
 
   # Placeholder build-time values from placeholders.json, then the fixed platform settings. The
-  # build must not pick up anything from the runner's environment that Studio would inline.
-  log "next build (platform mode)"
-  for v in $(compgen -e | grep -E '^(NEXT_PUBLIC_|SUPABASE_|VERCEL|SENTRY_|CSP_|NIMBUS_|NEXT_RUNTIME|MAINTENANCE_MODE|ANALYZE|FORCE_ASSET_CDN)' || true); do unset "$v"; done
+  # build must not pick up anything from the runner's environment that Studio would inline
+  # (vite.config.ts inlines every NEXT_PUBLIC_* it finds, loadEnv gives process.env priority over
+  # dotenv files, and nitro reads VERCEL* to choose its target).
+  log "vite build (platform mode)"
+  for v in $(compgen -e | grep -E '^(NEXT_PUBLIC_|SUPABASE_|VERCEL|SENTRY_|CSP_|NIMBUS_|MAINTENANCE_MODE|ANALYZE|MODE$|NITRO_|SKIP_ASSET_UPLOAD)' || true); do unset "$v"; done
   while IFS='=' read -r key value; do export "$key=$value"; done < <(
     node -e '
       const s = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
@@ -220,28 +222,25 @@ if [[ -z "${STUDIO_PREBUILT:-}" ]]; then
   # prod: hides internal-only UI and keeps consent-gated telemetry off. Never local or staging,
   # which auto-grant telemetry consent.
   export NEXT_PUBLIC_ENVIRONMENT=prod
-  export STUDIO_FRAMEWORK=next
-  # Heap cap for each node process (the next build driver and its prerender workers). Turbopack's
-  # own memory is native and not covered by it; peak RSS of the whole build is about 8 GB, which
-  # is why ci-prepare.sh adds swap. The cap is a ceiling, not a reservation.
+  # No Sentry source map upload (it needs a token the build does not have anyway).
+  export SKIP_ASSET_UPLOAD=1
+  # Heap cap of the build process. The build also prerenders the signed-out pages through a
+  # `vite preview` it starts itself. Peak RSS of the whole build is about 8 GB, which is why
+  # ci-prepare.sh adds swap. The cap is a ceiling, not a reservation.
   export NODE_OPTIONS="--max-old-space-size=$HEAP_MB"
-  # Worker count. Next computes experimental.cpus as max(1, (CIRCLE_NODE_TOTAL || os.cpus().length) - 1)
-  # (next@16.3.6 dist/server/config-shared.js), so on a bigger host it would start N-1 workers that
-  # each may grow to the heap cap above. Studio's next.config does not set cpus. CIRCLE_NODE_TOTAL
-  # is Next's own override for this, so WORKERS + 1 yields exactly WORKERS workers on any host.
-  export CIRCLE_NODE_TOTAL=$((WORKERS + 1))
   time_cmd=()
-  if [[ -x /usr/bin/time ]] && /usr/bin/time -v true >/dev/null 2>&1; then time_cmd=(/usr/bin/time -v -o "$WORK/next-build.time"); fi
-  (cd "$APP" && ${time_cmd[@]+"${time_cmd[@]}"} pnpm --filter studio exec next build)
-  if [[ -f "$WORK/next-build.time" ]]; then
-    awk -F': ' '/Maximum resident set size|Elapsed \(wall clock\)/ {print "next build: " $0}' "$WORK/next-build.time" >&2
+  if [[ -x /usr/bin/time ]] && /usr/bin/time -v true >/dev/null 2>&1; then time_cmd=(/usr/bin/time -v -o "$WORK/vite-build.time"); fi
+  # "pnpm --filter studio run build" is "maybe-turbo vite build --mode production"; the workspace
+  # packages are consumed as source, so turbo's ^build has nothing to do and vite is run directly.
+  (cd "$APP" && ${time_cmd[@]+"${time_cmd[@]}"} pnpm --filter studio exec vite build --mode production)
+  if [[ -f "$WORK/vite-build.time" ]]; then
+    awk -F': ' '/Maximum resident set size|Elapsed \(wall clock\)/ {print "vite build: " $0}' "$WORK/vite-build.time" >&2
   fi
-  unset NODE_OPTIONS CIRCLE_NODE_TOTAL
+  unset NODE_OPTIONS SKIP_ASSET_UPLOAD
   # The verify step starts Studio from this shell. The build-time placeholders must not leak into
   # it as if they were configuration (CI run: NEXT_PUBLIC_DISABLED_FEATURES was still
   # "supavise-placeholder-disabled-features" and the entrypoint refused it).
   for v in $(compgen -e | grep -E '^(NEXT_PUBLIC_|CSP_)' || true); do unset "$v"; done
-  unset STUDIO_FRAMEWORK
 
   PREBUILT="$APP/apps/studio"
   PLACEHOLDERS="$HERE/placeholders.json"
@@ -251,22 +250,26 @@ else
   PLACEHOLDERS="${STUDIO_PREBUILT_PLACEHOLDERS:-$HERE/placeholders.json}"
   LICENSE_FILE="${STUDIO_LICENSE_FILE:-}"
 fi
-[[ -f "$PREBUILT/.next/standalone/apps/studio/server.js" ]] || die "no standalone output in $PREBUILT/.next/standalone"
+[[ -f "$PREBUILT/.output/server/index.mjs" && -d "$PREBUILT/.output/public" ]] || die "no Nitro output in $PREBUILT/.output"
 
 # ---- package ----------------------------------------------------------------------------------
 log "packaging"
 STAGE="$WORK/stage"
 rm -rf "$STAGE"; mkdir -p "$STAGE/app" "$STAGE/bin" "$STAGE/node/bin" "$STAGE/share/licenses/app" "$STAGE/share/supavise"
 
-# app/: Next's standalone output is the app root; static assets and public/ go alongside it.
-# (Same assembly as upstream's apps/studio/Dockerfile.) cp -R keeps the symlinks pnpm and Next use.
-copytree "$PREBUILT/.next/standalone/." "$STAGE/app/"
-mkdir -p "$STAGE/app/apps/studio/.next"
-copytree "$PREBUILT/.next/static" "$STAGE/app/apps/studio/.next/static"
-copytree "$PREBUILT/public" "$STAGE/app/apps/studio/public"
-rm -rf "$STAGE/app/apps/studio/.next/cache"
-# The standalone output may carry a dotenv from the build tree; the platform artifact ships none.
+# app/: Nitro's node-server output is self-contained (.output/server bundles the app with its traced
+# dependencies, .output/public holds the client assets and the prerendered pages), so no
+# node_modules is shipped. cp -R keeps the symlinks of the traced dependencies. Source maps stay out:
+# they are large and nothing serves or reads them.
+mkdir -p "$STAGE/app/apps/studio"
+copytree "$PREBUILT/.output" "$STAGE/app/apps/studio/.output"
+find "$STAGE/app/apps/studio/.output" -name '*.map' -type f -delete
+# The artifact ships no dotenv from the build tree.
 rm -f "$STAGE/app/apps/studio/.e""nv" "$STAGE/app/.e""nv"
+# The page list of the build (the crawl visits it, tests/linux/studio-crawl.sh), from the router's
+# generated route tree. It is shaped like Next's routes-manifest.json.
+mkdir -p "$STAGE/share/supavise"
+node "$HERE/routes-manifest.mjs" "$PREBUILT/routeTree.gen.ts" "$STAGE/share/supavise/routes-manifest.json"
 
 # node/: the bundled runtime, same place the slim launcher looks (node/bin/node).
 cp "$NODE_DIR/bin/node" "$STAGE/node/bin/node"
@@ -294,8 +297,8 @@ node -e '
   fs.writeFileSync(out, JSON.stringify({
     service: "supavise-studio", upstream_tag: tag, upstream_commit: commit, upstream_repository: "https://github.com/supabase/supabase",
     patchset: Number(patchset), platform, node_version: nodev, pnpm_version: pnpmv,
-    framework: "next", env: { NEXT_PUBLIC_IS_PLATFORM: "true", NEXT_PUBLIC_ENVIRONMENT: "prod" },
-    entrypoint: "bin/studio", cmd: ["node/bin/node", "apps/studio/server.js"],
+    framework: "tanstack-start-nitro", env: { NEXT_PUBLIC_IS_PLATFORM: "true", NEXT_PUBLIC_ENVIRONMENT: "prod" },
+    entrypoint: "bin/studio", cmd: ["node/bin/node", "apps/studio/.output/server/index.mjs"],
     runtime_config: "share/supavise/runtime-config.json"
   }, null, 1) + "\n");
 ' "$STAGE/share/supavise/build-info.json" "$TAG" "$COMMIT" "$PATCHSET" "$PLATFORM" "$(node --version)" "$PNPM_VERSION"

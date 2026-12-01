@@ -1,8 +1,8 @@
-From 9fb7032a339baa90f78418b217fe8669fe446dd4 Mon Sep 17 00:00:00 2001
+From e38fc3e9076dd138a489d43b8105ec557d09e20c Mon Sep 17 00:00:00 2001
 From: supavise <supavise@users.noreply.invalid>
 Date: Sun, 11 Oct 2026 12:08:00 -0700
-Subject: [PATCH 08/11] feat(studio): serve the Monaco editor from the
- public folder in the platform build
+Subject: [PATCH 08/13] feat(studio): serve the Monaco editor from the public
+ folder in the platform build
 
 Upstream loads Monaco from cdnjs when IS_PLATFORM is true. A deployment
 that serves the platform build itself may have no route to cdnjs, and
@@ -19,14 +19,14 @@ TypeScript workers failed with "Failed to parse URL from
 template, Edge Function and Database function editors lost validation
 and completion.
 ---
- apps/studio/lib/configure-monaco-loader.ts | 17 ++++++++++++----
+ apps/studio/lib/configure-monaco-loader.ts | 17 +++++++++++++----
  1 file changed, 13 insertions(+), 4 deletions(-)
 
 diff --git a/apps/studio/lib/configure-monaco-loader.ts b/apps/studio/lib/configure-monaco-loader.ts
-index fefbd0f3..33246ee1 100644
+index 756e77ec..d99bb088 100644
 --- a/apps/studio/lib/configure-monaco-loader.ts
 +++ b/apps/studio/lib/configure-monaco-loader.ts
-@@ -1,19 +1,28 @@
+@@ -1,18 +1,27 @@
  import { loader } from '@monaco-editor/react'
  
 -import { BASE_PATH, IS_PLATFORM } from '@/lib/constants'
@@ -46,8 +46,7 @@ index fefbd0f3..33246ee1 100644
 +// from /monaco-editor/vs/language/html/htmlWorker.js" and the HTML and TypeScript editors lost their validation
 +// and completion.
 +//
- // Shared by both runtime entry points — `pages/_app.tsx` (Next) and
- // `routes/__root.tsx` (TanStack) — so the asset path can't drift between them.
+ // Called from `routes/__root.tsx`.
  export function configureMonacoLoader() {
    if (typeof window !== 'undefined') {
      loader.config({

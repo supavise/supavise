@@ -38,8 +38,8 @@
       "kind": "string",
       "placeholder": "supavise-placeholder-disabled-features",
       "required": false,
-      "default": "dashboard_auth:sign_up,dashboard_auth:sign_in_with_github,dashboard_auth:sign_in_with_chatgpt,dashboard_auth:sign_in_with_sso,dashboard_auth:show_testimonial,dashboard_auth:show_tos",
-      "doc": "Comma-separated feature keys to disable before login (patch 0002)."
+      "default": "dashboard_auth:sign_up,dashboard_auth:sign_in_with_github,dashboard_auth:sign_in_with_chatgpt,dashboard_auth:sign_in_with_sso,dashboard_auth:show_testimonial,dashboard_auth:show_tos,mcp:feedback",
+      "doc": "Comma-separated feature keys to disable before login (patch 0002). mcp:feedback hides the Feedback group of Connect > MCP, whose tools send text to a Supabase-owned project (patch 0004)."
     },
     {
       "env": "CSP_EXTRA_PROJECT_HOSTS",

@@ -4,7 +4,7 @@
 # Launcher of the supavise platform-mode Studio artifact. Identical contract to bin/studio of the
 # slim-services studio artifact: a POSIX shell script that sources the profile next to it, then
 # runs the bundled node on apps/studio/docker-entrypoint.mjs with cwd = app/. Configuration is
-# environment only (PORT, HOSTNAME, and the per-install values listed in placeholders.json).
+# environment only (PORT, HOST (Nitro; HOSTNAME is read by the previous artifact), and the per-install values listed in placeholders.json).
 case "$0" in
   */*) SLIM_RUNTIME_DIR=${0%/*} ;;
   *) SLIM_RUNTIME_DIR=. ;;

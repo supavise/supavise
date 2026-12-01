@@ -247,7 +247,7 @@ log "studio on :$STUDIO_PORT"
 # reads (the Management API on loopback, and the project API URL for get_project_url). The mock stands
 # in for the Management API, as it does for NEXT_PUBLIC_API_URL.
 MCP_URL="http://$HOST:$MOCK_PORT/mcp"
-PORT="$STUDIO_PORT" HOSTNAME="$HOST" \
+PORT="$STUDIO_PORT" HOST="$HOST" SUPAVISE_DASHBOARD_URL="http://$HOST:$STUDIO_PORT" \
   NEXT_PUBLIC_API_URL="http://$HOST:$MOCK_PORT/platform" NEXT_PUBLIC_GOTRUE_URL="http://$HOST:$AUTH_PORT" \
   NEXT_PUBLIC_SITE_URL="http://$HOST:$STUDIO_PORT" CSP_EXTRA_PROJECT_HOSTS="*.localhost:$MOCK_PORT" \
   NEXT_PUBLIC_MCP_URL="$MCP_URL" SUPAVISE_MANAGEMENT_API_URL="http://$HOST:$MOCK_PORT" \

@@ -61,7 +61,7 @@ names:
 | `auth_db_connections_absolute` | INFO, performance | `db_max_pool_size_unit` is not `percent`; the detail names `db_max_pool_size` |
 
 Why the first two are computed: Studio's lint catalog
-(`apps/studio/components/interfaces/Linter/Linter.utils.tsx` at the commit the specs pin, `94b8b06`
+(`apps/studio/components/interfaces/Linter/Linter.utils.tsx` at the commit the specs pin, `2135b29`
 in `supabase/supabase`) has a display entry for each, which means hosted's API returns them, and
 guides for hosted projects widely report "Leaked Password Protection Disabled". The CLI suite's
 recording of a hosted project (v2.120.0) shows neither while `password_hibp_enabled` is off and no

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Prepares a fresh GitHub-hosted Ubuntu runner (about 8 GB RAM, 2 vCPU, 14 GB free disk) for
-# studio/build.sh: removes preinstalled toolchains the build does not need, adds swap (next build
+# studio/build.sh: removes preinstalled toolchains the build does not need, adds swap (the vite build
 # peaks near 8 GB), and installs zstd and a compiler when missing. Needs sudo. Do not run it on a developer machine.
 #
 #   sudo studio/ci-prepare.sh [swap-gb]     (default 6; shrunk if the root disk would drop under 9 GB free)

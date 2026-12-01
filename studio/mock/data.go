@@ -96,6 +96,18 @@ func (s *server) permissions() []map[string]any {
 	}}
 }
 
+// permissionsV2 is what Studio's useGrant reads: the FGA permission ids of the caller in the organization and in each
+// project. The mock's user is the Owner of everything.
+func (s *server) permissionsV2() map[string]any {
+	projects := []map[string]any{}
+	for _, p := range s.cfg.Projects {
+		projects = append(projects, map[string]any{"ref": p.Ref, "role": "owner", "permissions": fgaPermissions})
+	}
+	return map[string]any{"organizations": []map[string]any{{
+		"slug": orgSlug, "role": "owner", "permissions": fgaPermissions, "projects": projects,
+	}}}
+}
+
 func (s *server) organization() map[string]any {
 	return map[string]any{
 		"id": orgID, "slug": orgSlug, "name": "Mock Org", "billing_email": "billing@example.test", "billing_partner": nil,
@@ -111,7 +123,7 @@ func (s *server) organizationDetail() map[string]any {
 	o := s.organization()
 	return map[string]any{
 		"id": o["id"], "slug": o["slug"], "name": o["name"], "billing_email": o["billing_email"],
-		"billing_partner": nil, "has_oriole_project": false, "integration_source": nil, "opt_in_tags": []string{},
+		"created_at": "2026-01-01T00:00:00.000Z", "billing_partner": nil, "has_oriole_project": false, "integration_source": nil, "opt_in_tags": []string{},
 		"plan": o["plan"], "restriction_data": nil, "restriction_status": nil, "usage_billing_enabled": false,
 	}
 }

@@ -708,3 +708,40 @@ func TestCallbackPageAnswersAndLogsNoQuery(t *testing.T) {
 		t.Fatalf("request log: %s", b)
 	}
 }
+
+// Studio gates controls with useGrant: a control is enabled only when the permissions of the profile hold every id of
+// one group of the endpoint's requirement. The mock's user is the Owner, so the answer holds every id of the pinned
+// requirements table, in the organization and in each project.
+func TestPermissionsV2HoldEveryFGAPermission(t *testing.T) {
+	_, ts, tok := newTestServer(t, "")
+	code, body, _ := do(t, "GET", ts.URL+"/platform/profile/permissions/v2", tok, "")
+	if code != 200 {
+		t.Fatalf("status %d: %s", code, body)
+	}
+	var out struct {
+		Organizations []struct {
+			Slug, Role  string
+			Permissions []string
+			Projects    []struct {
+				Ref         string
+				Role        string
+				Permissions []string
+			}
+		}
+	}
+	if err := json.Unmarshal(body, &out); err != nil || len(out.Organizations) != 1 {
+		t.Fatalf("%v: %s", err, body)
+	}
+	o := out.Organizations[0]
+	if o.Slug != orgSlug || o.Role != "owner" || len(o.Permissions) != len(fgaPermissions) || len(o.Projects) == 0 {
+		t.Fatalf("organization entry: %+v", o)
+	}
+	for _, p := range o.Projects {
+		if p.Role != "owner" || len(p.Permissions) != len(fgaPermissions) {
+			t.Errorf("project %s: %+v", p.Ref, p)
+		}
+	}
+	if len(fgaPermissions) < 60 {
+		t.Errorf("only %d permission ids: was fga_gen.go generated from fga-requirements.ts?", len(fgaPermissions))
+	}
+}

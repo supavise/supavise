@@ -32,7 +32,7 @@ const OTPExpiryLimit = 3600
 //
 // auth_leaked_password_protection and auth_insufficient_mfa_options are computed because Studio's
 // lint catalog (apps/studio/components/interfaces/Linter/Linter.utils.tsx at the commit the specs
-// pin, 94b8b06 in supabase/supabase) has a display entry for each, which means hosted's API
+// pin, 2135b29 in supabase/supabase) has a display entry for each, which means hosted's API
 // returns them, and guides for hosted projects widely report "Leaked Password Protection
 // Disabled". The CLI suite's recording of a hosted project (v2.120.0) shows neither while
 // password_hibp_enabled is false and no MFA method is on, so hosted may gate them on something

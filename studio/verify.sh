@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Starts a packaged supavise Studio build on a loopback port and checks that it is a platform-mode
-# build with patches 0005, 0008 and 0011 in it, whose placeholders are replaced, twice with different
+# build with patches 0005, 0008 and 0010 in it, whose placeholders are replaced, twice with different
 # values, that Monaco is served from the public folder, that the MCP route of patch 0004 answers (with
-# and without the node's MCP settings), and that missing required values stop it with exit code 78.
+# and without the node's MCP settings, with notebooks and without feedback), that the server listens on
+# the loopback only (with HOST, with the older unit's HOSTNAME alone, and with neither), and that missing
+# required values stop it with exit code 78.
 #
 #   studio/verify.sh <supavise-studio-*.tar.zst | extracted directory>
 #
@@ -32,7 +34,7 @@ if [[ -d "$SRC" ]]; then
 else
   zstd -dc "$SRC" | tar -C "$ROOT" -xf -
 fi
-for f in bin/studio node/bin/node app/apps/studio/server.js app/apps/studio/docker-entrypoint.mjs share/supavise/runtime-config.json; do
+for f in bin/studio node/bin/node app/apps/studio/.output/server/index.mjs app/apps/studio/.output/public app/apps/studio/docker-entrypoint.mjs share/supavise/runtime-config.json share/supavise/routes-manifest.json; do
   [[ -e "$ROOT/$f" ]] || fail "artifact is missing $f"
 done
 NODE="$ROOT/node/bin/node"
@@ -67,8 +69,33 @@ files_containing() { # needle -> count of listed files that contain it
 # start from a clean slate here, or it would read a placeholder as a configured value.
 while IFS= read -r v; do unset "$v"; done < <(compgen -e | grep -E '^(NEXT_PUBLIC_|CSP_EXTRA_PROJECT_HOSTS$|SUPAVISE_MANAGEMENT_API_URL$|SUPAVISE_PROJECT_URL_TEMPLATE$)' || true)
 
-# start api_url gotrue_url site_url hosts [mcp_url management_api_url project_url_template]
-# An empty or missing MCP value is left unset, as an older unit leaves it.
+# loopback_only port: the server's listener is on 127.0.0.1 and on no other address. Nitro binds every
+# interface unless HOST or NITRO_HOST says otherwise (it does not read HOSTNAME), and Studio is meant to
+# be reached through the node's proxy only.
+loopback_only() {
+  local port="$1" listeners=""
+  if command -v ss >/dev/null 2>&1; then
+    listeners="$(ss -H -ltn "sport = :$port" | awk '{print $4}')"
+  elif [[ -r /proc/net/tcp ]]; then
+    local hexport; hexport="$(printf '%04X' "$port")"
+    listeners="$(awk -v p=":$hexport" '$4=="0A" && index($2,p)>0 {print $2}' /proc/net/tcp /proc/net/tcp6 2>/dev/null)"
+  else
+    echo "verify: note: no ss and no /proc/net/tcp, listener address not checked" >&2
+    return 0
+  fi
+  [[ -n "$listeners" ]] || fail "no listener on port $port"
+  local l
+  for l in $listeners; do
+    case "$l" in
+      127.0.0.1:*|0100007F:*) ;;
+      *) fail "Studio listens on $l, want 127.0.0.1 only" ;;
+    esac
+  done
+}
+
+# start api_url gotrue_url site_url hosts [mcp_url management_api_url project_url_template [dashboard_url]]
+# An empty or missing MCP value is left unset, as an older unit leaves it. BIND_ENV is the unit's bind
+# setting: "HOST=127.0.0.1" (default), "HOSTNAME=127.0.0.1" (the previous artifact's unit) or "none".
 start() {
   local port; port="$(free_port)"; PORT_NOW="$port"
   : > "$TMP/studio.log"
@@ -76,7 +103,10 @@ start() {
   [[ -z "${5:-}" ]] || extra+=("NEXT_PUBLIC_MCP_URL=$5")
   [[ -z "${6:-}" ]] || extra+=("SUPAVISE_MANAGEMENT_API_URL=$6")
   [[ -z "${7:-}" ]] || extra+=("SUPAVISE_PROJECT_URL_TEMPLATE=$7")
-  env PORT="$port" HOSTNAME=127.0.0.1 \
+  [[ -z "${8:-}" ]] || extra+=("SUPAVISE_DASHBOARD_URL=$8")
+  local bind="${BIND_ENV:-HOST=127.0.0.1}"
+  [[ "$bind" == none ]] && bind="STUDIO_VERIFY_NO_BIND=1"
+  env PORT="$port" "$bind" \
     NEXT_PUBLIC_API_URL="$1" NEXT_PUBLIC_GOTRUE_URL="$2" NEXT_PUBLIC_SITE_URL="$3" \
     CSP_EXTRA_PROJECT_HOSTS="$4" ${extra[@]+"${extra[@]}"} \
     "$ROOT/bin/studio" > "$TMP/studio.log" 2>&1 &
@@ -89,6 +119,7 @@ start() {
   done
   fail "Studio did not answer /sign-in within 180 s"
 }
+start_and_check_bind() { start "$@"; loopback_only "$PORT_NOW"; ok "Studio listens on the loopback only (${BIND_ENV:-HOST=127.0.0.1})"; }
 stop() {
   kill "$PID" 2>/dev/null || true
   local rc=0
@@ -129,9 +160,16 @@ check_mcp_route() { # project-url-host-suffix, or "unconfigured"
   [[ "$MCP_CODE" == 200 && "$MCP_BODY" == *'"execute_sql"'* ]] || fail "tools/list returned $MCP_CODE $MCP_BODY"
   [[ "$MCP_BODY" != *'"list_organizations"'* ]] || fail "a project-scoped server lists the account tools"
   [[ "$MCP_BODY" != *'"apply_migration"'* ]] || fail "a read-only server lists a write tool"
+  # notebooks are served (the Management API answers /v2/projects/{ref}/notebooks); feedback is not, it posts to a Supabase-owned project
+  [[ "$MCP_BODY" == *'"list_notebooks"'* ]] || fail "tools/list has no notebook tools: $MCP_BODY"
+  [[ "$MCP_BODY" != *'"submit_feedback"'* ]] || fail "tools/list offers the feedback tools"
+  mcp_call "?project_ref=$ref&read_only=true&features=docs,database,feedback,notebooks" "$auth" "$list"
+  [[ "$MCP_CODE" == 200 && "$MCP_BODY" == *'"list_notebooks"'* && "$MCP_BODY" != *'"submit_feedback"'* ]] || fail "features naming feedback returned $MCP_CODE $MCP_BODY, want 200 without the feedback tools"
+  mcp_call "?features=feedback" "$auth" "$list"
+  [[ "$MCP_CODE" == 400 ]] || fail "features=feedback returned $MCP_CODE, want 400"
   mcp_call "?project_ref=$ref" "$auth" '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"get_project_url","arguments":{}}}'
   [[ "$MCP_CODE" == 200 && "$MCP_BODY" == *"https://$ref.$1"* ]] || fail "get_project_url returned $MCP_CODE $MCP_BODY, want https://$ref.$1"
-  ok "MCP route: 401, 405, 400 for a bad read_only, project-scoped read-only tool list, project URL from the template"
+  ok "MCP route: 401, 405, 400 for a bad read_only, project-scoped read-only tool list with notebooks and without feedback, project URL from the template"
 }
 
 check_round() { # api origin, hosts-regex-literal, mcp url, project-url-host-suffix or "unconfigured"
@@ -153,6 +191,11 @@ check_round() { # api origin, hosts-regex-literal, mcp url, project-url-host-suf
   code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "http://127.0.0.1:$port/api/get-utc-time")"
   [[ "$code" == 200 ]] || fail "/api/get-utc-time returned $code, want 200"
   ok "platform mode: /api/platform/* is 404, allowlisted routes work"
+  # Patch 0013: the status page has no incident.io behind it on a node and answers an empty page, not a 500
+  # that every page of the dashboard asks for again.
+  code="$(curl -s -o "$TMP/status.body" -w '%{http_code}' --max-time 10 "http://127.0.0.1:$port/api/status-page")"
+  [[ "$code" == 200 && "$(cat "$TMP/status.body")" == *'"ongoing_incidents":[]'* ]] || fail "/api/status-page returned $code $(head -c 200 "$TMP/status.body"), want 200 with no incidents (patch 0013 is not in this build)"
+  ok "status page: an empty page, no 500"
   # Patch 0006: the key check is on the platform allowlist and wants a signed-in caller. A 404 would
   # mean the patch is not in this build; the real answer needs a session and is checked by
   # tests/linux/ai-smoke.sh.
@@ -169,6 +212,22 @@ check_round() { # api origin, hosts-regex-literal, mcp url, project-url-host-suf
   [[ "$code" == 200 ]] || fail "/monaco-editor/vs/loader.js returned $code, want 200 (patch 0008 loads Monaco from there)"
   ok "Monaco: loader.js is served from the public folder"
 
+  # Nitro answers static files from a manifest of size and ETag baked into the server. A file the runtime rewrote
+  # has another size, which a browser reports as ERR_CONTENT_LENGTH_MISMATCH (the page never ran); the manifest
+  # entries follow the rewrite (runtime/supavise-runtime-config.mjs), and a served file equals the file on disk.
+  local rel
+  rel="$("$NODE" -e '
+    const cfg = JSON.parse(require("fs").readFileSync(process.argv[1] + "/share/supavise/runtime-config.json", "utf8"));
+    const f = cfg.files.find((x) => x.startsWith("apps/studio/.output/public/assets/") && x.endsWith(".js"));
+    console.log(f ? f.slice("apps/studio/.output/public".length) : "");
+  ' "$ROOT")"
+  [[ -n "$rel" ]] || fail "no rewritten script under .output/public/assets"
+  local disk_size; disk_size="$(wc -c < "$ROOT/app/apps/studio/.output/public$rel" | tr -d ' ')"
+  local got; got="$(curl -sS -D "$TMP/asset.headers" -o "$TMP/asset.body" -w '%{http_code} %{size_download}' --max-time 20 "http://127.0.0.1:$port$rel")" || fail "fetching $rel failed (a content-length mismatch fails curl)"
+  [[ "$got" == "200 $disk_size" ]] || fail "$rel is served as '$got', want '200 $disk_size' (the asset manifest does not follow the rewritten file)"
+  cmp -s "$TMP/asset.body" "$ROOT/app/apps/studio/.output/public$rel" || fail "$rel is not served as it is on disk"
+  grep -qi "^content-length: $disk_size" "$TMP/asset.headers" || fail "$rel has the wrong Content-Length: $(grep -i '^content-length' "$TMP/asset.headers")"
+  ok "a rewritten client script is served whole (Content-Length $disk_size)"
   leftover_placeholders || fail "placeholders left in rewritten files"
   [[ "$(files_containing "$api/platform")" -gt 0 ]] || fail "$api/platform is not in any rewritten file"
   ok "rewritten files carry $api/platform, no placeholder left"
@@ -183,43 +242,65 @@ check_round() { # api origin, hosts-regex-literal, mcp url, project-url-host-suf
 
 # Patch 0005 (branching dialog): the flag that enables Include data without the PITR add-on is read by
 # name in the client bundle, so the string is in some static chunk of a build that has the patch.
+CLIENT_DIR="$ROOT/app/apps/studio/.output/public"
 check_patch_0005() {
-  grep -rlF --include='*.js' 'supaviseBranchClones' "$ROOT/app/apps/studio/.next/static/chunks" > "$TMP/p5.files" 2>/dev/null || true
+  grep -rlF --include='*.js' 'supaviseBranchClones' "$CLIENT_DIR" > "$TMP/p5.files" 2>/dev/null || true
   [[ -s "$TMP/p5.files" ]] || fail "no client chunk mentions supaviseBranchClones (patch 0005 is not in this build)"
   ok "patch 0005: the branching dialog reads supaviseBranchClones ($(wc -l < "$TMP/p5.files" | tr -d ' ') chunk)"
 }
 check_patch_0005
 
-# Patches 0008 and 0011 remove two hard-coded third-party hosts from the client bundle: the Monaco
+# Patches 0008 and 0010 remove two hard-coded third-party hosts from the client bundle: the Monaco
 # loader's cdnjs path and Supabase's own edge-functions health probe.
-check_patch_0008_0011() {
-  grep -rlF --include='*.js' 'cdnjs.cloudflare.com/ajax/libs/monaco-editor' "$ROOT/app/apps/studio/.next/static/chunks" > "$TMP/p8.files" 2>/dev/null || true
+check_patch_0008_0010() {
+  grep -rlF --include='*.js' 'cdnjs.cloudflare.com/ajax/libs/monaco-editor' "$CLIENT_DIR" > "$TMP/p8.files" 2>/dev/null || true
   [[ ! -s "$TMP/p8.files" ]] || fail "a client chunk still loads Monaco from cdnjs (patch 0008 is not in this build): $(head -n 1 "$TMP/p8.files")"
   # The path is absolute: Monaco's editor worker starts from a blob: URL, which is no base for a relative one, so a
   # relative /monaco-editor/vs made the HTML and TypeScript language workers fail with "Failed to parse URL".
-  grep -rlE --include='*.js' 'location\.origin[^;]{0,80}/monaco-editor/vs' "$ROOT/app/apps/studio/.next/static/chunks" > "$TMP/p8o.files" 2>/dev/null || true
+  # (the minifier may split the expression, so the two strings are looked for in the same file)
+  : > "$TMP/p8o.files"
+  while IFS= read -r f; do grep -qF 'location.origin' "$f" && echo "$f" >> "$TMP/p8o.files"; done < <(grep -rlF --include='*.js' '/monaco-editor/vs' "$CLIENT_DIR" 2>/dev/null || true)
   [[ -s "$TMP/p8o.files" ]] || fail "no client chunk builds the Monaco path from location.origin (patch 0008 is not in this build, or loads Monaco from a relative path that the language workers cannot fetch)"
-  grep -rlF --include='*.js' 'obuldanrptloktxcffvn' "$ROOT/app/apps/studio/.next/static/chunks" > "$TMP/p11.files" 2>/dev/null || true
-  [[ ! -s "$TMP/p11.files" ]] || fail "a client chunk still probes Supabase's edge-functions health (patch 0011 is not in this build): $(head -n 1 "$TMP/p11.files")"
-  ok "patches 0008 and 0011: Monaco's path is absolute, and no client chunk names cdnjs for Monaco or Supabase's edge-functions health probe"
+  grep -rlF --include='*.js' 'obuldanrptloktxcffvn' "$CLIENT_DIR" > "$TMP/p11.files" 2>/dev/null || true
+  [[ ! -s "$TMP/p11.files" ]] || fail "a client chunk still probes Supabase's edge-functions health (patch 0010 is not in this build): $(head -n 1 "$TMP/p11.files")"
+  ok "patches 0008 and 0010: Monaco's path is absolute, and no client chunk names cdnjs for Monaco or Supabase's edge-functions health probe"
 }
-check_patch_0008_0011
+check_patch_0008_0010
+
+# Patch 0012: the bundler must not decide at build time that an optional value is set. The sign-in forms guard the
+# hCaptcha widget with the site key, whose build value is a placeholder; a guard folded away shows the widget (and an
+# error that blocks the sign-in) on every node without a key.
+check_patch_0012() {
+  # The billing dialogs (CreditCodeRedemption, ...) pass the key unguarded and are not reachable without billing: only the
+  # sign-in, sign-up and password forms are looked at.
+  : > "$TMP/p12.files"
+  while IFS= read -r f; do
+    grep -qE 'sitekey:\s*[`"'"'"']supavise-placeholder-hcaptcha' "$f" && echo "$f" >> "$TMP/p12.files"
+  done < <(find "$CLIENT_DIR" \( -iname '*sign*.supavise-tpl' -o -iname '*forgot*.supavise-tpl' \) -type f)
+  [[ ! -s "$TMP/p12.files" ]] || fail "a client chunk renders hCaptcha with the placeholder as its site key, so the guard on the key was folded at build time (patch 0012 is not in this build, or the bundler sees through it): $(head -n 1 "$TMP/p12.files")"
+  ok "patch 0012: no sign-in form renders hCaptcha unconditionally"
+}
+check_patch_0012
 
 # round 1: every setting, including the node's MCP settings (127.0.0.1:9 is never contacted)
-start "https://api.one.test/platform" "https://auth.one.test/auth/v1" "https://studio.one.test" "*.api.one.test, db.one.test:8443" \
-  "https://api.one.test/mcp" "http://127.0.0.1:9" "https://{ref}.api.one.test"
+start_and_check_bind "https://api.one.test/platform" "https://auth.one.test/auth/v1" "https://studio.one.test" "*.api.one.test, db.one.test:8443" \
+  "https://api.one.test/mcp" "http://127.0.0.1:9" "https://{ref}.api.one.test" "https://studio.one.test"
 check_round "https://api.one.test" "*.api.one.test" "https://api.one.test/mcp" "api.one.test"
 stop
 # round 2: other values over the same tree, and no MCP settings, as an older unit starts it: the
-# build's default MCP URL, and a route that says it is not configured
-start "https://api.two.test" "https://auth.two.test/auth/v1" "https://studio.two.test" "*.api.two.test"
+# build's default MCP URL, and a route that says it is not configured. The unit of the previous artifact
+# sets HOSTNAME only: the entrypoint must still keep the listener on the loopback.
+BIND_ENV=HOSTNAME=127.0.0.1 start_and_check_bind "https://api.two.test" "https://auth.two.test/auth/v1" "https://studio.two.test" "*.api.two.test"
 check_round "https://api.two.test" "*.api.two.test" "http://localhost:8080/mcp" "unconfigured"
 if [[ "$(files_containing "api.one.test")" -ne 0 ]]; then fail "first round's values are still in the tree"; fi
+stop
+# round 3: no bind setting at all (Nitro's own default is every interface)
+BIND_ENV=none start_and_check_bind "https://api.two.test" "https://auth.two.test/auth/v1" "https://studio.two.test" "*.api.two.test"
 stop
 
 # required values missing: exit 78 (EX_CONFIG)
 rc=0
-env -u NEXT_PUBLIC_API_URL -u NEXT_PUBLIC_GOTRUE_URL -u NEXT_PUBLIC_SITE_URL PORT=1 HOSTNAME=127.0.0.1 "$ROOT/bin/studio" > "$TMP/missing.log" 2>&1 || rc=$?
+env -u NEXT_PUBLIC_API_URL -u NEXT_PUBLIC_GOTRUE_URL -u NEXT_PUBLIC_SITE_URL PORT=1 HOST=127.0.0.1 "$ROOT/bin/studio" > "$TMP/missing.log" 2>&1 || rc=$?
 [[ $rc -eq 78 ]] || { cat "$TMP/missing.log" >&2; fail "missing config exited with $rc, want 78"; }
 grep -q 'NEXT_PUBLIC_API_URL is required' "$TMP/missing.log" || fail "missing-config message not shown"
 ok "missing required values exit 78 with a message"

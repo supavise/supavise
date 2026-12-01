@@ -1,10 +1,10 @@
 {
  "generator": "studio/scan-calls.mjs",
  "studio": {
-  "commit": "94b8b06eb294cf6b217c68d30357566cc8f146d9",
-  "tag": "2026.10.05-sha-94b8b06"
+  "commit": "2135b29416831c0c9bec554c86dd2d806577a085",
+  "tag": "2026.11.30-sha-2135b29"
  },
- "scanned_files": 4311,
+ "scanned_files": 4431,
  "calls": [
   {
    "method": "GET",
@@ -334,7 +334,7 @@
    "method": "GET",
    "path": "/platform/mcp-tools-permissions",
    "form": "fetch",
-   "files": ["apps/studio/app/api/scoped-access-token-permissions/buildAPIPermissionScopeMap.ts"]
+   "files": ["apps/studio/lib/api/buildAPIPermissionScopeMap.ts"]
   },
   {
    "method": "GET",
@@ -352,7 +352,7 @@
    "method": "GET",
    "path": "/platform/oauth/authorizations/{id}",
    "form": "literal",
-   "files": ["apps/studio/data/api-authorization/api-authorization-query.ts"]
+   "files": ["apps/studio/data/api-authorization/api-authorization-query.ts", "apps/studio/data/oauth-apps/oauth-apps-authorize-request-query.ts"]
   },
   {
    "method": "GET",
@@ -377,6 +377,12 @@
    "path": "/platform/organizations/confirm-subscription",
    "form": "literal",
    "files": ["apps/studio/data/subscriptions/org-subscription-confirm-pending-create.ts"]
+  },
+  {
+   "method": "POST",
+   "path": "/platform/organizations/onboarding-survey",
+   "form": "literal",
+   "files": ["apps/studio/data/organizations/onboarding-survey-mutation.ts"]
   },
   {
    "method": "POST",
@@ -710,6 +716,24 @@
   },
   {
    "method": "GET",
+   "path": "/platform/organizations/{slug}/oauth/approvals",
+   "form": "literal",
+   "files": ["apps/studio/data/oauth-apps/oauth-apps-approvals-query.ts"]
+  },
+  {
+   "method": "DELETE",
+   "path": "/platform/organizations/{slug}/oauth/approvals/{app_id}",
+   "form": "literal",
+   "files": ["apps/studio/data/oauth-apps/oauth-apps-revoke-mutation.ts"]
+  },
+  {
+   "method": "GET",
+   "path": "/platform/organizations/{slug}/oauth/approvals/{app_id}/grants",
+   "form": "literal",
+   "files": ["apps/studio/data/oauth-apps/oauth-apps-member-grants-query.ts"]
+  },
+  {
+   "method": "GET",
    "path": "/platform/organizations/{slug}/oauth/apps",
    "form": "literal",
    "files": ["apps/studio/data/oauth/authorized-apps-query.ts", "apps/studio/data/oauth/oauth-apps-query.ts"]
@@ -760,13 +784,19 @@
    "method": "DELETE",
    "path": "/platform/organizations/{slug}/oauth/authorizations/{id}",
    "form": "literal",
-   "files": ["apps/studio/data/api-authorization/api-authorization-decline-mutation.ts"]
+   "files": ["apps/studio/data/api-authorization/api-authorization-decline-mutation.ts", "apps/studio/data/oauth-apps/oauth-apps-authorize-deny-mutation.ts"]
   },
   {
    "method": "POST",
    "path": "/platform/organizations/{slug}/oauth/authorizations/{id}",
    "form": "literal",
-   "files": ["apps/studio/data/api-authorization/api-authorization-approve-mutation.ts"]
+   "files": ["apps/studio/data/api-authorization/api-authorization-approve-mutation.ts", "apps/studio/data/oauth-apps/oauth-apps-authorize-approve-mutation.ts"]
+  },
+  {
+   "method": "GET",
+   "path": "/platform/organizations/{slug}/oauth/authorizations/{id}/preflight",
+   "form": "literal",
+   "files": ["apps/studio/data/oauth-apps/oauth-apps-preflight-validation-query.ts"]
   },
   {
    "method": "DELETE",
@@ -902,9 +932,27 @@
   },
   {
    "method": "GET",
+   "path": "/platform/profile/oauth/grants",
+   "form": "literal",
+   "files": ["apps/studio/data/oauth-apps/oauth-apps-grants-query.ts"]
+  },
+  {
+   "method": "DELETE",
+   "path": "/platform/profile/oauth/grants/{grant_id}",
+   "form": "literal",
+   "files": ["apps/studio/data/oauth-apps/oauth-apps-revoke-grant-mutation.ts"]
+  },
+  {
+   "method": "GET",
    "path": "/platform/profile/permissions",
    "form": "literal",
    "files": ["apps/studio/data/permissions/permissions-query.ts"]
+  },
+  {
+   "method": "GET",
+   "path": "/platform/profile/permissions/v2",
+   "form": "literal",
+   "files": ["apps/studio/data/permissions/permissions-query-v2.ts"]
   },
   {
    "method": "GET",
@@ -1180,13 +1228,13 @@
    "method": "GET",
    "path": "/platform/projects/{ref}/content",
    "form": "literal",
-   "files": ["apps/studio/data/content/content-infinite-query.ts", "apps/studio/data/content/content-query.ts", "apps/studio/data/content/sql-snippets-query.ts"]
+   "files": ["apps/studio/data/content/content-infinite-query.ts", "apps/studio/data/content/content-query.ts", "apps/studio/data/content/logs-view-content.ts", "apps/studio/data/content/sql-snippets-query.ts"]
   },
   {
    "method": "PUT",
    "path": "/platform/projects/{ref}/content",
    "form": "literal",
-   "files": ["apps/studio/data/content/content-upsert-mutation.ts"]
+   "files": ["apps/studio/data/content/content-upsert-mutation.ts", "apps/studio/data/content/logs-views-query.ts"]
   },
   {
    "method": "GET",
@@ -1453,12 +1501,6 @@
    "files": ["apps/studio/data/replication/publication-names-query.ts"]
   },
   {
-   "method": "DELETE",
-   "path": "/platform/replication/v2/{ref}/sources/{source_id}/publications/{publication_name}",
-   "form": "literal",
-   "files": ["apps/studio/data/replication/publication-delete-mutation.ts"]
-  },
-  {
    "method": "GET",
    "path": "/platform/replication/v2/{ref}/sources/{source_id}/publications/{publication_name}",
    "form": "literal",
@@ -1468,7 +1510,7 @@
    "method": "PUT",
    "path": "/platform/replication/v2/{ref}/sources/{source_id}/publications/{publication_name}",
    "form": "literal",
-   "files": ["apps/studio/data/replication/publication-create-mutation.ts", "apps/studio/data/replication/publication-update-mutation.ts"]
+   "files": ["apps/studio/data/replication/publication-create-mutation.ts"]
   },
   {
    "method": "GET",
@@ -1724,27 +1766,45 @@
   },
   {
    "method": "DELETE",
+   "path": "/platform/storage/{ref}/buckets/{id}/lifecycle",
+   "form": "literal",
+   "files": ["apps/studio/data/storage/bucket-lifecycle-update-mutation.ts"]
+  },
+  {
+   "method": "GET",
+   "path": "/platform/storage/{ref}/buckets/{id}/lifecycle",
+   "form": "literal",
+   "files": ["apps/studio/data/storage/bucket-lifecycle-query.ts"]
+  },
+  {
+   "method": "PUT",
+   "path": "/platform/storage/{ref}/buckets/{id}/lifecycle",
+   "form": "literal",
+   "files": ["apps/studio/data/storage/bucket-lifecycle-update-mutation.ts"]
+  },
+  {
+   "method": "DELETE",
    "path": "/platform/storage/{ref}/buckets/{id}/objects",
    "form": "literal",
-   "files": ["apps/studio/data/storage/bucket-object-delete-mutation.ts"]
+   "files": ["apps/studio/data/storage/bucket-object-delete-mutation.ts", "apps/studio/data/storage/versioning/archived-object-purge-mutation.ts", "apps/studio/data/storage/versioning/archived-object-restore-mutation.ts", "apps/studio/data/storage/versioning/archived-object-version-delete-mutation.ts", "apps/studio/data/storage/versioning/object-purge-mutation.ts", "apps/studio/data/storage/versioning/object-version-delete-mutation.ts"]
   },
   {
    "method": "POST",
    "path": "/platform/storage/{ref}/buckets/{id}/objects/list",
    "form": "literal",
-   "files": ["apps/studio/data/storage/bucket-objects-list-mutation.ts"]
+   "files": ["apps/studio/data/storage/bucket-objects-list-mutation.ts", "apps/studio/data/storage/versioning/object-versions-query.ts"]
   },
   {
    "method": "POST",
    "path": "/platform/storage/{ref}/buckets/{id}/objects/list-v2",
    "form": "literal",
-   "files": ["apps/studio/data/storage/bucket-objects-list-mutation.ts"]
+   "files": ["apps/studio/data/storage/bucket-objects-list-mutation.ts", "apps/studio/data/storage/versioning/archived-objects-query.ts"]
   },
   {
    "method": "POST",
    "path": "/platform/storage/{ref}/buckets/{id}/objects/move",
    "form": "literal",
-   "files": ["apps/studio/data/storage/object-move-mutation.ts"]
+   "files": ["apps/studio/data/storage/object-move-mutation.ts", "apps/studio/data/storage/versioning/object-version-restore-mutation.ts"]
   },
   {
    "method": "POST",
@@ -1765,6 +1825,18 @@
    "files": ["apps/studio/data/storage/bucket-object-sign-mutation.ts"]
   },
   {
+   "method": "POST",
+   "path": "/platform/storage/{ref}/cdn/purge-bucket",
+   "form": "literal",
+   "files": ["apps/studio/data/storage/bucket-purge-cdn-cache-mutation.ts"]
+  },
+  {
+   "method": "POST",
+   "path": "/platform/storage/{ref}/cdn/purge-object",
+   "form": "literal",
+   "files": ["apps/studio/data/storage/bucket-object-purge-cdn-cache-mutation.ts"]
+  },
+  {
    "method": "GET",
    "path": "/platform/storage/{ref}/credentials",
    "form": "literal",
@@ -1781,6 +1853,30 @@
    "path": "/platform/storage/{ref}/credentials/{id}",
    "form": "literal",
    "files": ["apps/studio/data/storage/s3-access-key-delete-mutation.ts"]
+  },
+  {
+   "method": "GET",
+   "path": "/platform/storage/{ref}/jwks",
+   "form": "literal",
+   "files": ["apps/studio/data/storage/url-signing-keys-query.ts"]
+  },
+  {
+   "method": "POST",
+   "path": "/platform/storage/{ref}/jwks/url-signing/standby",
+   "form": "literal",
+   "files": ["apps/studio/data/storage/url-signing-key-create-mutation.ts"]
+  },
+  {
+   "method": "POST",
+   "path": "/platform/storage/{ref}/jwks/url-signing/standby/{kid}/swap",
+   "form": "literal",
+   "files": ["apps/studio/data/storage/url-signing-key-rotate-mutation.ts"]
+  },
+  {
+   "method": "PUT",
+   "path": "/platform/storage/{ref}/jwks/{kid}",
+   "form": "literal",
+   "files": ["apps/studio/data/storage/url-signing-key-update-mutation.ts"]
   },
   {
    "method": "GET",
@@ -1869,8 +1965,8 @@
   {
    "method": "POST",
    "path": "/platform/telemetry/reset",
-   "form": "fetch+literal",
-   "files": ["apps/studio/data/telemetry/send-reset-mutation.ts", "packages/common/fetchWrappers.tsx"]
+   "form": "fetch",
+   "files": ["packages/common/fetchWrappers.tsx"]
   },
   {
    "method": "PUT",
@@ -1885,6 +1981,12 @@
    "files": ["apps/studio/data/integrations/vercel-redirect-query.ts"]
   },
   {
+   "method": "DELETE",
+   "path": "/platform/warehouse/{ref}",
+   "form": "literal",
+   "files": ["apps/studio/data/warehouse/warehouse-disable-mutation.ts"]
+  },
+  {
    "method": "GET",
    "path": "/platform/warehouse/{ref}/catalog",
    "form": "literal",
@@ -1895,6 +1997,12 @@
    "path": "/platform/warehouse/{ref}/catalog",
    "form": "literal",
    "files": ["apps/studio/data/warehouse/warehouse-catalog-mutation.ts"]
+  },
+  {
+   "method": "GET",
+   "path": "/platform/warehouse/{ref}/metrics",
+   "form": "literal",
+   "files": ["apps/studio/data/warehouse/warehouse-metrics-query.ts"]
   },
   {
    "method": "POST",
@@ -2234,6 +2342,12 @@
   },
   {
    "method": "POST",
+   "path": "/v1/projects/{ref}/network-restrictions/review",
+   "form": "literal",
+   "files": ["apps/studio/data/network-restrictions/network-restrictions-review-mutation.ts"]
+  },
+  {
+   "method": "POST",
    "path": "/v1/projects/{ref}/read-replicas/remove",
    "form": "literal",
    "files": ["apps/studio/data/read-replicas/replica-remove-mutation.ts"]
@@ -2305,6 +2419,54 @@
    "files": ["apps/studio/data/config/project-upgrade-status-query.ts"]
   },
   {
+   "method": "GET",
+   "path": "/v2/organizations/{slug}/webhooks/deliveries/{id}",
+   "form": "literal",
+   "files": ["apps/studio/data/platform-webhooks/platform-webhooks-fetchers.ts"]
+  },
+  {
+   "method": "POST",
+   "path": "/v2/organizations/{slug}/webhooks/deliveries/{id}/retry",
+   "form": "literal",
+   "files": ["apps/studio/data/platform-webhooks/platform-webhooks-fetchers.ts"]
+  },
+  {
+   "method": "GET",
+   "path": "/v2/organizations/{slug}/webhooks/endpoints",
+   "form": "literal",
+   "files": ["apps/studio/data/platform-webhooks/platform-webhooks-fetchers.ts"]
+  },
+  {
+   "method": "POST",
+   "path": "/v2/organizations/{slug}/webhooks/endpoints",
+   "form": "literal",
+   "files": ["apps/studio/data/platform-webhooks/platform-webhooks-fetchers.ts"]
+  },
+  {
+   "method": "DELETE",
+   "path": "/v2/organizations/{slug}/webhooks/endpoints/{id}",
+   "form": "literal",
+   "files": ["apps/studio/data/platform-webhooks/platform-webhooks-fetchers.ts"]
+  },
+  {
+   "method": "PATCH",
+   "path": "/v2/organizations/{slug}/webhooks/endpoints/{id}",
+   "form": "literal",
+   "files": ["apps/studio/data/platform-webhooks/platform-webhooks-fetchers.ts"]
+  },
+  {
+   "method": "GET",
+   "path": "/v2/organizations/{slug}/webhooks/endpoints/{id}/deliveries",
+   "form": "literal",
+   "files": ["apps/studio/data/platform-webhooks/platform-webhooks-fetchers.ts"]
+  },
+  {
+   "method": "POST",
+   "path": "/v2/organizations/{slug}/webhooks/endpoints/{id}/test",
+   "form": "literal",
+   "files": ["apps/studio/data/platform-webhooks/platform-webhooks-fetchers.ts"]
+  },
+  {
    "method": "POST",
    "path": "/v2/projects/{ref}/advisors/run",
    "form": "literal",
@@ -2327,6 +2489,54 @@
    "path": "/v2/projects/{ref}/config",
    "form": "literal",
    "files": ["apps/studio/data/config/project-config-query.ts"]
+  },
+  {
+   "method": "GET",
+   "path": "/v2/projects/{ref}/webhooks/deliveries/{id}",
+   "form": "literal",
+   "files": ["apps/studio/data/platform-webhooks/platform-webhooks-fetchers.ts"]
+  },
+  {
+   "method": "POST",
+   "path": "/v2/projects/{ref}/webhooks/deliveries/{id}/retry",
+   "form": "literal",
+   "files": ["apps/studio/data/platform-webhooks/platform-webhooks-fetchers.ts"]
+  },
+  {
+   "method": "GET",
+   "path": "/v2/projects/{ref}/webhooks/endpoints",
+   "form": "literal",
+   "files": ["apps/studio/data/platform-webhooks/platform-webhooks-fetchers.ts"]
+  },
+  {
+   "method": "POST",
+   "path": "/v2/projects/{ref}/webhooks/endpoints",
+   "form": "literal",
+   "files": ["apps/studio/data/platform-webhooks/platform-webhooks-fetchers.ts"]
+  },
+  {
+   "method": "DELETE",
+   "path": "/v2/projects/{ref}/webhooks/endpoints/{id}",
+   "form": "literal",
+   "files": ["apps/studio/data/platform-webhooks/platform-webhooks-fetchers.ts"]
+  },
+  {
+   "method": "PATCH",
+   "path": "/v2/projects/{ref}/webhooks/endpoints/{id}",
+   "form": "literal",
+   "files": ["apps/studio/data/platform-webhooks/platform-webhooks-fetchers.ts"]
+  },
+  {
+   "method": "GET",
+   "path": "/v2/projects/{ref}/webhooks/endpoints/{id}/deliveries",
+   "form": "literal",
+   "files": ["apps/studio/data/platform-webhooks/platform-webhooks-fetchers.ts"]
+  },
+  {
+   "method": "POST",
+   "path": "/v2/projects/{ref}/webhooks/endpoints/{id}/test",
+   "form": "literal",
+   "files": ["apps/studio/data/platform-webhooks/platform-webhooks-fetchers.ts"]
   }
  ],
  "skipped": [
@@ -2359,15 +2569,23 @@
   },
   {
    "path": "/platform/pg-meta",
-   "files": ["apps/studio/data/fetchers.ts"]
+   "files": ["apps/studio/data/fetchers.ts", "apps/studio/lib/errors/studio-errors.ts"]
   },
   {
    "path": "/platform/platform",
-   "files": ["packages/common/helpers.ts"]
+   "files": ["packages/common/consent-state.ts"]
   },
   {
    "path": "/platform/projects/{projectRef}/api/graphql",
    "files": ["apps/studio/components/interfaces/Integrations/GraphQL/GraphiQLTab.tsx"]
+  },
+  {
+   "path": "/platform/storage/{projectRef}/buckets/{bucketId}/lifecycle",
+   "files": ["apps/studio/components/interfaces/Storage/StoragePolicies/BucketLifecycleRules/BucketLifecycleRules.utils.ts"]
+  },
+  {
+   "path": "/v1/projects/{ref}/analytics/endpoints/logs.all",
+   "files": ["apps/studio/data/query-client.ts"]
   }
  ]
 }

@@ -1,0 +1,33 @@
+From abae22fd0879e305abb9dedd037342dddac3c529 Mon Sep 17 00:00:00 2001
+From: supavise <supavise@users.noreply.invalid>
+Date: Tue, 1 Dec 2026 10:19:41 -0700
+Subject: [PATCH 13/13] feat(studio): the status page route answers an empty
+ page when no incident.io widget is configured
+
+/api/status-page throws in production without INCIDENT_IO_WIDGET_URL, which Supabase sets and a node
+does not, so every page of the dashboard polled a route that answered 500 and the console filled with
+errors. The route now answers the empty status page, as it does outside production.
+---
+ apps/studio/lib/api/status-page.ts | 6 ++++--
+ 1 file changed, 4 insertions(+), 2 deletions(-)
+
+diff --git a/apps/studio/lib/api/status-page.ts b/apps/studio/lib/api/status-page.ts
+index 7f0166de..60658f8c 100644
+--- a/apps/studio/lib/api/status-page.ts
++++ b/apps/studio/lib/api/status-page.ts
+@@ -162,8 +162,10 @@ export async function getStatusPage(): Promise<StatusPageResult> {
+ 
+   const widgetUrl = process.env.INCIDENT_IO_WIDGET_URL
+   if (!widgetUrl) {
+-    if (isProduction) throw new InternalServerError('INCIDENT_IO_WIDGET_URL is not set')
+-    return { data: EMPTY_STATUS_PAGE, isDegraded: true }
++    // [Supavise] A deployment that is not Supabase's has no incident.io status page. Its dashboard
++    // answers with an empty one, so that the banner and the support form show no incident, and not
++    // with a 500 that every page of the dashboard asks for again.
++    return { data: EMPTY_STATUS_PAGE, isDegraded: false }
+   }
+ 
+   const widget = await fetchWidget(widgetUrl)
+-- 
+2.50.1 (Apple Git-155)
+

@@ -1,7 +1,7 @@
-From 063df6a187d8c098011f9f570371439b35708b74 Mon Sep 17 00:00:00 2001
+From 166267e89bde2d52011104a8f2ed3d8268af0354 Mon Sep 17 00:00:00 2001
 From: supavise <supavise@users.noreply.invalid>
 Date: Sun, 11 Oct 2026 13:17:33 -0700
-Subject: [PATCH 6/6] feat(studio): point the AI features at the operator's
+Subject: [PATCH 06/13] feat(studio): point the AI features at the operator's
  model provider
 
 Studio's AI Assistant and the SQL editor's AI features call OpenAI with
@@ -41,13 +41,13 @@ OPENAI_API_KEY point to the server's administrator instead.
  apps/studio/lib/ai/self-hosted-model.test.ts  | 111 ++++++++++++++++++
  apps/studio/lib/ai/self-hosted-model.ts       |  74 ++++++++++++
  apps/studio/lib/hosted-api-allowlist.ts       |   1 +
- apps/studio/pages/api/ai/sql/check-api-key.ts |   4 +-
+ .../studio/routes/api/ai/sql/check-api-key.ts |   4 +-
  10 files changed, 223 insertions(+), 17 deletions(-)
  create mode 100644 apps/studio/lib/ai/self-hosted-model.test.ts
  create mode 100644 apps/studio/lib/ai/self-hosted-model.ts
 
 diff --git a/apps/studio/components/interfaces/SQLEditor/RenameQueryModal.tsx b/apps/studio/components/interfaces/SQLEditor/RenameQueryModal.tsx
-index 4a0e55a..97d2658 100644
+index 4a0e55a4..97d2658f 100644
 --- a/apps/studio/components/interfaces/SQLEditor/RenameQueryModal.tsx
 +++ b/apps/studio/components/interfaces/SQLEditor/RenameQueryModal.tsx
 @@ -187,7 +187,7 @@ const RenameQueryForm = ({ snippet, onCancel, onComplete }: RenameQueryFormProps
@@ -60,7 +60,7 @@ index 4a0e55a..97d2658 100644
                }}
              >
 diff --git a/apps/studio/components/ui/AIAssistantPanel/AssistantChat.tsx b/apps/studio/components/ui/AIAssistantPanel/AssistantChat.tsx
-index e00a3da..0b9b804 100644
+index e76f11c9..27754f12 100644
 --- a/apps/studio/components/ui/AIAssistantPanel/AssistantChat.tsx
 +++ b/apps/studio/components/ui/AIAssistantPanel/AssistantChat.tsx
 @@ -513,11 +513,11 @@ export const AssistantChat = ({
@@ -78,7 +78,7 @@ index e00a3da..0b9b804 100644
                />
              }
 diff --git a/apps/studio/components/ui/AIAssistantPanel/ModelSelector.tsx b/apps/studio/components/ui/AIAssistantPanel/ModelSelector.tsx
-index 5410167..ed12008 100644
+index 36f37b07..19c18f90 100644
 --- a/apps/studio/components/ui/AIAssistantPanel/ModelSelector.tsx
 +++ b/apps/studio/components/ui/AIAssistantPanel/ModelSelector.tsx
 @@ -16,6 +16,7 @@ import {
@@ -114,7 +114,7 @@ index 5410167..ed12008 100644
      <Popover open={open} onOpenChange={setOpen}>
        <PopoverTrigger asChild>
 diff --git a/apps/studio/components/ui/EditorPanel/SaveSnippetDialog.tsx b/apps/studio/components/ui/EditorPanel/SaveSnippetDialog.tsx
-index f669642..f07326e 100644
+index f6696423..f07326ee 100644
 --- a/apps/studio/components/ui/EditorPanel/SaveSnippetDialog.tsx
 +++ b/apps/studio/components/ui/EditorPanel/SaveSnippetDialog.tsx
 @@ -86,7 +86,7 @@ export const SaveSnippetDialog = ({ open, sql, onOpenChange, onSave }: SaveSnipp
@@ -127,16 +127,16 @@ index f669642..f07326e 100644
                }}
              >
 diff --git a/apps/studio/data/ai/check-api-key-query.ts b/apps/studio/data/ai/check-api-key-query.ts
-index ad5f287..e6ed0ff 100644
+index edd6c52e..6fb2fd24 100644
 --- a/apps/studio/data/ai/check-api-key-query.ts
 +++ b/apps/studio/data/ai/check-api-key-query.ts
-@@ -2,17 +2,16 @@ import { useQuery } from '@tanstack/react-query'
- 
+@@ -3,17 +3,16 @@ import { useQuery } from '@tanstack/react-query'
  import { aiKeys } from './keys'
+ import { classifyResponseError } from '@/data/error-classification'
  import { constructHeaders, fetchHandler } from '@/data/fetchers'
 -import { BASE_PATH, IS_PLATFORM } from '@/lib/constants'
 +import { BASE_PATH } from '@/lib/constants'
- import { ResponseError, UseCustomQueryOptions } from '@/types'
+ import { UseCustomQueryOptions } from '@/types'
  
  // check to see if the OPENAI_API_KEY env var is set in self-hosted
  // so we can disable the chat editor and add a warning about manually adding the key
@@ -152,8 +152,8 @@ index ad5f287..e6ed0ff 100644
    const headers = await constructHeaders()
    const response = await fetchHandler(`${BASE_PATH}/api/ai/sql/check-api-key`, {
      headers,
-@@ -28,7 +27,7 @@ export async function checkOpenAIKey(signal?: AbortSignal) {
-     throw new ResponseError(body?.message, response.status)
+@@ -29,7 +28,7 @@ export async function checkOpenAIKey(signal?: AbortSignal) {
+     throw classifyResponseError({ message: body?.message, code: response.status })
    }
  
 -  return body as { hasKey: boolean }
@@ -162,7 +162,7 @@ index ad5f287..e6ed0ff 100644
  
  export type ResourceData = Awaited<ReturnType<typeof checkOpenAIKey>>
 diff --git a/apps/studio/lib/ai/model.ts b/apps/studio/lib/ai/model.ts
-index 2ff1a6c..ed180fc 100644
+index 2ff1a6c0..ed180fce 100644
 --- a/apps/studio/lib/ai/model.ts
 +++ b/apps/studio/lib/ai/model.ts
 @@ -11,6 +11,7 @@ import {
@@ -203,7 +203,7 @@ index 2ff1a6c..ed180fc 100644
      }
 diff --git a/apps/studio/lib/ai/self-hosted-model.test.ts b/apps/studio/lib/ai/self-hosted-model.test.ts
 new file mode 100644
-index 0000000..66a1d56
+index 00000000..d7e7796a
 --- /dev/null
 +++ b/apps/studio/lib/ai/self-hosted-model.test.ts
 @@ -0,0 +1,111 @@
@@ -320,7 +320,7 @@ index 0000000..66a1d56
 +})
 diff --git a/apps/studio/lib/ai/self-hosted-model.ts b/apps/studio/lib/ai/self-hosted-model.ts
 new file mode 100644
-index 0000000..6803dec
+index 00000000..e49afabf
 --- /dev/null
 +++ b/apps/studio/lib/ai/self-hosted-model.ts
 @@ -0,0 +1,74 @@
@@ -399,10 +399,10 @@ index 0000000..6803dec
 +  return { modelId: modelOverride ?? chosenModelId, api, providerOptions: options }
 +}
 diff --git a/apps/studio/lib/hosted-api-allowlist.ts b/apps/studio/lib/hosted-api-allowlist.ts
-index ba1cc4c..99f4be1 100644
+index 285e2dca..831828ae 100644
 --- a/apps/studio/lib/hosted-api-allowlist.ts
 +++ b/apps/studio/lib/hosted-api-allowlist.ts
-@@ -14,6 +14,7 @@ export const HOSTED_SUPPORTED_API_URLS = [
+@@ -13,6 +13,7 @@ export const HOSTED_SUPPORTED_API_URLS = [
    '/ai/feedback/classify',
    '/ai/docs',
    '/ai/sql/parse-client-code',
@@ -410,13 +410,14 @@ index ba1cc4c..99f4be1 100644
    '/get-ip-address',
    '/get-utc-time',
    '/get-deployment-commit',
-diff --git a/apps/studio/pages/api/ai/sql/check-api-key.ts b/apps/studio/pages/api/ai/sql/check-api-key.ts
-index 9070268..c668fcc 100644
---- a/apps/studio/pages/api/ai/sql/check-api-key.ts
-+++ b/apps/studio/pages/api/ai/sql/check-api-key.ts
-@@ -1,5 +1,6 @@
+diff --git a/apps/studio/routes/api/ai/sql/check-api-key.ts b/apps/studio/routes/api/ai/sql/check-api-key.ts
+index 233b4d84..a2c6a81a 100644
+--- a/apps/studio/routes/api/ai/sql/check-api-key.ts
++++ b/apps/studio/routes/api/ai/sql/check-api-key.ts
+@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
  import { NextApiRequest, NextApiResponse } from 'next'
  
+ import { toWebHandler } from '@/compat/next/api'
 +import { getConfiguredAssistantModel } from '@/lib/ai/self-hosted-model'
  import { apiWrapper } from '@/lib/api/apiWrapper'
  

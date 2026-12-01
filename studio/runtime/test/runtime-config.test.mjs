@@ -31,14 +31,14 @@ const goodEnv = {
 function makeApp() {
   const root = mkdtempSync(join(tmpdir(), 'supavise-studio-test-'))
   const app = join(root, 'app')
-  mkdirSync(join(app, 'apps/studio/.next/static/chunks'), { recursive: true })
-  mkdirSync(join(app, 'apps/studio/.next/server/pages'), { recursive: true })
+  mkdirSync(join(app, 'apps/studio/.output/public/assets'), { recursive: true })
+  mkdirSync(join(app, 'apps/studio/.output/public/sign-in-pages'), { recursive: true })
   const csp =
     `connect-src 'self' ${ph.NEXT_PUBLIC_API_URL.origin} ${ph.NEXT_PUBLIC_GOTRUE_URL.origin} ` +
     `https://${ph.CSP_EXTRA_PROJECT_HOSTS.placeholder} wss://${ph.CSP_EXTRA_PROJECT_HOSTS.placeholder}; ` +
     `img-src 'self' https://${ph.CSP_EXTRA_PROJECT_HOSTS.placeholder};`
   writeFileSync(
-    join(app, 'apps/studio/.next/static/chunks/a.js'),
+    join(app, 'apps/studio/.output/public/assets/a.js'),
     `let API_URL="${ph.NEXT_PUBLIC_API_URL.placeholder}",G="${ph.NEXT_PUBLIC_GOTRUE_URL.placeholder}",` +
       `S=\`${ph.NEXT_PUBLIC_SITE_URL.placeholder}/x\`,K="${ph.NEXT_PUBLIC_HCAPTCHA_SITE_KEY.placeholder}",` +
       `D="${ph.NEXT_PUBLIC_DISABLED_FEATURES.placeholder}".split(","),` +
@@ -47,14 +47,14 @@ function makeApp() {
       `GA="${ph.NEXT_PUBLIC_GITHUB_INTEGRATION_APP_NAME.placeholder}",GC="${ph.NEXT_PUBLIC_GITHUB_INTEGRATION_CLIENT_ID.placeholder}";`
   )
   writeFileSync(
-    join(app, 'apps/studio/.next/server/pages/sign-in.html'),
+    join(app, 'apps/studio/.output/public/sign-in-pages/sign-in.html'),
     `<script>{"api":"${ph.NEXT_PUBLIC_API_URL.placeholder}"}</script>`
   )
   writeFileSync(
-    join(app, 'apps/studio/.next/routes-manifest.json'),
+    join(app, 'apps/studio/.output/routes-manifest.json'),
     JSON.stringify({ headers: [{ key: 'Content-Security-Policy', value: csp }] })
   )
-  writeFileSync(join(app, 'apps/studio/.next/BUILD_ID'), 'abc')
+  writeFileSync(join(app, 'apps/studio/.output/BUILD_ID'), 'abc')
   return { root, app }
 }
 
@@ -80,12 +80,12 @@ test('prepare lists only files with placeholders and writes templates', () => {
   const { root, app, files } = packaged()
   try {
     assert.deepEqual(files, [
-      'apps/studio/.next/routes-manifest.json',
-      'apps/studio/.next/server/pages/sign-in.html',
-      'apps/studio/.next/static/chunks/a.js',
+      'apps/studio/.output/public/assets/a.js',
+      'apps/studio/.output/public/sign-in-pages/sign-in.html',
+      'apps/studio/.output/routes-manifest.json',
     ])
     for (const f of files) assert.ok(existsSync(join(app, f + TEMPLATE_SUFFIX)), f)
-    assert.ok(!existsSync(join(app, 'apps/studio/.next/BUILD_ID' + TEMPLATE_SUFFIX)))
+    assert.ok(!existsSync(join(app, 'apps/studio/.output/BUILD_ID' + TEMPLATE_SUFFIX)))
   } finally {
     rmSync(root, { recursive: true })
   }
@@ -95,7 +95,7 @@ test('prepare fails when a placeholder did not survive the build', () => {
   const { root, app } = makeApp()
   try {
     writeFileSync(
-      join(app, 'apps/studio/.next/static/chunks/a.js'),
+      join(app, 'apps/studio/.output/public/assets/a.js'),
       `let K="${ph.NEXT_PUBLIC_API_URL.placeholder}";`
     )
     assert.throws(() => prepare(app, spec), /placeholder not found/)
@@ -116,7 +116,7 @@ test('apply substitutes values, origins and CSP hosts', () => {
       NEXT_PUBLIC_GITHUB_INTEGRATION_APP_NAME: 'supavise-example',
       NEXT_PUBLIC_GITHUB_INTEGRATION_CLIENT_ID: 'Iv1.abc123',
     })
-    const js = readFileSync(join(app, 'apps/studio/.next/static/chunks/a.js'), 'utf8')
+    const js = readFileSync(join(app, 'apps/studio/.output/public/assets/a.js'), 'utf8')
     assert.match(js, /GA="supavise-example",GC="Iv1\.abc123"/)
     assert.match(js, /API_URL="https:\/\/api\.example\.com\/platform"/)
     assert.match(js, /G="https:\/\/api\.example\.com\/auth\/v1"/)
@@ -125,14 +125,14 @@ test('apply substitutes values, origins and CSP hosts', () => {
     assert.match(js, /D="dashboard_auth:sign_up,/)
     assert.match(js, /M="https:\/\/api\.example\.com\/mcp"/)
     assert.match(js, /C="https:\/\/api\.example\.com",/)
-    const manifest = JSON.parse(readFileSync(join(app, 'apps/studio/.next/routes-manifest.json'), 'utf8'))
+    const manifest = JSON.parse(readFileSync(join(app, 'apps/studio/.output/routes-manifest.json'), 'utf8'))
     const csp = manifest.headers[0].value
     assert.ok(csp.includes("connect-src 'self' https://api.example.com https://api.example.com "))
     assert.ok(
       csp.includes('https://*.api.example.com https://db.example.net:8443 wss://*.api.example.com wss://db.example.net:8443;')
     )
     assert.ok(csp.includes("img-src 'self' https://*.api.example.com https://db.example.net:8443;"))
-    const html = readFileSync(join(app, 'apps/studio/.next/server/pages/sign-in.html'), 'utf8')
+    const html = readFileSync(join(app, 'apps/studio/.output/public/sign-in-pages/sign-in.html'), 'utf8')
     assert.equal(html, '<script>{"api":"https://api.example.com/platform"}</script>')
     for (const f of [js, csp, html]) {
       for (const s of allPlaceholderStrings(spec)) assert.ok(!f.includes(s), s)
@@ -151,7 +151,7 @@ test('a plain-http node also allows its project hosts over http and ws', () => {
       NEXT_PUBLIC_SITE_URL: 'http://studio.example.test',
       CSP_EXTRA_PROJECT_HOSTS: '*.api.example.test',
     })
-    const manifest = JSON.parse(readFileSync(join(app, 'apps/studio/.next/routes-manifest.json'), 'utf8'))
+    const manifest = JSON.parse(readFileSync(join(app, 'apps/studio/.output/routes-manifest.json'), 'utf8'))
     const csp = manifest.headers[0].value
     assert.ok(csp.includes("connect-src 'self' http://api.example.test http://api.example.test "))
     assert.ok(
@@ -170,7 +170,7 @@ test('the scheme of the project hosts decides, when the unit names it', () => {
     const { root, app } = packaged()
     try {
       applyRuntimeConfig(root, { ...goodEnv, CSP_EXTRA_PROJECT_HOSTS: '*.api.example.com', ...env })
-      return JSON.parse(readFileSync(join(app, 'apps/studio/.next/routes-manifest.json'), 'utf8')).headers[0].value
+      return JSON.parse(readFileSync(join(app, 'apps/studio/.output/routes-manifest.json'), 'utf8')).headers[0].value
     } finally {
       rmSync(root, { recursive: true })
     }
@@ -186,7 +186,7 @@ test('an https node does not allow its project hosts over http or ws', () => {
   const { root, app } = packaged()
   try {
     applyRuntimeConfig(root, { ...goodEnv, CSP_EXTRA_PROJECT_HOSTS: '*.api.example.com' })
-    const manifest = JSON.parse(readFileSync(join(app, 'apps/studio/.next/routes-manifest.json'), 'utf8'))
+    const manifest = JSON.parse(readFileSync(join(app, 'apps/studio/.output/routes-manifest.json'), 'utf8'))
     const csp = manifest.headers[0].value
     assert.ok(!/(^|[ ;])(http|ws):\/\//.test(csp), csp)
     assert.ok(csp.includes('https://*.api.example.com wss://*.api.example.com;'), csp)
@@ -199,7 +199,7 @@ test('empty optional values: no captcha, default feature list, no extra CSP host
   const { root, app } = packaged()
   try {
     applyRuntimeConfig(root, goodEnv)
-    const js = readFileSync(join(app, 'apps/studio/.next/static/chunks/a.js'), 'utf8')
+    const js = readFileSync(join(app, 'apps/studio/.output/public/assets/a.js'), 'utf8')
     assert.match(js, /K="",/)
     assert.match(js, /D="dashboard_auth:sign_up,dashboard_auth:sign_in_with_github/)
     // an install that does not set the MCP URL (an older unit) keeps the value Studio always had
@@ -209,7 +209,7 @@ test('empty optional values: no captcha, default feature list, no extra CSP host
     // a server without a GitHub App still gives Studio a name and a client id, because Studio reads an
     // empty one as "use Supabase's own App"
     assert.match(js, /GA="supavise-github-app-not-configured",GC="supavise-github-client-not-configured"/)
-    const csp = JSON.parse(readFileSync(join(app, 'apps/studio/.next/routes-manifest.json'), 'utf8'))
+    const csp = JSON.parse(readFileSync(join(app, 'apps/studio/.output/routes-manifest.json'), 'utf8'))
       .headers[0].value
     assert.ok(!csp.includes('placeholder'))
     assert.ok(!csp.includes('undefined'))
@@ -222,7 +222,7 @@ test('an optional value set to the empty string wins over its default', () => {
   const { root, app } = packaged()
   try {
     applyRuntimeConfig(root, { ...goodEnv, NEXT_PUBLIC_DISABLED_FEATURES: '' })
-    const js = readFileSync(join(app, 'apps/studio/.next/static/chunks/a.js'), 'utf8')
+    const js = readFileSync(join(app, 'apps/studio/.output/public/assets/a.js'), 'utf8')
     assert.match(js, /D="".split/)
     assert.ok(!js.includes('dashboard_auth:sign_up'))
   } finally {
@@ -233,7 +233,7 @@ test('an optional value set to the empty string wins over its default', () => {
 test('apply is idempotent and picks up new values on the next start', () => {
   const { root, app } = packaged()
   try {
-    const target = join(app, 'apps/studio/.next/static/chunks/a.js')
+    const target = join(app, 'apps/studio/.output/public/assets/a.js')
     applyRuntimeConfig(root, goodEnv)
     const first = readFileSync(target, 'utf8')
     applyRuntimeConfig(root, goodEnv)
@@ -291,10 +291,10 @@ test('applyRuntimeConfig reports bad input as a configError', () => {
 test('read-only tree gives an actionable error', { skip: process.getuid?.() === 0 }, () => {
   const { root, app } = packaged()
   try {
-    chmodSync(join(app, 'apps/studio/.next/static/chunks'), 0o555)
+    chmodSync(join(app, 'apps/studio/.output/public/assets'), 0o555)
     assert.throws(() => applyRuntimeConfig(root, goodEnv), /must be writable by the service user/)
   } finally {
-    chmodSync(join(app, 'apps/studio/.next/static/chunks'), 0o755)
+    chmodSync(join(app, 'apps/studio/.output/public/assets'), 0o755)
     rmSync(root, { recursive: true })
   }
 })
@@ -303,7 +303,7 @@ test('SUPAVISE_STUDIO_SKIP_RUNTIME_CONFIG skips everything', () => {
   const { root, app } = packaged()
   try {
     applyRuntimeConfig(root, { SUPAVISE_STUDIO_SKIP_RUNTIME_CONFIG: '1' })
-    assert.ok(readFileSync(join(app, 'apps/studio/.next/static/chunks/a.js'), 'utf8').includes('supavise-placeholder'))
+    assert.ok(readFileSync(join(app, 'apps/studio/.output/public/assets/a.js'), 'utf8').includes('supavise-placeholder'))
   } finally {
     rmSync(root, { recursive: true })
   }
@@ -344,4 +344,38 @@ test('the ConfigCat URL is an optional string, empty by default, and not a CSP s
   )
   const bad = resolveValues(spec, { ...goodEnv, NEXT_PUBLIC_CONFIGCAT_PROXY_URL: 'https://x";alert(1);//' })
   assert.equal(bad.errors.length, 1, bad.errors.join('\n'))
+})
+
+test('the asset manifest of the server follows the rewritten public files', async () => {
+  const { patchAssetManifest, ASSET_MANIFEST } = await import('../supavise-runtime-config.mjs')
+  const { root, app } = makeApp()
+  try {
+    // A manifest as Nitro writes it, inside a file that carries a placeholder (so it is a template).
+    const entry = (id, size) =>
+      `\t"${id}": {\n\t\t"type": "text/javascript",\n\t\t"etag": "\\"${size}-old\\"",\n\t\t"mtime": "2026-12-01T16:35:04.539Z",\n\t\t"size": ${size},\n\t\t"path": "../public${id}"\n\t},\n`
+    const manifest =
+      `// ${ph.NEXT_PUBLIC_SITE_URL.placeholder}\nvar m = {\n` + entry('/assets/a.js', 111) + entry('/assets/other.js', 222) + '};\n'
+    mkdirSync(join(app, 'apps/studio/.output/server'), { recursive: true })
+    writeFileSync(join(app, ASSET_MANIFEST), manifest)
+    const files = prepare(app, spec)
+    assert.ok(files.includes(ASSET_MANIFEST))
+    const run = () => {
+      const { rules } = resolveValues(spec, goodEnv)
+      return apply(app, files, makeRewriter(rules))
+    }
+    run()
+    const after = readFileSync(join(app, ASSET_MANIFEST), 'utf8')
+    const js = readFileSync(join(app, 'apps/studio/.output/public/assets/a.js'))
+    assert.match(after, new RegExp(`"/assets/a.js": \\{[^}]*"size": ${js.length},`))
+    assert.match(after, /"\/assets\/a.js": \{[^}]*"mtime": "",/)
+    assert.doesNotMatch(after, /"etag": "\\"6f-old/)
+    assert.ok(!after.includes('"111-old"') && !after.includes('"size": 111,'))
+    // an entry of a file that was not rewritten is left as it was
+    assert.match(after, /"\/assets\/other.js": \{[^}]*"size": 222,/)
+    // a start with the same values changes nothing, so nothing is written
+    assert.deepEqual(run(), { written: 0, unchanged: files.length })
+    assert.equal(patchAssetManifest('nothing here', new Map([['/x', { size: 1, etag: '"1-a"', mtime: '' }]])), 'nothing here')
+  } finally {
+    rmSync(root, { recursive: true })
+  }
 })

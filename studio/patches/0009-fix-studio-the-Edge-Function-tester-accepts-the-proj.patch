@@ -1,0 +1,119 @@
+From e704fc414c1e7d061450271f7c0b8a23c8be6a0b Mon Sep 17 00:00:00 2001
+From: supavise <supavise@users.noreply.invalid>
+Date: Sun, 11 Oct 2026 12:10:00 -0700
+Subject: [PATCH 09/13] fix(studio): the Edge Function tester accepts the
+ project hosts of a deployment without TLS
+
+NIMBUS_PROD_PROJECTS_URL names the hosts of project APIs for the tester,
+but the check built an https-only expression from it and allowed letters
+only, so a deployment with no TLS (http project URLs) or a project host
+with a digit or hyphen got Provided URL is not a valid Supabase edge
+function URL for its own functions. The scheme now follows the value,
+and the label may hold digits and hyphens. The host still has to be one
+label under the configured apex.
+---
+ apps/studio/lib/api/edgeFunctions.test.ts | 44 +++++++++++++++++++++++
+ apps/studio/lib/api/edgeFunctions.ts      | 17 ++++++---
+ 2 files changed, 57 insertions(+), 4 deletions(-)
+
+diff --git a/apps/studio/lib/api/edgeFunctions.test.ts b/apps/studio/lib/api/edgeFunctions.test.ts
+index 7bd174e4..66c61ccf 100644
+--- a/apps/studio/lib/api/edgeFunctions.test.ts
++++ b/apps/studio/lib/api/edgeFunctions.test.ts
+@@ -192,3 +192,47 @@ describe('getEdgeFunctionTestUrl', () => {
+     ).toBeUndefined()
+   })
+ })
++
++describe('getEdgeFunctionTestUrl with the project hosts of a deployment', () => {
++  const options = (nimbusProjectsUrl: string) => ({ isPlatform: true, nimbusProjectsUrl })
++
++  it("accepts a project host on the deployment's scheme", () => {
++    const projects = options('https://*.api.example.com')
++    for (const url of [
++      'https://uniquetwentychararef.api.example.com/functions/v1/hello-world',
++      'https://my-app-2.api.example.com/functions/v1/hello-world',
++      'https://a.api.example.com/functions/v2/nested/path?x=1',
++    ]) {
++      expect(getEdgeFunctionTestUrl(url, projects), `Expected ${url} to be valid`).toBe(url)
++    }
++  })
++
++  it('takes http for a deployment without TLS and never mixes the schemes', () => {
++    const url = 'http://uniquetwentychararef.api.example.test/functions/v1/hello-world'
++    expect(getEdgeFunctionTestUrl(url, options('http://*.api.example.test'))).toBe(url)
++    expect(getEdgeFunctionTestUrl(url, options('https://*.api.example.test'))).toBeUndefined()
++    expect(
++      getEdgeFunctionTestUrl(url.replace('http://', 'https://'), options('http://*.api.example.test'))
++    ).toBeUndefined()
++  })
++
++  it('refuses every other host', () => {
++    const projects = options('https://*.api.example.com')
++    for (const url of [
++      'https://api.example.com/functions/v1/hello',
++      'https://.api.example.com/functions/v1/hello',
++      'https://a.b.api.example.com/functions/v1/hello',
++      'https://-a.api.example.com/functions/v1/hello',
++      'https://aXapi.example.com/functions/v1/hello',
++      'https://a.api.example.com:8443/functions/v1/hello',
++      'https://user@a.api.example.com/functions/v1/hello',
++      'https://a.api.example.com@evil.example/functions/v1/hello',
++      'https://evil.example/https://a.api.example.com/functions/v1/hello',
++      'https://a.api.example.com.evil.example/functions/v1/hello',
++      'https://a.api.example.com/rest/v1/hello',
++      'https://localhost?https://a.api.example.com/functions/v1/hello',
++    ]) {
++      expect(getEdgeFunctionTestUrl(url, projects), `Expected ${url} to be invalid`).toBeUndefined()
++    }
++  })
++})
+diff --git a/apps/studio/lib/api/edgeFunctions.ts b/apps/studio/lib/api/edgeFunctions.ts
+index e8ce1f24..0e8ed89a 100644
+--- a/apps/studio/lib/api/edgeFunctions.ts
++++ b/apps/studio/lib/api/edgeFunctions.ts
+@@ -35,7 +35,8 @@ export const isEdgeFunctionUrl = (
+ }
+ 
+ const PLATFORM_EDGE_FUNCTION_HOSTNAME = /^[a-z]{20}\.supabase\.(co|red)$/
+-const PROJECT_SUBDOMAIN = /^[a-z]+$/
++// One DNS label of letters, digits and hyphens, so a project host of a deployment may have digits.
++const PROJECT_SUBDOMAIN = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/
+ // Any WHATWG-serialized http(s) pathname under `/functions/vN/`. The character class is spelled
+ // out instead of `.*` so static analysis (CodeQL) recognizes the test as a sanitizer.
+ const EDGE_FUNCTION_PATHNAME = /^\/functions\/v[0-9]+\/[\w\-.~!$&'()*+,;=:@%/[\]^|]*$/
+@@ -92,10 +93,16 @@ export const getEdgeFunctionTestUrl = (
+     return withQuery(`${internalUrl.origin}${pathname}`, search)
+   }
+ 
+-  if (parsed.protocol !== 'https:' || parsed.port !== '') return undefined
++  if (parsed.port !== '') return undefined
+ 
+   if (nimbusProjectsUrl) {
+-    const apexDomain = parseUrl(nimbusProjectsUrl.replace('https://*.', 'https://'))?.hostname
++    // `https://*.<apex>`, or `http://*.<apex>` for a deployment that has no TLS: the scheme of the
++    // project hosts is the one the value names, and the URL has to use it.
++    const match = /^(https?):\/\/\*\.(.+)$/.exec(nimbusProjectsUrl)
++    const scheme = match?.[1] ?? 'https'
++    if (parsed.protocol !== `${scheme}:`) return undefined
++
++    const apexDomain = parseUrl(`${scheme}://${match?.[2] ?? nimbusProjectsUrl}`)?.hostname
+     if (!apexDomain) return undefined
+ 
+     const suffix = `.${apexDomain}`
+@@ -104,9 +111,11 @@ export const getEdgeFunctionTestUrl = (
+     const subdomain = hostname.slice(0, -suffix.length)
+     if (!PROJECT_SUBDOMAIN.test(subdomain)) return undefined
+ 
+-    return withQuery(`https://${subdomain}.${apexDomain}${pathname}`, search)
++    return withQuery(`${scheme}://${subdomain}.${apexDomain}${pathname}`, search)
+   }
+ 
++  if (parsed.protocol !== 'https:') return undefined
++
+   if (!PLATFORM_EDGE_FUNCTION_HOSTNAME.test(hostname)) return undefined
+ 
+   return withQuery(`https://${hostname}${pathname}`, search)
+-- 
+2.50.1 (Apple Git-155)
+

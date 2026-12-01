@@ -199,7 +199,8 @@ for (const [i, ref] of REFS.entries()) {
   await step(`settings-api-keys-${ref}`, async () => {
     await goto(`/project/${ref}/settings/api-keys`)
     await page.getByText('Create API keys').first().waitFor()
-    await page.getByText('Legacy anon, service_role API keys').first().click()
+    // The notice about the retirement of the legacy keys has the button that opens them.
+    await page.getByRole('link', { name: 'View legacy API keys' }).click()
     // the legacy anon key is shown in a read-only input
     await page.waitForFunction(() => [...document.querySelectorAll('input')].some((i) => i.value.startsWith('eyJ')))
   })

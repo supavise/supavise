@@ -31,7 +31,8 @@ export function globRegExp(glob) {
   return new RegExp(`^${glob.split('*').map((s) => s.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*')}$`)
 }
 
-// pagesOf reads Next's routes-manifest.json: every page the build serves.
+// pagesOf reads the routes-manifest.json of the build (share/supavise, written by studio/routes-manifest.mjs
+// in the shape of Next's file): every page the build serves.
 export function pagesOf(manifest) {
   const pages = new Set()
   for (const r of [...(manifest.staticRoutes ?? []), ...(manifest.dynamicRoutes ?? [])]) {
