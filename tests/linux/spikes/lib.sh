@@ -21,6 +21,8 @@ mkdir -p "$LOG_DIR"
 SPIKE_RESULT="$LOG_DIR/result-$SPIKE.txt"
 : >"$SPIKE_RESULT"
 
+# A failure inside the node helpers of ../lib.sh (fail) is a harness error here, not an answer of a spike.
+fail() { out "HARNESS-ERROR: $*"; exit 2; }
 out() { printf '%s\n' "$*" | tee -a "$SPIKE_RESULT" >&2; }
 ok() { SPIKE_PASSES=$((SPIKE_PASSES + 1)); out "PASS: $*"; }
 bad() { SPIKE_FAILS=$((SPIKE_FAILS + 1)); out "FAIL: $*"; }
@@ -98,7 +100,9 @@ ReadWritePaths=/var/lib/supavise/artifacts
 CONF
   systemctl daemon-reload
   log "system init${fleet:+, fleet}, one project"
-  system_up || harness "system init"
+  system_init || harness "system init"
+  wait_for 180 2 "the system Postgres" bash -c '[[ $(systemctl show -p ActiveState --value supavise-postgres@system.service) == active ]]' \
+    || { journalctl --no-pager -u 'supavise-postgres@system.service' | tail -30 >&2; harness "the system Postgres is not active"; }
   if [[ -n $fleet ]]; then supavise fleet start || harness "fleet start"; fi
   REF=$(create_project spike micro) || harness "create project"
   [[ $REF =~ ^[a-z]{20}$ ]] || harness "bad ref '$REF'"
