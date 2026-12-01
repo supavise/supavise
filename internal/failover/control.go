@@ -15,6 +15,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"syscall"
 	"time"
 
 	"github.com/supavise/supavise/internal/config"
@@ -505,6 +506,11 @@ func (c Client) stream(ctx context.Context, path string, in any, onStep func(reg
 		}
 	}
 	if err := sc.Err(); err != nil {
+		// The daemon that gave the node another role exits at once, and the cut can reach the client
+		// inside a chunk: that is the same restart as a stream that ends early, not a failed move.
+		if ctx.Err() == nil && (errors.Is(err, io.ErrUnexpectedEOF) || errors.Is(err, syscall.ECONNRESET) || errors.Is(err, syscall.EPIPE)) {
+			return nil, fmt.Errorf("%w; a move that was cut off by the daemon's restart is continued by the daemon that starts, and Follow shows it", ErrStreamClosed)
+		}
 		return nil, err
 	}
 	return nil, fmt.Errorf("%w; a move that was cut off by the daemon's restart is continued by the daemon that starts, and Follow shows it; any other goes on in the daemon, follow it with supavise failover --resume or the moves log", ErrStreamClosed)
