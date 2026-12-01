@@ -17,23 +17,26 @@ import (
 // the handlers of this package, so a change to a handler that would grey the button out (or turn
 // on one that the API then refuses) fails here.
 //
-// Ported from the pinned Studio, github.com/supabase/supabase at 94b8b06eb294cf6b217c68d30357566cc8f146d9
-// (studio.tag 2026.10.05-sha-94b8b06 in internal/versions/versions.yaml), under apps/studio:
+// Ported from the pinned Studio, github.com/supabase/supabase at 2135b29416831c0c9bec554c86dd2d806577a085
+// (studio.tag 2026.11.30-sha-2135b29 in internal/versions/versions.yaml), under apps/studio:
 //
 //	components/interfaces/Settings/Infrastructure/ReadReplicas/ReadReplicaForm/useCheckEligibilityDeployReplica.ts
 //	data/read-replicas/replicas-query.ts          (READ_REPLICA_COMPUTE_CAPS, getMaxReplicas)
+//	data/config/project-upgrade-eligibility-query.ts (the warnings of the upgrade eligibility)
 //	hooks/misc/useCheckEntitlements.ts            (hasAccess of an entitlement)
 //
-// The calls, as the hook makes them: GET /platform/projects/{ref} (cloud_provider,
+// The calls, as the hook makes them (seven since 2135b29, which added the upgrade eligibility: a
+// collation_reindex_required warning blocks the button, and so does any of the four queries
+// failing): GET /platform/projects/{ref} (cloud_provider,
 // is_physical_backups_enabled, dbVersion, high_availability), GET /platform/organizations (plan,
 // usage_billing_enabled), GET /platform/organizations/{slug}/entitlements, GET
 // /platform/stripe/invoices/overdue (only off the higher plans), GET
 // /platform/projects/{ref}/billing/addons (the compute_instance add-on) and GET
-// /platform/projects/{ref}/databases. When Studio is bumped, diff those files against this port
-// and set studioPortedAt; TestStudioEligibilityPortMatchesThePin fails until then.
+// /platform/projects/{ref}/databases and GET /v1/projects/{ref}/upgrade/eligibility. When Studio is
+// bumped, diff those files against this port and set studioPortedAt; TestStudioEligibilityPortMatchesThePin fails until then.
 
 // studioPortedAt is the studio.tag the port was made at.
-const studioPortedAt = "2026.10.05-sha-94b8b06"
+const studioPortedAt = "2026.11.30-sha-2135b29"
 
 func TestStudioEligibilityPortMatchesThePin(t *testing.T) {
 	v, err := artifacts.ParseVersions(versions.VersionsYAML)
@@ -156,10 +159,19 @@ func studioCanDeployReplica(t *testing.T, f *fixture) studioEligibility {
 		}
 	}
 	e.isReachedMaxReplicas = replicas >= e.maxNumberOfReplicas
+	// The hook's upgrade eligibility query: a failed answer blocks the button, and so does a
+	// collation_reindex_required warning.
+	newUpgradeFixtureOn(t, f) // the node's upgrader answers the eligibility
+	crossed := false
+	for _, w := range obj(get("/v1/projects/" + testRef + "/upgrade/eligibility"))["warnings"].([]any) {
+		if str(obj(w)["type"]) == "collation_reindex_required" {
+			crossed = true
+		}
+	}
 	major, known := studioPgMajor(str(project["dbVersion"]))
 	e.isPgVersionBelow15 = !known || major < 15
 
-	e.can = !e.isReachedMaxReplicas && known && major >= 15 && e.isAWSProvider && hasReadReplicaAccess && isWalgEnabled &&
+	e.can = !e.isReachedMaxReplicas && !crossed && known && major >= 15 && e.isAWSProvider && hasReadReplicaAccess && isWalgEnabled &&
 		!e.hasOverdueInvoices && !e.isAwsK8s && !e.isProWithSpendCapEnabled && !e.isBelowSmallCompute && !e.isHighAvailability
 	return e
 }
