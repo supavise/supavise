@@ -106,7 +106,9 @@ func (pl *PostgresPlane) archiveTimeout() int {
 // incremental base backups, which Supavise does not take, and a standby that is promoted waits for the
 // summarizer to reach the end of its WAL. A replica that was seeded from a base backup has no summaries
 // and no WAL before its start, so the summarizer stuck at the first record, and the promotion died after
-// 60 seconds with "WAL summarization is not progressing" (the two-servers failback on CI).
+// 60 seconds with "WAL summarization is not progressing" (the two-servers failback on CI). The system
+// cluster is left as the template has it: every release's daemon renders its unit, and a line the releases
+// disagree on restarts it (and the shared services) at a daemon's start, which a rollback must not do.
 //
 // pg_cron runs its jobs in background workers (see cronSettings), not over libpq.
 func (pl *PostgresPlane) postgresSpec(ctx context.Context, p *registry.Project, keys *secrets.ProjectKeys) (units.Spec, error) {
@@ -145,7 +147,7 @@ func (pl *PostgresPlane) postgresSpecFor(ctx context.Context, p *registry.Projec
 		"max_replication_slots=5",
 		"jit=off",
 	}, cronSettings...)
-	if tag := pl.postgresTag(p); summarizesWAL(tag) {
+	if p.Ref != config.SystemRef && summarizesWAL(pl.postgresTag(p)) {
 		settings = append(settings, "summarize_wal=off")
 	}
 	settings = append(settings, class.Settings()...)

@@ -234,8 +234,29 @@ func (s *Systemd) Start(ctx context.Context, unit string) error {
 
 // Stop implements Supervisor. systemd applies the template's KillSignal (SIGINT for
 // Postgres) and TimeoutStopSec. A request the bus drops without an answer is sent again
-// (retryBus).
+// (retryBus). A stop job that systemd cancels is asked for again: a start job for a unit that
+// requires this one (the shared services start while the daemon restarts a cluster whose settings
+// changed) replaces a pending stop job under the "replace" mode, and the unit would then still run
+// with the old settings.
 func (s *Systemd) Stop(ctx context.Context, unit string) error {
+	var err error
+	for attempt := 0; attempt < stopJobAttempts; attempt++ {
+		if err = s.stopOnce(ctx, unit); !errors.Is(err, errJobCanceled) {
+			return err
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(time.Second):
+		}
+	}
+	return err
+}
+
+// stopJobAttempts is how often Stop asks again for a stop job that was canceled.
+const stopJobAttempts = 5
+
+func (s *Systemd) stopOnce(ctx context.Context, unit string) error {
 	var ch chan string
 	err := s.call(ctx, "stop "+unit, func(c *sddbus.Conn) error {
 		ch = make(chan string, 1)
@@ -252,10 +273,16 @@ func (s *Systemd) Stop(ctx context.Context, unit string) error {
 	return waitJob(ctx, unit, "stop", ch)
 }
 
+// errJobCanceled is a job that systemd replaced with another before it ran.
+var errJobCanceled = errors.New("job canceled")
+
 func waitJob(ctx context.Context, unit, verb string, ch <-chan string) error {
 	select {
 	case res := <-ch:
 		if res != "done" {
+			if res == "canceled" {
+				return fmt.Errorf("units: %s %s job finished with %q (see `journalctl -u %s`): %w", verb, unit, res, unit, errJobCanceled)
+			}
 			return fmt.Errorf("units: %s %s job finished with %q (see `journalctl -u %s`)", verb, unit, res, unit)
 		}
 		return nil

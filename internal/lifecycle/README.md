@@ -600,9 +600,11 @@ Choices worth knowing:
   WAL, and a replica seeded from a base backup has no summaries and no WAL before its start: the summarizer
   stuck at the first record and the promotion failed with "WAL summarization is not progressing" after 60
   seconds (the two-servers failback on CI, where `pg_promote` then answered with an unexpected EOF).
-  Command-line settings win over the artifact's, so the unit carries it. A project on a newer release than
-  17.12.0.006 gets it too; the unit of a project that runs 17.12.0.006 or later restarts once when the
-  daemon that renders this setting first starts.
+  Command-line settings win over the artifact's, so the unit carries it. It applies to user projects (a project
+  on 17.12.0.006 or later restarts once when the daemon that renders the line first starts) and not to the
+  system cluster, whose unit every release's daemon renders: a line that releases disagree on restarts it,
+  and the shared services that require it, at a daemon's start, and a rollback must not do that. The system
+  cluster's standby has been promoted without trouble in the two-servers test.
 - `API_EXTERNAL_URL` is `https://<ref>.api.<domain>/auth/v1`, as hosted projects and the dockerless CLI
   set it. GoTrue resolves its mailer paths against that URL with an absolute path, which would drop
   `/auth/v1`, so `GOTRUE_MAILER_URLPATHS_{INVITE,CONFIRMATION,RECOVERY,EMAIL_CHANGE}` are set to
