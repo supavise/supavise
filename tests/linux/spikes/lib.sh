@@ -124,7 +124,10 @@ CONF
 sql() { sudo -u "$SUPAVISE_USER" "$PSQL" "host=$SUPAVISE_STATE/projects/$REF/postgres/sock port=$PGPORT user=supabase_admin dbname=postgres" -Atc "$1" </dev/null; }
 
 # ---- background services ----
-# start_bg NAME CMD...: runs CMD in the background (log in $LOG_DIR/NAME.log); the pid is kept for stop_bg.
+# start_bg NAME CMD...: runs CMD in the background (log in $LOG_DIR/NAME.log); the pid is kept for stop_bg and for
+# signals. CMD must be an external program, not a shell function: a function runs in a subshell and $! is the subshell,
+# which a signal kills while the program it started goes on (jwtool exec replaces itself with the service, so its pid is
+# the service's).
 start_bg() {
   local name=$1; shift
   "$@" >"$LOG_DIR/$name.log" 2>&1 &
@@ -161,7 +164,7 @@ GT_ARGS=()
 gotrue_start() {
   local name=$1 port=$2; shift 2
   stop_bg "$name"
-  start_bg "$name" jt exec "$GT_ENV" "GOTRUE_API_PORT=$port" "${GT_OVERRIDES[@]}" "$@" -- "$AUTH_BIN" "${GT_ARGS[@]}"
+  start_bg "$name" "$JWTOOL" exec "$GT_ENV" "GOTRUE_API_PORT=$port" "${GT_OVERRIDES[@]}" "$@" -- "$AUTH_BIN" "${GT_ARGS[@]}"
   wait_code "$name" "http://127.0.0.1:$port/health" 200 60
 }
 gotrue_log_tail() { tail -n 25 "$LOG_DIR/$1.log" 2>/dev/null | sed 's/^/    | /' >&2 || true; }
@@ -188,7 +191,7 @@ hdr() { jt decode "$1" | head -1 | json_get "d.get('$2', '')"; }
 postgrest_start() {
   local name=$1 port=$2 spec=$3; shift 3
   stop_bg "$name"
-  start_bg "$name" jt exec "$PR_ENV" "PGRST_SERVER_PORT=$port" "PGRST_JWT_SECRET=$spec" "PGRST_APP_SETTINGS_JWT_SECRET=$LEGACY_SECRET" PGRST_LOG_LEVEL=info "$@" -- "$PGRST_BIN"
+  start_bg "$name" "$JWTOOL" exec "$PR_ENV" "PGRST_SERVER_PORT=$port" "PGRST_JWT_SECRET=$spec" "PGRST_APP_SETTINGS_JWT_SECRET=$LEGACY_SECRET" PGRST_LOG_LEVEL=info "$@" -- "$PGRST_BIN"
   # An anonymous request to the root answers 200 (the OpenAPI document) once the schema cache is loaded.
   wait_code "$name" "http://127.0.0.1:$port/" 200 60
 }
@@ -237,14 +240,16 @@ st_tenant_patch() {
 st_get() { http_code -H "x-forwarded-host: $REF.api.$SUPAVISE_DOMAIN" -H "Authorization: Bearer $1" "http://127.0.0.1:$ST_PORT/bucket"; }
 st_args() { echo "-H x-forwarded-host:$REF.api.$SUPAVISE_DOMAIN"; }
 
-# wait_until_fails SECONDS INTERVAL CMD...: runs CMD every INTERVAL seconds until it fails; prints the elapsed
-# milliseconds. Returns 1 when CMD still succeeds after SECONDS.
+# wait_until_fails SECONDS INTERVAL CMD...: runs CMD every INTERVAL seconds until it fails; prints how many
+# milliseconds after the call the failing run started (the refusal took effect no later than that run's end; a failing
+# run can itself take seconds, as a refused WebSocket join does). Returns 1 when CMD still succeeds after SECONDS.
 wait_until_fails() {
-  local secs=$1 every=$2 start i
+  local secs=$1 every=$2 start at
   shift 2
   start=$(now_ms)
-  for ((i = 0; ; i++)); do
-    if ! "$@"; then echo $(($(now_ms) - start)); return 0; fi
+  while :; do
+    at=$(($(now_ms) - start))
+    if ! "$@"; then echo "$at"; return 0; fi
     [[ $(($(now_ms) - start)) -gt $((secs * 1000)) ]] && return 1
     sleep "$every"
   done

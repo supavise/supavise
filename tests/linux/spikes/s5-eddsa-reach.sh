@@ -52,8 +52,8 @@ expect "Realtime: EdDSA token" joined "$(rtj "$TE")"
 log "S5 Storage: jwks [EC, OKP]"
 [[ $(st_get "$TL") == 200 ]] || harness "Storage does not accept the legacy secret before any change; the harness is wrong"
 code=$(st_tenant_patch "{\"jwtSecret\": \"$LEGACY_SECRET\", \"jwks\": {\"keys\":[$(cat "$W/S.pub"),$(cat "$W/E.pub")]}}")
-expect "Storage tenant PATCH with an OKP key answers" 200 "$code"
-[[ $code == 200 ]] || head -c 400 "$SPIKE_TMP/st-patch.out" >&2
+expect "Storage tenant PATCH with an OKP key answers (204: no content)" 204 "$code"
+[[ $code == 204 ]] || head -c 400 "$SPIKE_TMP/st-patch.out" >&2
 sleep 1
 expect "Storage: ES256 token" 200 "$(st_get "$TS")"
 expect "Storage: EdDSA token" 200 "$(st_get "$TE")"

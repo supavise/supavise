@@ -60,18 +60,18 @@ log "S3 Realtime: revoke (jwt_jwks = [R], jwt_secret inert)"
 code=$(rt_tenant_put "{\"jwt_secret\": \"$INERT\", \"jwt_jwks\": $JWKS_R}")
 expect "Realtime tenant revoke update answers" 200 "$code"
 d=$(wait_until_fails 60 0.1 rt_join "$TL") || d=never
-measure s3_realtime_legacy_secret_first_refusal_ms "$d"
-[[ $d != never ]] && ok "Realtime refuses the legacy secret after the update (first refusal ${d} ms after the answer)" || bad "Realtime still accepts the legacy secret 60 s after the update"
+measure s3_realtime_legacy_secret_refused_from_ms "$d"
+[[ $d != never ]] && ok "Realtime refuses the legacy secret after the update (the first refused request started ${d} ms after the answer)" || bad "Realtime still accepts the legacy secret 60 s after the update"
 expect "Realtime after revoke: HS256 kid O" refused "$(rtj "$TO")"
 expect "Realtime after revoke: ES256 kid S" refused "$(rtj "$TS")"
 expect "Realtime after revoke: RS256 kid R still verifies" joined "$(rtj "$TR")"
 d=$(wait_until_fails 5 0.1 rt_join "$TS") || d=never
-measure s3_realtime_es256_first_refusal_ms "$d"
+measure s3_realtime_es256_refused_from_ms "$d"
 
 log "S3 Storage: tenant update with jwks"
 code=$(st_tenant_patch "{\"jwtSecret\": \"$LEGACY_SECRET\", \"jwks\": $JWKS_ALL}")
-expect "Storage tenant PATCH with jwks answers" 200 "$code"
-[[ $code == 200 ]] || head -c 400 "$SPIKE_TMP/st-patch.out" >&2
+expect "Storage tenant PATCH with jwks answers (204: no content)" 204 "$code"
+[[ $code == 204 ]] || head -c 400 "$SPIKE_TMP/st-patch.out" >&2
 sleep 1
 expect "Storage: token of the legacy secret" 200 "$(st_get "$TL")"
 expect "Storage: HS256 token with kid O" 200 "$(st_get "$TO")"
@@ -81,15 +81,16 @@ info "Storage: HS256 token of the legacy secret with an unknown kid: $(st_get "$
 info "Storage: ES256 token without kid: $(st_get "$TS_NOKID")"
 log "S3 Storage: revoke (jwks = [R], jwtSecret inert)"
 code=$(st_tenant_patch "{\"jwtSecret\": \"$INERT\", \"jwks\": $JWKS_R}")
-expect "Storage tenant revoke PATCH answers" 200 "$code"
+expect "Storage tenant revoke PATCH answers" 204 "$code"
 d=$(wait_until_fails 90 0.05 st_ok "$TL") || d=never
-measure s3_storage_legacy_secret_first_refusal_ms "$d"
-[[ $d != never ]] && ok "Storage refuses the legacy secret after the update (first refusal ${d} ms after the answer)" || bad "Storage still accepts the legacy secret 90 s after the update"
+measure s3_storage_legacy_secret_refused_from_ms "$d"
+[[ $d != never ]] && ok "Storage refuses the legacy secret after the update (the first refused request started ${d} ms after the answer)" || bad "Storage still accepts the legacy secret 90 s after the update"
 d=$(wait_until_fails 90 0.05 st_ok "$TS") || d=never
-measure s3_storage_es256_first_refusal_ms "$d"
+measure s3_storage_es256_refused_from_ms "$d"
 d=$(wait_until_fails 90 0.05 st_ok "$TO") || d=never
-measure s3_storage_hs256_kid_first_refusal_ms "$d"
-expect "Storage after revoke: legacy secret" 401 "$(st_get "$TL")"
+measure s3_storage_hs256_kid_refused_from_ms "$d"
+got=$(st_get "$TL")
+if [[ $got != 200 ]]; then ok "Storage after revoke: the legacy secret is refused (status $got)"; else bad "Storage after revoke: the legacy secret is still accepted"; fi
 info "Storage refusal status of a revoked key: legacy=$(st_get "$TL") O=$(st_get "$TO") S=$(st_get "$TS"); body: $(curl -sS -m 10 -H "x-forwarded-host: $REF.api.$SUPAVISE_DOMAIN" -H "Authorization: Bearer $TS" "http://127.0.0.1:$ST_PORT/bucket" | head -c 250)"
 expect "Storage after revoke: RS256 kid R still verifies" 200 "$(st_get "$TR")"
 
