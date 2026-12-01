@@ -265,7 +265,7 @@ step("B-11 the OAuth access token calls the protected MCP server; GoTrue vouches
   ok(text && JSON.parse(text).email === ctx.email, `whoami: ${show(who.r)}`);
 });
 
-step("B-12 refresh token grant, and the old access token keeps working until it expires", async () => {
+step("B-12 refresh token grant, and the refreshed token calls the MCP server", async () => {
   const rf = await req("POST", `${ISSUER}/oauth/token`, { headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ grant_type: "refresh_token", refresh_token: ctx.refresh, client_id: ctx.clientId }) });
   ok(rf.status === 200 && rf.json?.access_token, `refresh: ${show(rf)}`);
   const url = `${PROJECT_URL}/functions/v1/mcp-auth`;
