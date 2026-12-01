@@ -30,8 +30,8 @@ jt genjwk es256 -kid "$SKID" >"$W/S.jwk"; jt pub "$W/S.jwk" >"$W/S.pub"
 STATE_A="[$(cat "$W/L.jwk"),$(cat "$W/S.pub")]"
 STATE_B="[$(cat "$W/S.jwk"),$(cat "$W/L.ver")]"
 # write_state JSON: written under a name the loader ignores, then renamed, so a reload never reads half a file.
-write_state() {
-  printf "GOTRUE_JWT_KEYS='%s'\n" "$1" >"$CFG/10-jwt.tmp"
+write_state() { # KEYS_JSON [SECRET]
+  { printf "GOTRUE_JWT_KEYS='%s'\n" "$1"; [[ -n ${2:-} ]] && printf "GOTRUE_JWT_SECRET='%s'\n" "$2"; true; } >"$CFG/10-jwt.tmp"
   mv "$CFG/10-jwt.tmp" "$CFG/10-jwt.env"
 }
 PORT=19401
@@ -110,6 +110,20 @@ measure s4_loop_failed "$failed"
 expect "failed requests in the 20 req/s loop across the reload" 0 "${failed:-unknown}"
 grep -i "reload" "$LOG_DIR/gt1.log" | head -5 | sed 's/^/    | /' >&2 || true
 
+log "S4 pass 1b: revoke the legacy secret by reload (the EC key alone, GOTRUE_JWT_SECRET inert), same process"
+INERT=$(head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n')
+write_state "[$(cat "$W/S.jwk")]" "$INERT"
+kill -USR1 "$PID0"
+t0=$(now_ms)
+for _ in $(seq 1 100); do
+  [[ $(gt_user $PORT "$TLEG") == 403 ]] && break
+  sleep 0.1
+done
+measure s4_revoke_signal_to_refusal_ms $(($(now_ms) - t0))
+expect "revoke by reload: kid-less HS256 token is refused" 403 "$(gt_user $PORT "$TLEG")"
+expect "revoke by reload: HS256 token with kid L is refused" 403 "$(gt_user $PORT "$TA")"
+expect "revoke by reload: a new ES256 token is accepted" 200 "$(gt_user $PORT "$(jget "$(gt_login $PORT "$EMAIL")" 'd["access_token"]' 2>/dev/null || echo none)")"
+expect "revoke by reload: same process" "$PID0" "$(bg_pid gt1)"
 stop_bg gt1
 log "S4 pass 2: default grace period, signal"
 write_state "$STATE_A"

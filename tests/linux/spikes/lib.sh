@@ -231,6 +231,24 @@ rt_tenant_get_code() {
 }
 # rt_join TOKEN: 0 when a socket joins a channel of the tenant with TOKEN.
 rt_join() { ws_join "$RT_PORT" "$REF.realtime.internal" "$1" >/dev/null 2>&1; }
+# rt_hold NAME TOKEN SECONDS: joins a channel and keeps the socket open in the background (ws_hold.py); waits until it
+# has joined. rt_hold_result NAME: "closed <ms>" or "open" (waits for the end of SECONDS).
+rt_hold() {
+  local name=$1
+  python3 "$(dirname "${BASH_SOURCE[0]}")/ws_hold.py" "$RT_PORT" "$REF.realtime.internal" "$2" "$3" >"$SPIKE_TMP/hold-$name.out" 2>&1 &
+  echo $! >"$SPIKE_TMP/hold-$name.pid"
+  local i
+  for ((i = 0; i < 100; i++)); do
+    grep -q '^joined' "$SPIKE_TMP/hold-$name.out" && return 0
+    grep -q -E '^(join|handshake)' "$SPIKE_TMP/hold-$name.out" && return 1
+    sleep 0.1
+  done
+  return 1
+}
+rt_hold_result() {
+  wait "$(cat "$SPIKE_TMP/hold-$1.pid")" 2>/dev/null || true
+  tail -n 1 "$SPIKE_TMP/hold-$1.out"
+}
 # st_tenant_patch JSON: PATCH on the admin API; prints the HTTP status.
 st_tenant_patch() {
   curl -sS -m 120 -o "$SPIKE_TMP/st-patch.out" -w '%{http_code}' -X PATCH "http://127.0.0.1:$ST_ADMIN_PORT/tenants/$REF" \

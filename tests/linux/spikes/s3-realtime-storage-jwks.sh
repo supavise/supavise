@@ -45,7 +45,8 @@ rt_join "$TL" || harness "Realtime does not accept a token of the legacy secret 
 [[ $(st_get "$TL") == 200 ]] || { curl -sS -m 10 -H "x-forwarded-host: $REF.api.$SUPAVISE_DOMAIN" -H "Authorization: Bearer $TL" "http://127.0.0.1:$ST_PORT/bucket" | head -c 300 >&2; harness "Storage does not accept a token of the legacy secret before any change (see the body above)"; }
 ok "Realtime and Storage accept a token of the legacy secret before any change"
 
-log "S3 Realtime: tenant update with jwt_jwks"
+log "S3 Realtime: tenant update with jwt_jwks (a socket of the legacy secret is held open across it)"
+rt_hold h1 "$TL" 8 || harness "a socket could not join before the update: $(cat "$SPIKE_TMP/hold-h1.out")"
 code=$(rt_tenant_put "{\"jwt_secret\": \"$LEGACY_SECRET\", \"jwt_jwks\": $JWKS_ALL}")
 expect "Realtime tenant update with jwt_jwks answers" 200 "$code"
 [[ $code == 200 ]] || head -c 400 "$SPIKE_TMP/rt-put.out" >&2
@@ -56,7 +57,10 @@ expect "Realtime: ES256 token with kid S" joined "$(rtj "$TS")"
 expect "Realtime: RS256 token with kid R" joined "$(rtj "$TR")"
 info "Realtime: HS256 token of the legacy secret with an unknown kid: $(rtj "$TLK")"
 info "Realtime: ES256 token without kid: $(rtj "$TS_NOKID") (design: an asymmetric token without kid cannot verify)"
-log "S3 Realtime: revoke (jwt_jwks = [R], jwt_secret inert)"
+info "Realtime: a connected socket (legacy secret) across an update that only ADDS keys: $(rt_hold_result h1)"
+log "S3 Realtime: revoke (jwt_jwks = [R], jwt_secret inert); sockets held open: legacy secret, and R (which stays)"
+rt_hold h2 "$TL" 8 || harness "a socket of the legacy secret could not join before the revoke"
+rt_hold h3 "$TR" 8 || harness "a socket of R could not join before the revoke"
 code=$(rt_tenant_put "{\"jwt_secret\": \"$INERT\", \"jwt_jwks\": $JWKS_R}")
 expect "Realtime tenant revoke update answers" 200 "$code"
 d=$(wait_until_fails 60 0.1 rt_join "$TL") || d=never
@@ -67,6 +71,8 @@ expect "Realtime after revoke: ES256 kid S" refused "$(rtj "$TS")"
 expect "Realtime after revoke: RS256 kid R still verifies" joined "$(rtj "$TR")"
 d=$(wait_until_fails 5 0.1 rt_join "$TS") || d=never
 measure s3_realtime_es256_refused_from_ms "$d"
+info "Realtime: connected socket of the revoked legacy secret across the revoke update: $(rt_hold_result h2)"
+info "Realtime: connected socket of the kept key R across the revoke update: $(rt_hold_result h3)"
 
 log "S3 Storage: tenant update with jwks"
 code=$(st_tenant_patch "{\"jwtSecret\": \"$LEGACY_SECRET\", \"jwks\": $JWKS_ALL}")
