@@ -100,6 +100,9 @@ type route struct {
 	// balance lets a GET or HEAD on a project's load balancer host go to a replica; every other
 	// request there goes to the primary like on the project's own host.
 	balance bool
+	// ownCORS leaves CORS to the upstream: the proxy neither answers a preflight for the route nor
+	// replaces the Access-Control-* headers of the answer.
+	ownCORS bool
 }
 
 const (
@@ -120,10 +123,27 @@ var projectRoutes = []route{
 	// A SAML provider created with dedicated_scope (GoTrue v2.198) has its own metadata and ACS URLs
 	// under /sso/{provider id}/saml. Same GoTrue handlers as the two above, open for the same reason.
 	{name: "auth-v1-sso-dedicated", prefix: "/auth/v1/sso", match: isDedicatedSAMLPath, svc: svcAuth, upstream: "/sso", access: accessOpen, keys: keyBearer, fwdPrefix: "/auth/v1/sso", timeout: defaultTimeout},
-	{name: "well-known-oauth", prefix: "/.well-known/oauth-authorization-server", svc: svcAuth, upstream: "/.well-known/oauth-authorization-server", access: accessOpen, fwdPrefix: "/.well-known/oauth-authorization-server", timeout: defaultTimeout},
+	// GoTrue's OAuth 2.1 server: a browser, an MCP client or a custom app calls these before it has any
+	// key, so the four endpoints and the discovery documents are open. Exact matches only:
+	// /auth/v1/oauth/authorizations/{id}, its consent and /auth/v1/oauth/grants are called with the
+	// signed-in user's JWT and stay on the key-protected auth-v1 route (upstream's Envoy and Kong do the same).
+	{name: "auth-v1-oauth-authorize", prefix: "/auth/v1/oauth/authorize", exact: true, svc: svcAuth, upstream: "/oauth/authorize", access: accessOpen, fwdPrefix: "/auth/v1/oauth/authorize", timeout: defaultTimeout},
+	{name: "auth-v1-oauth-register", prefix: "/auth/v1/oauth/clients/register", exact: true, svc: svcAuth, upstream: "/oauth/clients/register", access: accessOpen, fwdPrefix: "/auth/v1/oauth/clients/register", timeout: defaultTimeout},
+	{name: "auth-v1-oauth-token", prefix: "/auth/v1/oauth/token", exact: true, svc: svcAuth, upstream: "/oauth/token", access: accessOpen, fwdPrefix: "/auth/v1/oauth/token", timeout: defaultTimeout},
+	{name: "auth-v1-oauth-userinfo", prefix: "/auth/v1/oauth/userinfo", exact: true, svc: svcAuth, upstream: "/oauth/userinfo", access: accessOpen, fwdPrefix: "/auth/v1/oauth/userinfo", timeout: defaultTimeout},
+	// Discovery documents. The issuer of the project is <project URL>/auth/v1, so a client that follows
+	// RFC 8414 or OpenID Connect Discovery for it asks for /.well-known/<doc>/auth/v1 on the host, which
+	// is rewritten to GoTrue's /.well-known/<doc> (no suffix: GoTrue has no such path). The bare
+	// /.well-known/oauth-authorization-server is not a route, as on the platform.
+	{name: "auth-v1-openid-configuration", prefix: "/auth/v1/.well-known/openid-configuration", exact: true, svc: svcAuth, upstream: "/.well-known/openid-configuration", access: accessOpen, fwdPrefix: "/auth/v1/.well-known/openid-configuration", timeout: defaultTimeout},
+	{name: "auth-v1-oauth-authorization-server", prefix: "/auth/v1/.well-known/oauth-authorization-server", exact: true, svc: svcAuth, upstream: "/.well-known/oauth-authorization-server", access: accessOpen, fwdPrefix: "/auth/v1/.well-known/oauth-authorization-server", timeout: defaultTimeout},
+	{name: "well-known-oauth-authorization-server", prefix: "/.well-known/oauth-authorization-server/auth/v1", exact: true, svc: svcAuth, upstream: "/.well-known/oauth-authorization-server", access: accessOpen, fwdPrefix: "/.well-known/oauth-authorization-server/auth/v1", timeout: defaultTimeout},
+	{name: "well-known-openid-configuration", prefix: "/.well-known/openid-configuration/auth/v1", exact: true, svc: svcAuth, upstream: "/.well-known/openid-configuration", access: accessOpen, fwdPrefix: "/.well-known/openid-configuration/auth/v1", timeout: defaultTimeout},
 
 	// Edge Functions: no key check, the runtime verifies JWTs itself.
-	{name: "functions-v1", prefix: "/functions/v1", svc: svcFunctions, access: accessOpen, keys: keyFunctions, fwdPrefix: "/functions/v1/", timeout: functionsTimeout},
+	// ownCORS: the function answers its own preflight and sets its own Access-Control-* headers, as on
+	// the platform (supabase/supabase#52709); every other route has the proxy's CORS policy.
+	{name: "functions-v1", prefix: "/functions/v1", svc: svcFunctions, access: accessOpen, keys: keyFunctions, fwdPrefix: "/functions/v1/", timeout: functionsTimeout, ownCORS: true},
 
 	// Storage: no key check (public objects, signed URLs, S3 SigV4).
 	{name: "storage-v1-s3", prefix: "/storage/v1/s3", svc: svcStorage, upstream: "/s3", access: accessOpen, keys: keyS3, fwdPrefix: "/storage/v1", timeout: storageTimeout},

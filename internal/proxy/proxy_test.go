@@ -53,7 +53,8 @@ func TestRouteForwarding(t *testing.T) {
 		{name: "auth saml metadata is open", method: "GET", target: "/auth/v1/sso/saml/metadata", svc: svcAuth, wantPath: "/sso/saml/metadata"},
 		{name: "auth dedicated saml acs is open", method: "POST", target: "/auth/v1/sso/0f0e7f0a-1111-4222-8333-444455556666/saml/acs", svc: svcAuth, wantPath: "/sso/0f0e7f0a-1111-4222-8333-444455556666/saml/acs"},
 		{name: "auth dedicated saml metadata is open", method: "GET", target: "/auth/v1/sso/0f0e7f0a-1111-4222-8333-444455556666/saml/metadata", svc: svcAuth, wantPath: "/sso/0f0e7f0a-1111-4222-8333-444455556666/saml/metadata"},
-		{name: "oauth server metadata is open", method: "GET", target: "/.well-known/oauth-authorization-server", svc: svcAuth, wantPath: "/.well-known/oauth-authorization-server"},
+		{name: "oauth server metadata (RFC 8414 path) is open", method: "GET", target: "/.well-known/oauth-authorization-server/auth/v1", svc: svcAuth, wantPath: "/.well-known/oauth-authorization-server", wantHdr: map[string]string{"X-Forwarded-Prefix": "/.well-known/oauth-authorization-server/auth/v1"}},
+		{name: "oauth client registration is open", method: "POST", target: "/auth/v1/oauth/clients/register", svc: svcAuth, wantPath: "/oauth/clients/register"},
 		{name: "storage public object, no key", method: "GET", target: "/storage/v1/object/public/avatars/a.png",
 			svc: svcStorage, wantPath: "/object/public/avatars/a.png", wantHost: h.host(h.ref), wantHdr: map[string]string{"X-Forwarded-Host": h.host(h.ref), "X-Forwarded-Prefix": "/storage/v1"}},
 		{name: "storage with publishable key", method: "POST", target: "/storage/v1/object/avatars/b.png", headers: []string{"apikey", pub},
@@ -591,5 +592,127 @@ func TestDerivedProjectRouteRowIsQuiet(t *testing.T) {
 	})
 	if n := strings.Count(buf.String(), "ignoring route"); n != 1 {
 		t.Fatalf("%d warnings, want exactly one (for the takeover only):\n%s", n, buf.String())
+	}
+}
+
+// GoTrue's OAuth 2.1 server is open where a client has no key yet (registration, authorize, token,
+// userinfo, discovery) and key-protected where the user's session calls it (consent, grants).
+func TestOAuthServerRoutes(t *testing.T) {
+	h := newHarness(t)
+	auth := h.ups[svcAuth]
+	for _, c := range []struct{ method, target, upstream string }{
+		{"POST", "/auth/v1/oauth/clients/register", "/oauth/clients/register"},
+		{"GET", "/auth/v1/oauth/authorize?client_id=x&response_type=code", "/oauth/authorize"},
+		{"POST", "/auth/v1/oauth/token", "/oauth/token"},
+		{"GET", "/auth/v1/oauth/userinfo", "/oauth/userinfo"},
+		{"GET", "/auth/v1/.well-known/openid-configuration", "/.well-known/openid-configuration"},
+		{"GET", "/auth/v1/.well-known/oauth-authorization-server", "/.well-known/oauth-authorization-server"},
+		{"GET", "/.well-known/oauth-authorization-server/auth/v1", "/.well-known/oauth-authorization-server"},
+		{"GET", "/.well-known/openid-configuration/auth/v1", "/.well-known/openid-configuration"},
+	} {
+		before := auth.count()
+		resp, body := h.project(c.method, c.target, "Origin", "https://client.example")
+		if resp.StatusCode != 200 {
+			t.Errorf("%s %s without a key: %d %s", c.method, c.target, resp.StatusCode, body)
+			continue
+		}
+		if auth.count() != before+1 {
+			t.Errorf("%s %s did not reach GoTrue", c.method, c.target)
+			continue
+		}
+		got := auth.last(t)
+		if got.Path != c.upstream {
+			t.Errorf("%s %s: GoTrue saw %s, want %s", c.method, c.target, got.Path, c.upstream)
+		}
+		// One CORS policy, the proxy's: GoTrue's own header is replaced, so a browser MCP client sees one value.
+		if v := resp.Header.Values("Access-Control-Allow-Origin"); len(v) != 1 || v[0] != "https://client.example" {
+			t.Errorf("%s %s: Access-Control-Allow-Origin = %v", c.method, c.target, v)
+		}
+	}
+	// A browser's preflight for the token endpoint is answered by the proxy.
+	before := auth.count()
+	resp, _ := h.project("OPTIONS", "/auth/v1/oauth/token", "Origin", "https://client.example", "Access-Control-Request-Method", "POST", "Access-Control-Request-Headers", "content-type, mcp-protocol-version")
+	if resp.StatusCode != 204 || resp.Header.Get("Access-Control-Allow-Headers") != "content-type, mcp-protocol-version" || auth.count() != before {
+		t.Errorf("token preflight: %d %v", resp.StatusCode, resp.Header)
+	}
+	// What the signed-in user calls keeps the key check, and nothing reaches GoTrue without it.
+	before = auth.count()
+	for _, p := range []string{"/auth/v1/oauth/authorizations/abc", "/auth/v1/oauth/authorizations/abc/consent", "/auth/v1/oauth/grants", "/auth/v1/oauth/clients"} {
+		if resp, _ := h.project("GET", p); resp.StatusCode != 401 {
+			t.Errorf("GET %s without a key: %d, want 401", p, resp.StatusCode)
+		}
+		if resp, _ := h.project("GET", p, "apikey", h.k.PublishableKey); resp.StatusCode != 200 {
+			t.Errorf("GET %s with a key: %d", p, resp.StatusCode)
+		}
+	}
+	if auth.count() != before+4 {
+		t.Errorf("GoTrue saw %d requests, want 4 (the keyed ones)", auth.count()-before)
+	}
+	// The bare path has no route: the platform has none either.
+	if resp, _ := h.project("GET", "/.well-known/oauth-authorization-server"); resp.StatusCode != 404 {
+		t.Errorf("bare /.well-known/oauth-authorization-server: %d, want 404", resp.StatusCode)
+	}
+}
+
+// Edge Functions answer their own preflight and keep their own Access-Control-* headers (the platform's
+// behavior; upstream's gateway changed in supabase/supabase#52709). Every other route has the proxy's policy.
+func TestFunctionsOwnCORS(t *testing.T) {
+	h := newHarness(t, func(o *Options) { o.FunctionsEnabled = true })
+	fn := h.ups[svcFunctions]
+	fn.handler = func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Access-Control-Allow-Origin", "https://app.example")
+		w.Header().Set("Access-Control-Allow-Headers", "authorization, mcp-session-id")
+		w.Header().Set("Access-Control-Expose-Headers", "mcp-session-id")
+		w.Header().Set("Content-Type", "application/json")
+		if r.Method == http.MethodOptions {
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		_, _ = w.Write([]byte("{}"))
+	}
+	pre := []string{"Origin", "https://app.example", "Access-Control-Request-Method", "POST", "Access-Control-Request-Headers", "authorization, mcp-protocol-version"}
+	before := fn.count()
+	resp, _ := h.project("OPTIONS", "/functions/v1/mcp", pre...)
+	if resp.StatusCode != 204 || fn.count() != before+1 {
+		t.Fatalf("preflight: %d, the runtime saw %d requests", resp.StatusCode, fn.count()-before)
+	}
+	if got := fn.last(t); got.Method != "OPTIONS" || got.Path != "/mcp" {
+		t.Errorf("the runtime saw %s %s", got.Method, got.Path)
+	}
+	// The function's headers, and only they: no echo of the requested headers, no max-age of ours.
+	if v := resp.Header.Values("Access-Control-Allow-Headers"); len(v) != 1 || v[0] != "authorization, mcp-session-id" {
+		t.Errorf("Access-Control-Allow-Headers = %v", v)
+	}
+	if resp.Header.Get("Access-Control-Max-Age") != "" || resp.Header.Get("Access-Control-Allow-Methods") != "" {
+		t.Errorf("the proxy added CORS headers to a function's preflight: %v", resp.Header)
+	}
+	// A call: the function's expose list survives (ours is "*").
+	resp, _ = h.project("POST", "/functions/v1/mcp", "Origin", "https://app.example")
+	if v := resp.Header.Values("Access-Control-Expose-Headers"); len(v) != 1 || v[0] != "mcp-session-id" {
+		t.Errorf("Access-Control-Expose-Headers = %v", v)
+	}
+	if v := resp.Header.Values("Access-Control-Allow-Origin"); len(v) != 1 || v[0] != "https://app.example" {
+		t.Errorf("Access-Control-Allow-Origin = %v", v)
+	}
+	// A function that sets no CORS headers gets none.
+	fn.handler = func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("{}")) }
+	resp, _ = h.project("GET", "/functions/v1/plain", "Origin", "https://app.example")
+	if v := resp.Header.Values("Access-Control-Allow-Origin"); len(v) != 0 {
+		t.Errorf("the proxy added Access-Control-Allow-Origin to a function that sets none: %v", v)
+	}
+	// The preflight shortcut is still ours everywhere else, and for a path that does not match a route.
+	before = h.ups[svcRest].count()
+	for _, p := range []string{"/rest/v1/todos", "/auth/v1/token", "/storage/v1/object/b/f", "/functionsx/v1/a", "/nothing"} {
+		resp, _ := h.project("OPTIONS", p, pre...)
+		if resp.StatusCode != 204 || resp.Header.Get("Access-Control-Max-Age") != "3600" {
+			t.Errorf("preflight %s: %d %v", p, resp.StatusCode, resp.Header)
+		}
+	}
+	if h.ups[svcRest].count() != before {
+		t.Error("a preflight outside Edge Functions reached an upstream")
+	}
+	// A preflight with a path the proxy rejects is still answered the old way.
+	if resp, _ := h.project("OPTIONS", "/functions/v1/a%2Fb", pre...); resp.StatusCode != 204 {
+		t.Errorf("preflight with an escaped slash: %d", resp.StatusCode)
 	}
 }

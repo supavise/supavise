@@ -360,6 +360,31 @@ jobs:
           logs: /tmp/supavise-oauth-logs
           artifact: oauth-smoke-${{ matrix.arch }}
 
+  # An MCP server for the user's own app, as the byo-mcp guide builds it, on a real node
+  # (tests/linux/byo-mcp-smoke.sh, tests/linux/byo-mcp/walk.mjs): the project's OAuth 2.1 server switched on through
+  # the Management API, dynamic client registration and both discovery documents without an apikey, an MCP
+  # Edge Function (verify_jwt off) called over streamable HTTP through the proxy with a preflight and a streamed
+  # SSE answer, and the PKCE code flow with consent whose access token the function checks through GoTrue.
+  byo-mcp-smoke:
+    needs: plan
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: ./.github/actions/linux-test
+        with:
+          name: byo mcp smoke
+          run: sudo env "PATH=$PATH" LOG_DIR=/tmp/supavise-byo-mcp-logs SUPAVISE_BIN=/tmp/supavise tests/linux/byo-mcp-smoke.sh
+          logs: /tmp/supavise-byo-mcp-logs
+          artifact: byo-mcp-smoke-${{ matrix.arch }}
+
   # Single sign-on under systemd against a real SAML identity provider (SimpleSAMLphp in a
   # container; the image is amd64 only): the dashboard's providers and default roles, a person
   # of an unmapped domain waiting for approval, closed sign-up, Studio's SSO button, and a
