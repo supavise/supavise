@@ -66,6 +66,7 @@ export class FakeRuntime implements Runtime {
   errors: RuntimeErrors = {
     isBootError: (e) => e instanceof FakeError && e.kind === 'boot',
     isRequestCancelled: (e) => e instanceof FakeError && e.kind === 'cancelled',
+    isWorkerReclaimed: (e) => e instanceof FakeError && e.kind === 'reclaimed',
     isIdleTimeout: (e) => e instanceof FakeError && e.kind === 'idle',
     isAlreadyRetired: (e) => e instanceof FakeError && e.kind === 'retired',
     isInvalidResponse: (e) => e instanceof FakeError && e.kind === 'invalid',

@@ -51,6 +51,8 @@ func TestRouteForwarding(t *testing.T) {
 		{name: "auth jwks is open", method: "GET", target: "/auth/v1/.well-known/jwks.json", svc: svcAuth, wantPath: "/.well-known/jwks.json"},
 		{name: "auth saml acs is open", method: "POST", target: "/auth/v1/sso/saml/acs", svc: svcAuth, wantPath: "/sso/saml/acs"},
 		{name: "auth saml metadata is open", method: "GET", target: "/auth/v1/sso/saml/metadata", svc: svcAuth, wantPath: "/sso/saml/metadata"},
+		{name: "auth dedicated saml acs is open", method: "POST", target: "/auth/v1/sso/0f0e7f0a-1111-4222-8333-444455556666/saml/acs", svc: svcAuth, wantPath: "/sso/0f0e7f0a-1111-4222-8333-444455556666/saml/acs"},
+		{name: "auth dedicated saml metadata is open", method: "GET", target: "/auth/v1/sso/0f0e7f0a-1111-4222-8333-444455556666/saml/metadata", svc: svcAuth, wantPath: "/sso/0f0e7f0a-1111-4222-8333-444455556666/saml/metadata"},
 		{name: "oauth server metadata is open", method: "GET", target: "/.well-known/oauth-authorization-server", svc: svcAuth, wantPath: "/.well-known/oauth-authorization-server"},
 		{name: "storage public object, no key", method: "GET", target: "/storage/v1/object/public/avatars/a.png",
 			svc: svcStorage, wantPath: "/object/public/avatars/a.png", wantHost: h.host(h.ref), wantHdr: map[string]string{"X-Forwarded-Host": h.host(h.ref), "X-Forwarded-Prefix": "/storage/v1"}},

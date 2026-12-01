@@ -160,7 +160,7 @@ func parseTag(svc, tag string) (version []int, revision int, err error) {
 	return version, revision, nil
 }
 
-// PostgresMajor is the major version in a postgres release tag ("postgres-17.11.0.004-r1" is
+// PostgresMajor is the major version in a postgres release tag ("postgres-17.12.0.006-r0" is
 // 17); 0 when the tag has none.
 func PostgresMajor(tag string) int {
 	n, _ := strconv.Atoi(majorRe.FindString(strings.TrimPrefix(tag, "postgres-")))
@@ -168,8 +168,8 @@ func PostgresMajor(tag string) int {
 }
 
 // AppVersion is the Management API's name for a postgres release: Studio and the Supabase CLI
-// show what follows "supabase-postgres-". A tag "postgres-17.11.0.004-r1" is
-// "supabase-postgres-17.11.0.004-r1" (the packaging revision stays, so a rebuilt artifact of the
+// show what follows "supabase-postgres-". A tag "postgres-17.12.0.006-r0" is
+// "supabase-postgres-17.12.0.006-r0" (the packaging revision stays, so a rebuilt artifact of the
 // same upstream version is a different app version).
 func AppVersion(tag string) string {
 	if tag == "" {
@@ -179,7 +179,7 @@ func AppVersion(tag string) string {
 }
 
 // ShortVersion is a release tag without its service prefix: "auth-v2.195.0-r1" is
-// "v2.195.0-r1", "postgres-17.11.0.004-r1" is "17.11.0.004-r1".
+// "v2.195.0-r1", "postgres-17.12.0.006-r0" is "17.12.0.006-r0".
 func ShortVersion(svc, tag string) string {
 	for _, prefix := range []string{config.ArtifactName(svc) + "-", svc + "-"} {
 		if strings.HasPrefix(tag, prefix) {

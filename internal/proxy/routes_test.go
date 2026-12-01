@@ -56,6 +56,14 @@ func TestMatchAndRewrite(t *testing.T) {
 		{"/auth/v1/.well-known/jwks.json", false, "auth-v1-jwks", "/.well-known/jwks.json"},
 		{"/auth/v1/sso/saml/acs", false, "auth-v1-sso-acs", "/sso/saml/acs"},
 		{"/auth/v1/sso/saml/metadata", false, "auth-v1-sso-metadata", "/sso/saml/metadata"},
+		{"/auth/v1/sso/0f0e7f0a-1111-4222-8333-444455556666/saml/acs", false, "auth-v1-sso-dedicated", "/sso/0f0e7f0a-1111-4222-8333-444455556666/saml/acs"},
+		{"/auth/v1/sso/0F0E7F0A-1111-4222-8333-444455556666/saml/metadata", false, "auth-v1-sso-dedicated", "/sso/0F0E7F0A-1111-4222-8333-444455556666/saml/metadata"},
+		// Anything else under /sso stays behind the key check: the SAML sign-in start, a malformed
+		// id, another path below a provider.
+		{"/auth/v1/sso", false, "auth-v1", "/sso"},
+		{"/auth/v1/sso/not-a-uuid/saml/acs", false, "auth-v1", "/sso/not-a-uuid/saml/acs"},
+		{"/auth/v1/sso/0f0e7f0a-1111-4222-8333-444455556666/saml/slo", false, "auth-v1", "/sso/0f0e7f0a-1111-4222-8333-444455556666/saml/slo"},
+		{"/auth/v1/sso/0f0e7f0a-1111-4222-8333-444455556666/saml", false, "auth-v1", "/sso/0f0e7f0a-1111-4222-8333-444455556666/saml"},
 		{"/.well-known/oauth-authorization-server", false, "well-known-oauth", "/.well-known/oauth-authorization-server"},
 		{"/auth/v1/token", false, "auth-v1", "/token"},
 		{"/auth/v1/user", false, "auth-v1", "/user"},

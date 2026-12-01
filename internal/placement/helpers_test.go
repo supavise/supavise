@@ -174,6 +174,10 @@ func (f *fakeLocal) CheckRender(_ context.Context, p *registry.Project, _ *secre
 func (f *fakeLocal) Extensions(_ context.Context, p *registry.Project) ([]lifecycle.InstalledExtension, error) {
 	return nil, f.rec("Extensions " + p.Ref)
 }
+func (f *fakeLocal) ApplyUpgradeFollowUps(_ context.Context, p *registry.Project, _ lifecycle.UpgradeFollowUps) error {
+	return f.rec("ApplyUpgradeFollowUps " + p.Ref)
+}
+
 func (f *fakeLocal) VerifyExtensions(_ context.Context, p *registry.Project) error {
 	return f.rec("VerifyExtensions " + p.Ref)
 }

@@ -62,6 +62,10 @@ type SAML struct {
 	MetadataXML      string            `json:"metadata_xml,omitempty"`
 	AttributeMapping *AttributeMapping `json:"attribute_mapping,omitempty"`
 	NameIDFormat     string            `json:"name_id_format,omitempty"`
+	// DedicatedScope (GoTrue v2.198): the provider has its own ACS URL and entity ID,
+	// /sso/{id}/saml/acs and /sso/{id}/saml/metadata, instead of the ones every provider
+	// shares. Set at creation and never changed.
+	DedicatedScope *bool `json:"dedicated_scope,omitempty"`
 }
 
 // Domain is an email domain a provider serves.
@@ -120,6 +124,8 @@ type CreateBody struct {
 	AttributeMapping *AttributeMapping `json:"attribute_mapping,omitempty"`
 	NameIDFormat     string            `json:"name_id_format,omitempty"`
 	Disabled         *bool             `json:"disabled,omitempty"`
+	// DedicatedScope gives the provider its own ACS URL and entity ID (GoTrue v2.198).
+	DedicatedScope *bool `json:"dedicated_scope,omitempty"`
 }
 
 // UpdateBody is the body of PUT /admin/sso/providers/{id}. A nil Domains leaves the domains

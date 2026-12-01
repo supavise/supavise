@@ -19,7 +19,7 @@ import (
 // loses every row that is a bearer secret of the parent's GoTrue.
 //
 // The two lists below cover the auth schema of the GoTrue release pinned in internal/versions/versions.yaml
-// (auth-v2.197.0). A table in neither list is reported in the isolation event
+// (auth-v2.199.0; v2.198 and v2.199 add columns only: one_time_tokens.link_token_hash, saml_providers.dedicated_scope and custom_oauth_providers.client_auth_method). A table in neither list is reported in the isolation event
 // (auth_tables_not_reviewed), and the integration test fails on it, so a GoTrue upgrade that adds
 // a table gets looked at.
 

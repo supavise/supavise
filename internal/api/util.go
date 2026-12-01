@@ -84,7 +84,7 @@ func queryInt(r *http.Request, name string, def int) int {
 
 var versionRe = regexp.MustCompile(`\d+(?:\.\d+)+`)
 
-// pgVersion extracts "17.11.0.004" from an artifact tag such as "postgres-17.11.0.004-r1".
+// pgVersion extracts "17.12.0.006" from an artifact tag such as "postgres-17.12.0.006-r0".
 func pgVersion(p *registry.Project) string {
 	if v := versionRe.FindString(p.Versions[config.SvcPostgres]); v != "" {
 		return v
@@ -93,7 +93,7 @@ func pgVersion(p *registry.Project) string {
 }
 
 // dbVersion is the project's database version as the project detail names it: hosted's
-// "supabase-postgres-17.11.0.004". Studio reads the major version after the prefix and counts a
+// "supabase-postgres-17.12.0.006". Studio reads the major version after the prefix and counts a
 // bare number as below 15, which is the gate of its Add read replica button.
 func dbVersion(p *registry.Project) string { return "supabase-postgres-" + pgVersion(p) }
 

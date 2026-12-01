@@ -24,7 +24,7 @@ err = srv.Run(ctx) // or srv.Serve(ctx, httpLn, httpsLn); srv.Handler() for test
 | `/rest/v1/` (OpenAPI document) | same | service_role only |
 | `/graphql/v1` | PostgREST `/rpc/graphql`, `Content-Profile: graphql_public` forced | key |
 | `/auth/v1/*` | project GoTrue, prefix stripped | key |
-| `/auth/v1/{verify,callback,authorize,.well-known/jwks.json,sso/saml/acs,sso/saml/metadata}`, `/.well-known/oauth-authorization-server` | GoTrue (on a project host; `api.<domain>/.well-known/oauth-*` are the Management API's own documents for MCP clients) | open |
+| `/auth/v1/{verify,callback,authorize,.well-known/jwks.json,sso/saml/acs,sso/saml/metadata}`, `/auth/v1/sso/<provider uuid>/saml/{acs,metadata}` (a SAML provider created with `dedicated_scope`, GoTrue v2.198; only a UUID id and those two endpoints, the rest of `/sso` stays behind the key check), `/.well-known/oauth-authorization-server` | GoTrue (on a project host; `api.<domain>/.well-known/oauth-*` are the Management API's own documents for MCP clients) | open |
 | `/realtime/v1/api/*` | Realtime `/api/*`, `Host: <ref>.realtime.internal` | key |
 | `/realtime/v1/*` (WebSocket and long poll) | Realtime `/socket/*`, same Host, `x-api-key` set, `apikey` query rewritten | key; WebSocket only (`/realtime/v1/websocket`) while the legacy keys are disabled, anything else `403` |
 | `/realtime/v1/api/tenants*`, `/realtime/v1/api/openapi*` | never forwarded | `403` |

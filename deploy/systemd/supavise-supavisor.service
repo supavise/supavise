@@ -15,7 +15,9 @@ EnvironmentFile=/var/lib/supavise/projects/system/supavisor.env
 ExecStart=/var/lib/supavise/projects/system/supavisor.run
 Restart=on-failure
 RestartSec=2s
-TimeoutStopSec=30
+# Supavisor 2.10 drains every tenant pool on SIGTERM: its drainer is allowed 30 s, and the
+# listeners and the metadata pool stop after it.
+TimeoutStopSec=45
 LimitNOFILE=65536
 # MemoryMax and CPUQuota come from the project record: supavise applies them over D-Bus
 # as persistent per-unit drop-ins.

@@ -117,7 +117,7 @@ project that is not running answers `project_not_active`.
 
 ## Postgres artifact
 
-The Postgres artifact ships `index_advisor` 0.2.0 and `hypopg` 1.4.1 (`postgres-17.11.0.004-r1`: the
+The Postgres artifact ships `index_advisor` 0.2.1 and `hypopg` 1.4.1 (`postgres-17.12.0.006-r0`: the
 darwin archive's file list and the Linux SBOM both show them), and its configuration template lists
 `pg_stat_statements` in `shared_preload_libraries` (read in the darwin archive). Studio's Query
 Performance index advisor needs `index_advisor` and `hypopg` to be available, which they are, and

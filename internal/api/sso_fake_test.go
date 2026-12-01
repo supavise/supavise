@@ -119,6 +119,7 @@ func (f *ssoFake) register(mux *http.ServeMux) {
 			AttributeMapping map[string]any `json:"attribute_mapping"`
 			NameIDFormat     string         `json:"name_id_format"`
 			Disabled         *bool          `json:"disabled"`
+			DedicatedScope   *bool          `json:"dedicated_scope"`
 		}
 		_ = json.NewDecoder(r.Body).Decode(&in)
 		switch {
@@ -167,6 +168,9 @@ func (f *ssoFake) register(mux *http.ServeMux) {
 		}
 		if in.NameIDFormat != "" {
 			saml["name_id_format"] = in.NameIDFormat
+		}
+		if in.DedicatedScope != nil {
+			saml["dedicated_scope"] = *in.DedicatedScope
 		}
 		p := map[string]any{"id": id, "saml": saml, "domains": domainsOf(in.Domains), "disabled": in.Disabled, "created_at": now(), "updated_at": now()}
 		f.providers[id] = p

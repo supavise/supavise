@@ -26,7 +26,7 @@ func CheckVersionWindow(self, other string, selfPins, otherPins map[string]strin
 	return nil
 }
 
-// postgresMajor is the major version of the pinned Postgres ("postgres-17.11.0.004-r1" is "17"),
+// postgresMajor is the major version of the pinned Postgres ("postgres-17.12.0.006-r0" is "17"),
 // or "" when the pins name none.
 func postgresMajor(pins map[string]string) string {
 	tag := strings.TrimPrefix(pins["postgres"], "postgres-")

@@ -334,6 +334,9 @@ func (p *Plan) describe() {
 		case config.SvcRealtime:
 			p.Restarts = append(p.Restarts, "Realtime")
 			p.Impact = append(p.Impact, "every Realtime websocket drops when Realtime restarts; clients reconnect")
+			if n := RealtimeUpgradeNote(m.From, m.To); n != "" {
+				p.Notes = append(p.Notes, n)
+			}
 		case config.SvcStorage:
 			p.Restarts = append(p.Restarts, "Storage")
 			p.Impact = append(p.Impact, "uploads in flight fail when Storage restarts; clients retry")

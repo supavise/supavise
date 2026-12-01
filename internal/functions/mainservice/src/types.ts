@@ -105,7 +105,10 @@ export interface Runtime {
 
 export interface RuntimeErrors {
   isBootError(e: unknown): boolean
+  /** The worker used up its CPU, memory or wall-clock budget, or the supervisor cancelled the request. */
   isRequestCancelled(e: unknown): boolean
+  /** The host stopped the worker while it served the request; the function did nothing wrong. */
+  isWorkerReclaimed(e: unknown): boolean
   isIdleTimeout(e: unknown): boolean
   isAlreadyRetired(e: unknown): boolean
   isInvalidResponse(e: unknown): boolean

@@ -67,6 +67,11 @@ func Rollback(ctx context.Context, h Host, o Options) error {
 		if m.Service != config.SvcPostgREST {
 			o.say("  %-13s %s -> %s", m.Service, short(m.Service, m.From), short(m.Service, m.To))
 		}
+		if m.Service == config.SvcRealtime {
+			if n := RealtimeRollbackNote(m.From, m.To); n != "" {
+				o.say("note: %s", n)
+			}
+		}
 	}
 	if len(moves) > 0 {
 		refs := make([]string, len(moves))

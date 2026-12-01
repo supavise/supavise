@@ -83,6 +83,9 @@ type route struct {
 	prefix string
 	// exact limits the route to prefix itself (with or without a trailing slash).
 	exact bool
+	// match, when set, must also accept the cleaned path: the route is a prefix route that
+	// only takes some of the paths under its prefix.
+	match func(p string) bool
 	svc   service
 	// upstream replaces prefix in the forwarded path. Empty strips the prefix.
 	upstream string
@@ -114,6 +117,9 @@ var projectRoutes = []route{
 	{name: "auth-v1-jwks", prefix: "/auth/v1/.well-known/jwks.json", svc: svcAuth, upstream: "/.well-known/jwks.json", access: accessOpen, fwdPrefix: "/auth/v1/.well-known/jwks.json", timeout: defaultTimeout},
 	{name: "auth-v1-sso-acs", prefix: "/auth/v1/sso/saml/acs", svc: svcAuth, upstream: "/sso/saml/acs", access: accessOpen, fwdPrefix: "/auth/v1/sso/saml/acs", timeout: defaultTimeout},
 	{name: "auth-v1-sso-metadata", prefix: "/auth/v1/sso/saml/metadata", svc: svcAuth, upstream: "/sso/saml/metadata", access: accessOpen, fwdPrefix: "/auth/v1/sso/saml/metadata", timeout: defaultTimeout},
+	// A SAML provider created with dedicated_scope (GoTrue v2.198) has its own metadata and ACS URLs
+	// under /sso/{provider id}/saml. Same GoTrue handlers as the two above, open for the same reason.
+	{name: "auth-v1-sso-dedicated", prefix: "/auth/v1/sso", match: isDedicatedSAMLPath, svc: svcAuth, upstream: "/sso", access: accessOpen, keys: keyBearer, fwdPrefix: "/auth/v1/sso", timeout: defaultTimeout},
 	{name: "well-known-oauth", prefix: "/.well-known/oauth-authorization-server", svc: svcAuth, upstream: "/.well-known/oauth-authorization-server", access: accessOpen, fwdPrefix: "/.well-known/oauth-authorization-server", timeout: defaultTimeout},
 
 	// Edge Functions: no key check, the runtime verifies JWTs itself.
@@ -144,10 +150,43 @@ func matchRoute(p string) *route {
 	for i := range projectRoutes {
 		rt := &projectRoutes[i]
 		if p == rt.prefix || (!rt.exact && strings.HasPrefix(p, rt.prefix+"/")) {
+			if rt.match != nil && !rt.match(p) {
+				continue
+			}
 			return rt
 		}
 	}
 	return nil
+}
+
+// isDedicatedSAMLPath reports whether p is /auth/v1/sso/<uuid>/saml/acs or .../saml/metadata, the
+// endpoints of a SAML provider with its own scope. The id is a UUID because GoTrue's provider ids
+// are; anything else under /sso keeps the protected route.
+func isDedicatedSAMLPath(p string) bool {
+	rest, ok := strings.CutPrefix(p, "/auth/v1/sso/")
+	if !ok {
+		return false
+	}
+	id, tail, ok := strings.Cut(rest, "/")
+	return ok && isUUID(id) && (tail == "saml/acs" || tail == "saml/metadata")
+}
+
+func isUUID(s string) bool {
+	if len(s) != 36 {
+		return false
+	}
+	for i := 0; i < len(s); i++ {
+		switch c := s[i]; {
+		case i == 8 || i == 13 || i == 18 || i == 23:
+			if c != '-' {
+				return false
+			}
+		case c >= '0' && c <= '9', c >= 'a' && c <= 'f', c >= 'A' && c <= 'F':
+		default:
+			return false
+		}
+	}
+	return true
 }
 
 // upstreamPath maps a cleaned client path onto the upstream path.

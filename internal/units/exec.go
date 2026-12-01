@@ -35,6 +35,10 @@ type Exec struct {
 	// Stop timeouts; tests shorten them.
 	PostgresStopTimeout time.Duration // SIGINT (fast shutdown) before SIGQUIT
 	StopTimeout         time.Duration // SIGTERM before SIGKILL for everything else
+	// SupavisorStopTimeout is StopTimeout for the pooler, which drains every tenant pool
+	// before it exits (Supavisor 2.10: up to 6 s per wave of 500 pools, the drainer capped
+	// at 30 s, then the listeners and the metadata pool). The longer of the two applies.
+	SupavisorStopTimeout time.Duration
 	// StartGrace is how long Start watches for a launcher that dies immediately.
 	StartGrace time.Duration
 
@@ -52,7 +56,7 @@ func NewExec(cfg *config.Config, log *slog.Logger) *Exec {
 	if log == nil {
 		log = slog.New(slog.NewTextHandler(io.Discard, nil))
 	}
-	return &Exec{cfg: cfg, log: log, PostgresStopTimeout: 90 * time.Second, StopTimeout: 15 * time.Second, StartGrace: 500 * time.Millisecond, locks: map[string]*sync.Mutex{}}
+	return &Exec{cfg: cfg, log: log, PostgresStopTimeout: 90 * time.Second, StopTimeout: 15 * time.Second, SupavisorStopTimeout: 45 * time.Second, StartGrace: 500 * time.Millisecond, locks: map[string]*sync.Mutex{}}
 }
 
 type pidRecord struct {
@@ -196,7 +200,11 @@ func (e *Exec) stop(ctx context.Context, unit string) error {
 		}
 	} else {
 		_ = syscall.Kill(-rec.PID, syscall.SIGTERM)
-		if e.waitGone(ctx, rec.PID, e.StopTimeout) {
+		wait := e.StopTimeout
+		if svc == config.SvcSupavisor {
+			wait = max(wait, e.SupavisorStopTimeout)
+		}
+		if e.waitGone(ctx, rec.PID, wait) {
 			e.reapGroup(rec.PID)
 			return nil
 		}

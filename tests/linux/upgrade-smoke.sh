@@ -25,6 +25,11 @@
 #     `supavise projects versions` agrees. `supavise artifacts gc` then removes the old artifacts
 #     nothing runs or keeps, and keeps the previous release's (`projects upgrade` itself runs the
 #     same collection unless --no-gc is given).
+#  5. A project created on the previous Postgres release, with pg_graphql and pgmq, is upgraded to the
+#     checkout's release through the API: PostgreSQL restarts on the new artifact, pg_graphql carries
+#     the release's version although the release ships no update script for it, the extension still
+#     answers, and the release's new init migrations reached the project (checked from the two
+#     artifacts' files, so it holds for any later pin; skipped when the pins are equal).
 #
 # Without SUPAVISE_BIN the script builds supavise with the go toolchain. It needs network access
 # for the artifact downloads. Not run in development (root, systemd and Linux required); CI runs
@@ -50,17 +55,21 @@ install_binary
 setup_node
 BASE_CONF=$(cat "$SUPAVISE_CONF")
 
-# pins_file NAME AUTH POSTGREST: a copy of versions.yaml with these two pins.
+# pins_file NAME AUTH POSTGREST [POSTGRES]: a copy of versions.yaml with these pins.
 pins_file() {
   local out=/etc/supavise/versions-$1.yaml
-  python3 - "$VERSIONS_SRC" "$out" "$2" "$3" <<'PY'
+  python3 - "$VERSIONS_SRC" "$out" "$2" "$3" "${4:-}" <<'PY'
 import re, sys
-src, out, auth, rest = sys.argv[1:5]
+src, out, auth, rest, pg = sys.argv[1:6]
 s = open(src).read()
 s, n1 = re.subn(r"(?m)^(  auth: ).*$", r"\g<1>" + auth, s)
 s, n2 = re.subn(r"(?m)^(  postgrest: ).*$", r"\g<1>" + rest, s)
 if n1 != 1 or n2 != 1:
     sys.exit("versions.yaml has no auth and postgrest pins")
+if pg:
+    s, n3 = re.subn(r"(?m)^(  postgres: ).*$", r"\g<1>" + pg, s)
+    if n3 != 1:
+        sys.exit("versions.yaml has no postgres pin")
 open(out, "w").write(s)
 PY
   chmod 0644 "$out"
@@ -266,5 +275,60 @@ supavise artifacts gc
 [[ -d $SUPAVISE_STATE/artifacts/auth/$NEW_AUTH && -d $SUPAVISE_STATE/artifacts/postgrest/$NEW_REST ]] || fail "gc removed artifacts in use"
 intact "$REF"
 intact "$REF2"
+
+# 5. A change of the PostgreSQL release itself. Everything above keeps the checkout's Postgres pin, so
+# this is the one case where a project's cluster is stopped and started on another release. The
+# project is created on the previous Postgres release (a real slim-services release, whose
+# pg_graphql is older than the checkout's and which lacks the release's newer init migrations), gets
+# pg_graphql and pgmq, and is upgraded through the API. Every check is relative to the two
+# artifacts' files, so it still holds when the checkout's pin has moved on: with equal pins the case
+# is skipped, with a release whose pg_graphql keeps the version nothing is relabelled.
+OLD_PG=postgres-17.11.0.004-r1
+NEW_PG=$(awk '/^  postgres:/{print $2}' "$VERSIONS_SRC")
+if [[ -z $NEW_PG || $NEW_PG == "$OLD_PG" ]]; then
+  log "release 5 skipped: the checkout still pins $OLD_PG"
+else
+  log "release 5: a project on $OLD_PG with pg_graphql and pgmq moves to $NEW_PG"
+  pins_file pgold "$NEW_AUTH" "$NEW_REST" "$OLD_PG"
+  use_pins pgold
+  supavise artifacts fetch postgres
+  restart_daemon
+  gen_dbpass
+  REF3=$(api_create_project upgrade-smoke-pg)
+  pg_admin "$REF3" "create extension if not exists pg_graphql; create extension if not exists pgmq;" >/dev/null || fail "$REF3: create pg_graphql and pgmq"
+  GQL_OLD=$(pg_admin "$REF3" "select extversion from pg_extension where extname = 'pg_graphql'")
+  [[ -n $GQL_OLD ]] || fail "$REF3: pg_graphql is not installed"
+  pg_admin "$REF3" "select graphql.resolve('{ __typename }')" | grep -q Query || fail "$REF3: pg_graphql does not answer on $OLD_PG"
+  use_pins new
+  supavise artifacts fetch postgres
+  restart_daemon
+  wait_status "$REF3" ACTIVE_HEALTHY 180
+  ELIG=$(papi GET "/v1/projects/$REF3/upgrade/eligibility")
+  [[ $(json_get 'd["eligible"]' <<<"$ELIG") == True ]] || fail "$REF3 is not eligible for $NEW_PG (an extension the release cannot serve?): $ELIG"
+  [[ $(json_get 'len(d["validation_errors"])' <<<"$ELIG") == 0 ]] || fail "$REF3: blockers: $ELIG"
+  PG3_PID=$(pg_pid "$REF3")
+  must 201 POST "/v1/projects/$REF3/upgrade" '{"target_version":"17"}'
+  wait_upgrade "$REF3" 1 900
+  wait_status "$REF3" ACTIVE_HEALTHY 180
+  [[ $(pg_pid "$REF3") != "$PG3_PID" ]] || fail "$REF3: PostgreSQL did not restart on the new release"
+  unit_runs "supavise-postgres@$REF3.service" "$NEW_PG" || fail "$REF3: PostgreSQL does not run $NEW_PG"
+  NEW_ART=$SUPAVISE_STATE/artifacts/postgres/$NEW_PG OLD_ART=$SUPAVISE_STATE/artifacts/postgres/$OLD_PG
+  # pg_graphql: the upgrade recorded the new release's version where it ships no update script.
+  GQL_DEF=$(sed -n "s/^default_version *= *'\(.*\)'.*/\1/p" "$NEW_ART/share/postgresql/extension/pg_graphql.control")
+  GQL_NOW=$(pg_admin "$REF3" "select extversion from pg_extension where extname = 'pg_graphql'")
+  if [[ $GQL_OLD != "$GQL_DEF" && ! -e $NEW_ART/share/postgresql/extension/pg_graphql--$GQL_OLD--$GQL_DEF.sql && ! -e $NEW_ART/share/postgresql/extension/pg_graphql--$GQL_OLD.sql ]]; then
+    [[ $GQL_NOW == "$GQL_DEF" ]] || fail "$REF3: pg_graphql is $GQL_NOW after the upgrade, want the release's $GQL_DEF (it was $GQL_OLD and the release has no script for it)"
+  fi
+  pg_admin "$REF3" "select graphql.resolve('{ __typename }')" | grep -q Query || fail "$REF3: pg_graphql does not answer after the upgrade"
+  pg_admin "$REF3" "select count(*) from pg_extension where extname = 'pgmq'" | grep -qx 1 || fail "$REF3: pgmq is gone"
+  # The release's reviewed init migrations reached the existing project: its helper functions pin search_path.
+  M=share/supabase-cli/migrations/migrations/20261016000001_search_path_for_supa_functions.sql
+  if [[ -f $NEW_ART/$M && ! -f $OLD_ART/$M ]]; then
+    [[ $(pg_admin "$REF3" "select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'extensions' and p.proname in ('grant_pg_graphql_access', 'pgrst_ddl_watch') and exists (select 1 from unnest(p.proconfig) c where c like 'search_path=%')") == 2 ]] \
+      || fail "$REF3: the release's search_path migration did not reach the project"
+  fi
+  ! journalctl --no-pager -u supavise.service | grep -q 'catalog steps after the PostgreSQL upgrade failed' || fail "the follow-up steps of the Postgres upgrade failed"
+  supavise projects health "$REF3" || fail "$REF3 is not healthy"
+fi
 
 log "upgrade smoke passed"

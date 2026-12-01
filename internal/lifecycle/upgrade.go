@@ -365,10 +365,15 @@ func (e *Engine) plan(ctx context.Context, p *registry.Project, target map[strin
 		// Best effort: a release that is not fetched yet, or a cluster that does not answer, is
 		// a note here and a refusal when the upgrade runs.
 		cctx, cancel := context.WithTimeout(ctx, 30*time.Second)
-		probs, err := e.extensionProblems(cctx, p, to)
+		chk, err := e.extensionProblems(cctx, p, to)
 		cancel()
 		if err != nil {
 			el.Notes = append(el.Notes, "The installed extensions could not be checked against the new PostgreSQL release yet ("+err.Error()+"); they are checked again before anything stops.")
+		}
+		var probs []ExtensionProblem
+		if chk != nil {
+			probs = chk.Problems
+			el.Notes = append(el.Notes, chk.FollowUps.Describe()...)
 		}
 		for _, pr := range probs {
 			el.Extensions = append(el.Extensions, pr)
@@ -593,6 +598,9 @@ type upgradeRun struct {
 	release func()
 	// reuseSince is UpgradeRequest.ReuseBackupSince.
 	reuseSince time.Time
+	// followUps are the catalog steps the new Postgres release owes the project, found by the
+	// extension check and run once the new cluster is verified.
+	followUps UpgradeFollowUps
 }
 
 func (r *upgradeRun) Upgrade() registry.Upgrade {
@@ -661,13 +669,18 @@ func (r *upgradeRun) extensionsOK(ctx context.Context, p *registry.Project) erro
 	if !r.restarts {
 		return nil
 	}
-	probs, err := r.e.extensionProblems(ctx, p, r.up.To)
+	chk, err := r.e.extensionProblems(ctx, p, r.up.To)
 	if err != nil {
 		return fmt.Errorf("check the installed extensions against the new PostgreSQL release: %w", err)
 	}
-	if len(probs) > 0 {
-		return fmt.Errorf("%w: the new PostgreSQL release cannot serve the installed extensions: %s", ErrUpgradeUnsupported, describeProblems(probs))
+	if chk == nil {
+		return nil
 	}
+	if len(chk.Problems) > 0 {
+		return fmt.Errorf("%w: the new PostgreSQL release cannot serve the installed extensions: %s", ErrUpgradeUnsupported, describeProblems(chk.Problems))
+	}
+	// Read under the project's lock last, so what runs after the start is what was just checked.
+	r.followUps = chk.FollowUps
 	return nil
 }
 
@@ -805,6 +818,9 @@ func (r *upgradeRun) swap(ctx context.Context) error {
 			}
 		}
 	}
+	if serr == nil && r.restarts {
+		r.applyFollowUps(ctx, &target)
+	}
 	if serr == nil {
 		if r.restarts {
 			e.applySavedSettings(ctx, &target, keys)
@@ -827,6 +843,26 @@ func (r *upgradeRun) swap(ctx context.Context) error {
 	e.notifyUpgrade(ctx, UpgradeNotice{Event: EventUpgradeSucceeded, Ref: ref, TrackingID: r.up.TrackingID, Changes: describeChanges(DiffVersions(r.up.From, r.up.To)),
 		BackupID: r.up.BackupID, Seconds: int(e.opts.Now().Sub(r.up.InitiatedAt).Seconds())})
 	return nil
+}
+
+// applyFollowUps runs the catalog steps the new release owes the project (version labels of
+// extensions whose SQL did not change, the release's fixes to helper functions). The new cluster
+// runs and its extension code loads, so a failure is not a reason to undo the upgrade: it is an
+// event and a warning, and every step can be run again by hand or by the next upgrade's check.
+func (r *upgradeRun) applyFollowUps(ctx context.Context, target *registry.Project) {
+	e, ref := r.e, r.up.Ref
+	f := r.followUps
+	if len(f.SkippedMigrations) > 0 {
+		e.log.Warn("the new PostgreSQL release has migrations that an upgrade does not apply", "ref", ref, "files", f.SkippedMigrations)
+	}
+	insp, ok := e.plane.(ExtensionInspector)
+	if !ok || f.Empty() {
+		return
+	}
+	if err := insp.ApplyUpgradeFollowUps(ctx, target, f); err != nil {
+		e.log.Warn("the catalog steps after the PostgreSQL upgrade failed; the project runs the new release", "ref", ref, "error", err)
+		e.event(ctx, ref, EventUpgradeFollowUpsFailed, map[string]any{"tracking_id": r.up.TrackingID, "error": err.Error()})
+	}
 }
 
 // install stops what has to stop and starts the units of target. It returns the error code of the

@@ -83,6 +83,8 @@ type upPlane struct {
 	// exts are the extensions the project's databases have installed; extCalls counts listings;
 	// verifyBad is a release whose extension code does not load (VerifyExtensions fails on it).
 	exts      []InstalledExtension
+	followUps []UpgradeFollowUps
+	followErr error
 	extCalls  int
 	verifyBad string
 	// pgHealthy adds a healthy PostgreSQL entry to Health: the cluster runs whatever the API units do.
@@ -94,6 +96,13 @@ func (u *upPlane) Extensions(context.Context, *registry.Project) ([]InstalledExt
 	defer u.mu.Unlock()
 	u.extCalls++
 	return u.exts, nil
+}
+
+func (u *upPlane) ApplyUpgradeFollowUps(_ context.Context, _ *registry.Project, f UpgradeFollowUps) error {
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	u.followUps = append(u.followUps, f)
+	return u.followErr
 }
 
 func (u *upPlane) VerifyExtensions(_ context.Context, p *registry.Project) error {
