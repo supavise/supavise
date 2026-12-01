@@ -34,7 +34,7 @@ Nothing here runs a process of its own: the collector is a goroutine of the daem
 | `pg_database_size`, `disk_fs_used_wal`, `disk_fs_used_system` (what the project's directory holds besides databases and WAL), `disk_fs_used`, `disk_fs_avail`, `disk_fs_size` | database size, WAL, and the disk figures |
 | `disk_iops_read`, `disk_iops_write`, `disk_bytes_read`, `disk_bytes_written` | block I/O as above |
 | `physical_replication_lag_...` | a replica's lag from the replica controller; a primary has no points |
-| `network_*`, `disk_io_budget`, `disk_io_consumption`, `disk_io_usage`, `ram_commit_*`, `client_connections_pgbouncer`, `pgbouncer_pools_*`, `realtime_*` | no source: zero on every point, and an `errors` entry that says why, which Studio's cards print in place of a value |
+| `network_*`, `orioledb_undo_size`, `disk_io_budget`, `disk_io_consumption`, `disk_io_usage`, `ram_commit_*`, `client_connections_pgbouncer`, `pgbouncer_pools_*`, `realtime_*` | no source: zero on every point, and an `errors` entry that says why, which Studio's cards print in place of a value |
 
 The route refuses a name that is not in the catalog with `400`, as hosted refuses a name outside its list (the catalog is the 57 names of the vendored `platform.json`, and a test checks that they agree). That also keeps a request from making the answer as large as its query string allows. `Assemble` itself still gives a name it does not know a series entry, zeros and a message that names it, so a caller that skips the check cannot blank a chart. The lag of a replica that has not reported yet has no points and no error, as on a primary.
 
