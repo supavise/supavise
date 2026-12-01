@@ -1002,12 +1002,6 @@
    "status": 503,
    "reach": "static",
    "reason": "SQL on a project that is not active yet answers 503 \"Project is not ready\". Studio opens the home of a branch the moment its Create branch dialog succeeds, while the branch is still coming up; only the create-branch-dialog probe reaches this, and whether Studio asks before the branch is healthy is a matter of timing, so the crawl cannot require it."
-  },
-  {
-   "op": "POST /platform/pg-meta/{ref}/query",
-   "status": 409,
-   "reach": "crawl",
-   "reason": "SQL on a project that its owner paused answers 409 \"Project is paused; restore it first\"; Studio shows its paused screen in place of the pages that query."
   }
  ],
  "dom": [
@@ -1018,28 +1012,10 @@
    "reason": "A node keeps no log store, so a log page shows the explicit error that points to `supavise logs`, which reads the journal; a stub that answered with an empty table would read as \"no errors\"."
   },
   {
-   "route": "/project/[ref]/functions/[functionSlug]/logs",
-   "text": "Error fetching",
-   "reach": "crawl",
-   "reason": "The function's log page is a log query, which a node answers with the explicit error that points to `supavise logs`."
-  },
-  {
-   "route": "/project/[ref]/functions/[functionSlug]/invocations",
-   "text": "Error fetching",
-   "reach": "crawl",
-   "reason": "The invocations list is a log query, which a node answers with the explicit error that points to `supavise logs`."
-  },
-  {
    "route": "/project/[ref]/auth/audit-logs",
    "text": "Error fetching",
    "reach": "static",
    "reason": "The Auth audit log page is a log query, which a node answers with the explicit error that points to `supavise logs`."
-  },
-  {
-   "route": "/project/[ref]/observability",
-   "text": "Failed to",
-   "reach": "crawl",
-   "reason": "The report cards are log queries, which a node answers with the explicit error that points to `supavise logs`; a card that drew an empty chart would read as \"no requests\"."
   },
   {
    "route": "/project/[ref]/observability/storage",
@@ -1052,6 +1028,12 @@
    "text": "Failed to",
    "reach": "crawl",
    "reason": "The API Gateway report's cards are log queries, which a node answers with the explicit error that points to `supavise logs`; a card that drew an empty chart would read as \"no requests\". The crawl waits for the text on a page that has not shown it yet, because the cards retry before they print it."
+  },
+  {
+   "route": "/project/[ref]/functions/[functionSlug]/invocations",
+   "text": "Failed to",
+   "reach": "crawl",
+   "reason": "The invocations list is a log query, which a node answers with the explicit error that points to `supavise logs`; Studio words it \"Failed to retrieve logs\"."
   }
  ]
 }

@@ -200,6 +200,10 @@
   {
    "route": "/redeem",
    "reason": "Hosted coupon redemption; billing is disabled."
+  },
+  {
+   "route": "/project/[ref]/issues/[id]",
+   "reason": "The issues inbox is behind the ConfigCat flag issuesInbox, which the node's flags document leaves off (the inbox and its links are not offered), and a node has no issues to open."
   }
  ],
  "hidden": [
