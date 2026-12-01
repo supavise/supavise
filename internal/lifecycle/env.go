@@ -100,6 +100,14 @@ func (pl *PostgresPlane) archiveTimeout() int {
 // postgres_changes needs; it is a superset of "replica", so archiving and base backups
 // work unchanged.
 //
+// summarize_wal is off on the releases whose template turns it on (from 17.12.0.006; see summarizesWAL),
+// and not rendered on the older ones, so an upgrade restarts no project that already runs with it off,
+// although the artifact turned it on in 17.12.0.006: the summaries exist for
+// incremental base backups, which Supavise does not take, and a standby that is promoted waits for the
+// summarizer to reach the end of its WAL. A replica that was seeded from a base backup has no summaries
+// and no WAL before its start, so the summarizer stuck at the first record, and the promotion died after
+// 60 seconds with "WAL summarization is not progressing" (the two-servers failback on CI).
+//
 // pg_cron runs its jobs in background workers (see cronSettings), not over libpq.
 func (pl *PostgresPlane) postgresSpec(ctx context.Context, p *registry.Project, keys *secrets.ProjectKeys) (units.Spec, error) {
 	return pl.postgresSpecFor(ctx, p, keys, pl.paths(p), false)
@@ -137,6 +145,9 @@ func (pl *PostgresPlane) postgresSpecFor(ctx context.Context, p *registry.Projec
 		"max_replication_slots=5",
 		"jit=off",
 	}, cronSettings...)
+	if tag := pl.postgresTag(p); summarizesWAL(tag) {
+		settings = append(settings, "summarize_wal=off")
+	}
 	settings = append(settings, class.Settings()...)
 	// The project's saved Postgres settings that a running cluster cannot take over from a
 	// reload (they overlap the class's command-line settings) go last, so they win.
@@ -373,4 +384,33 @@ func bootstrapPending(dataDir string) bool {
 	}
 	_, err := os.Stat(filepath.Join(dataDir, initPendingWitness))
 	return err == nil
+}
+
+// postgresTag is the Postgres release the project runs: its own pin, or the node's.
+func (pl *PostgresPlane) postgresTag(p *registry.Project) string {
+	if tag := p.Versions[config.SvcPostgres]; tag != "" {
+		return tag
+	}
+	tag, _ := pl.arts.Tag(config.SvcPostgres)
+	return tag
+}
+
+// summarizesWAL reports whether the template of this Postgres release turns summarize_wal on: 17.12.0.006
+// and later. An unknown or older tag does not.
+func summarizesWAL(tag string) bool {
+	short, _, _ := strings.Cut(ShortVersion(config.SvcPostgres, tag), "-r")
+	var have [4]int
+	for i, part := range strings.SplitN(short, ".", 4) {
+		n, err := strconv.Atoi(part)
+		if err != nil {
+			return false
+		}
+		have[i] = n
+	}
+	for i, want := range [4]int{17, 12, 0, 6} {
+		if have[i] != want {
+			return have[i] > want
+		}
+	}
+	return true
 }

@@ -593,14 +593,16 @@ Choices worth knowing:
 
 - `wal_level` stays `logical` (the artifact's value): Realtime's `postgres_changes` needs it, and it is a
   superset of `replica`, so archiving and base backups are unaffected.
-- `summarize_wal` is `on`, the artifact's value since 17.12.0.006 and hosted's default for PostgreSQL 17 and up.
-  A WAL summarizer process writes small files to `pg_wal/summaries` (kept 10 days, `wal_summary_keep_time`);
-  they exist for incremental base backups, which Supavise does not take, so they only cost a few files and
-  a process per cluster. Checked once and left as it is: the base backup (`internal/backup/tardir.go`) and
-  a branch clone (`internal/branching/copytree.go`) leave `pg_wal` out and create `archive_status` only,
-  and PostgreSQL creates a missing `pg_wal/summaries` when it starts (`ValidateXLOGDirectoryStructure`);
-  the WAL size metric reads the WAL files, not the subdirectory; WAL archiving does not look at it. Supavise
-  does not touch the setting; turning it off would be one more entry in `postgresSpec`'s command line.
+- `summarize_wal` is `off` on Postgres 17.12.0.006 and later, where the artifact's template turns it on (hosted's
+  default for PostgreSQL 17 and up); older releases are not given the setting, because they run with it off and
+  an upgrade should restart no project for it. The summaries exist for incremental base backups, which Supavise
+  does not take. With it on, a standby that is promoted waits for the WAL summarizer to reach the end of its
+  WAL, and a replica seeded from a base backup has no summaries and no WAL before its start: the summarizer
+  stuck at the first record and the promotion failed with "WAL summarization is not progressing" after 60
+  seconds (the two-servers failback on CI, where `pg_promote` then answered with an unexpected EOF).
+  Command-line settings win over the artifact's, so the unit carries it. A project on a newer release than
+  17.12.0.006 gets it too; the unit of a project that runs 17.12.0.006 or later restarts once when the
+  daemon that renders this setting first starts.
 - `API_EXTERNAL_URL` is `https://<ref>.api.<domain>/auth/v1`, as hosted projects and the dockerless CLI
   set it. GoTrue resolves its mailer paths against that URL with an absolute path, which would drop
   `/auth/v1`, so `GOTRUE_MAILER_URLPATHS_{INVITE,CONFIRMATION,RECOVERY,EMAIL_CHANGE}` are set to

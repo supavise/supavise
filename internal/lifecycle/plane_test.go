@@ -1094,3 +1094,24 @@ func TestUnreadableFenceRecordBlocksThePrimary(t *testing.T) {
 		t.Fatalf("fencedErr = %v", err)
 	}
 }
+
+// A release whose template turns summarize_wal on gets it off on the command line: a promoted standby
+// waits for the summarizer, which cannot read WAL a base-backup seed never had. Older releases are not
+// given the setting, so an upgrade restarts no project for it.
+func TestPostgresUnitTurnsSummarizeWALOffWhereTheTemplateTurnsItOn(t *testing.T) {
+	for tag, want := range map[string]bool{
+		"postgres-17.12.0.006-r0": true,
+		"postgres-17.12.0.007-r1": true,
+		"postgres-17.13.0.001-r0": true,
+		"postgres-18.1.0.001-r0":  true,
+		"postgres-17.11.0.004-r1": false,
+		"postgres-17.2.0-r1":      false,
+		"postgres-17.12.0.005-r0": false,
+		"":                        false,
+		"postgres-nightly":        false,
+	} {
+		if got := summarizesWAL(tag); got != want {
+			t.Errorf("summarizesWAL(%q) = %v, want %v", tag, got, want)
+		}
+	}
+}

@@ -294,11 +294,27 @@ else
   supavise artifacts fetch postgres
   restart_daemon
   gen_dbpass
+  # Whether the two releases serve pg_graphql for a project that has it: the same default version, or
+  # the install scripts of the two versions byte for byte equal (a label that moved), or an update
+  # script between them. The arm64 build of 17.11.0.004-r1 ships a 1.6.2 script with a function that
+  # 1.6.3 lacks, and there the upgrade must refuse such a project: the case then runs without
+  # pg_graphql and checks the refusal.
+  OLD_EXT=$SUPAVISE_STATE/artifacts/postgres/$OLD_PG/share/postgresql/extension NEW_EXT=$SUPAVISE_STATE/artifacts/postgres/$NEW_PG/share/postgresql/extension
+  GQL_OLDDEF=$(sed -n "s/^default_version *= *'\(.*\)'.*/\1/p" "$OLD_EXT/pg_graphql.control")
+  GQL_NEWDEF=$(sed -n "s/^default_version *= *'\(.*\)'.*/\1/p" "$NEW_EXT/pg_graphql.control")
+  GQL_SERVED=0
+  if [[ $GQL_OLDDEF == "$GQL_NEWDEF" || -e $NEW_EXT/pg_graphql--$GQL_OLDDEF--$GQL_NEWDEF.sql ]] || cmp -s "$OLD_EXT/pg_graphql--$GQL_OLDDEF.sql" "$NEW_EXT/pg_graphql--$GQL_NEWDEF.sql"; then GQL_SERVED=1; fi
   REF3=$(api_create_project upgrade-smoke-pg)
-  pg_admin "$REF3" "create extension if not exists pg_graphql; create extension if not exists pgmq;" >/dev/null || fail "$REF3: create pg_graphql and pgmq"
-  GQL_OLD=$(pg_admin "$REF3" "select extversion from pg_extension where extname = 'pg_graphql'")
-  [[ -n $GQL_OLD ]] || fail "$REF3: pg_graphql is not installed"
-  pg_admin "$REF3" "select graphql.resolve('{ __typename }')" | grep -q Query || fail "$REF3: pg_graphql does not answer on $OLD_PG"
+  if ((GQL_SERVED)); then
+    pg_admin "$REF3" "create extension if not exists pg_graphql; create extension if not exists pgmq;" >/dev/null || fail "$REF3: create pg_graphql and pgmq"
+    GQL_OLD=$(pg_admin "$REF3" "select extversion from pg_extension where extname = 'pg_graphql'")
+    [[ -n $GQL_OLD ]] || fail "$REF3: pg_graphql is not installed"
+    pg_admin "$REF3" "select graphql.resolve('{ __typename }')" | grep -q Query || fail "$REF3: pg_graphql does not answer on $OLD_PG"
+  else
+    log "release 5: the two releases ship different pg_graphql scripts ($GQL_OLDDEF, $GQL_NEWDEF): the project gets pgmq only, and an upgrade with pg_graphql must be refused"
+    pg_admin "$REF3" "create extension if not exists pgmq;" >/dev/null || fail "$REF3: create pgmq"
+    GQL_OLD=
+  fi
   use_pins new
   supavise artifacts fetch postgres
   restart_daemon
@@ -316,10 +332,12 @@ else
   # pg_graphql: the upgrade recorded the new release's version where it ships no update script.
   GQL_DEF=$(sed -n "s/^default_version *= *'\(.*\)'.*/\1/p" "$NEW_ART/share/postgresql/extension/pg_graphql.control")
   GQL_NOW=$(pg_admin "$REF3" "select extversion from pg_extension where extname = 'pg_graphql'")
-  if [[ $GQL_OLD != "$GQL_DEF" && ! -e $NEW_ART/share/postgresql/extension/pg_graphql--$GQL_OLD--$GQL_DEF.sql && ! -e $NEW_ART/share/postgresql/extension/pg_graphql--$GQL_OLD.sql ]]; then
+  if ((GQL_SERVED)) && [[ $GQL_OLD != "$GQL_DEF" && ! -e $NEW_ART/share/postgresql/extension/pg_graphql--$GQL_OLD--$GQL_DEF.sql && ! -e $NEW_ART/share/postgresql/extension/pg_graphql--$GQL_OLD.sql ]]; then
     [[ $GQL_NOW == "$GQL_DEF" ]] || fail "$REF3: pg_graphql is $GQL_NOW after the upgrade, want the release's $GQL_DEF (it was $GQL_OLD and the release has no script for it)"
   fi
-  pg_admin "$REF3" "select graphql.resolve('{ __typename }')" | grep -q Query || fail "$REF3: pg_graphql does not answer after the upgrade"
+  if ((GQL_SERVED)); then
+    pg_admin "$REF3" "select graphql.resolve('{ __typename }')" | grep -q Query || fail "$REF3: pg_graphql does not answer after the upgrade"
+  fi
   pg_admin "$REF3" "select count(*) from pg_extension where extname = 'pgmq'" | grep -qx 1 || fail "$REF3: pgmq is gone"
   # The release's reviewed init migrations reached the existing project: its helper functions pin search_path.
   M=share/supabase-cli/migrations/migrations/20261016000001_search_path_for_supa_functions.sql
