@@ -144,6 +144,7 @@ const (
 	noCommit    = "Supavise does not measure memory commitment per project"
 	noPgBouncer = "Supavise pools connections with Supavisor, not PgBouncer"
 	noRealtime  = "Supavise does not collect Realtime metrics"
+	noOrioleDB  = "Supavise projects run Postgres without OrioleDB, which has the undo log"
 	// NotCollectedForReplicas is the reason given for every attribute of a read replica but its lag.
 	NotCollectedForReplicas = "Supavise does not collect this metric for read replicas"
 )
@@ -204,6 +205,7 @@ var attributes = map[string]attribute{
 	"disk_iops_write":     {val: mean(IOWriteOps)},
 	"disk_bytes_read":     {format: "bytes", val: mean(IOReadBytes)},
 	"disk_bytes_written":  {format: "bytes", val: mean(IOWriteBytes)},
+	"orioledb_undo_size":  {format: "bytes", why: noOrioleDB},
 	"disk_io_budget":      {format: "%", pct: true, why: noIOBudget},
 	"disk_io_consumption": {format: "%", pct: true, why: noIOBudget},
 	"disk_io_usage":       {format: "%", pct: true, why: noIOBudget},
