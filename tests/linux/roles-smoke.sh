@@ -569,12 +569,12 @@ PROFILE
   cli() { local t=$1; shift; (cd "$WORK/proj" && HOME="$WORK/home" SUPABASE_ACCESS_TOKEN=$t SUPABASE_NO_KEYRING=1 DO_NOT_TRACK=1 "$SUPABASE_CLI" --profile="$WORK/profile.yaml" "$@"); }
   cli "${PAT[ro]}" projects list >"$WORK/cli.out" 2>&1 || { cat "$WORK/cli.out" >&2; fail "CLI projects list as Read-only"; }
   grep -q "$REF" "$WORK/cli.out" || fail "CLI projects list does not show the project"
-  cli "${PAT[ro]}" secrets list --project-ref "$REF" >"$WORK/cli.out" 2>&1 || { cat "$WORK/cli.out" >&2; fail "CLI secrets list as Read-only"; }
-  cli "${PAT[ro]}" gen types typescript --project-id "$REF" >"$WORK/cli.out" 2>&1 || { cat "$WORK/cli.out" >&2; fail "CLI gen types as Read-only"; }
-  if cli "${PAT[ro]}" secrets set CLI_RO=1 --project-ref "$REF" >"$WORK/cli.out" 2>&1; then cat "$WORK/cli.out" >&2; fail "CLI secrets set worked for a Read-only member"; fi
+  cli "${PAT[ro]}" secrets list --remote="$REF" >"$WORK/cli.out" 2>&1 || { cat "$WORK/cli.out" >&2; fail "CLI secrets list as Read-only"; }
+  cli "${PAT[ro]}" gen types typescript --remote="$REF" >"$WORK/cli.out" 2>&1 || { cat "$WORK/cli.out" >&2; fail "CLI gen types as Read-only"; }
+  if cli "${PAT[ro]}" secrets set CLI_RO=1 --remote="$REF" --yes >"$WORK/cli.out" 2>&1; then cat "$WORK/cli.out" >&2; fail "CLI secrets set worked for a Read-only member"; fi
   grep -q "does not allow" "$WORK/cli.out" || { cat "$WORK/cli.out" >&2; fail "CLI secrets set: no explanation in the refusal"; }
-  cli "${PAT[owner]}" secrets set CLI_OWNER=1 --project-ref "$REF" >"$WORK/cli.out" 2>&1 || { cat "$WORK/cli.out" >&2; fail "CLI secrets set as Owner"; }
-  cli "${PAT[ro]}" secrets list --project-ref "$REF" >"$WORK/cli.out" 2>&1 || fail "CLI secrets list after the Owner's set"
+  cli "${PAT[owner]}" secrets set CLI_OWNER=1 --remote="$REF" --yes >"$WORK/cli.out" 2>&1 || { cat "$WORK/cli.out" >&2; fail "CLI secrets set as Owner"; }
+  cli "${PAT[ro]}" secrets list --remote="$REF" >"$WORK/cli.out" 2>&1 || fail "CLI secrets list after the Owner's set"
   grep -q CLI_OWNER "$WORK/cli.out" || { cat "$WORK/cli.out" >&2; fail "the Owner's secret is not listed"; }
 else
   [[ ${REQUIRE_CLIENTS:-} == 1 ]] && fail "SUPABASE_CLI is required (REQUIRE_CLIENTS=1)"

@@ -98,7 +98,7 @@ creates a new account that waits for approval and does not get the default role 
 administrator approves it or runs ` + "`supavise sso allow`" + `.
 
 Projects have identity providers of their own for their end users: use the Supabase CLI,
-` + "`supabase sso add --project-ref <ref>`" + `, with the profile of this node.`,
+` + "`supabase sso add --remote=<ref>`" + `, with the profile of this node.`,
 	}
 
 	var (

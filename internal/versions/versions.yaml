@@ -22,4 +22,4 @@ studio:
   patchset: 4
 cli:
   # The Supabase CLI release the conformance suite runs (tests/conformance/pins.env).
-  version_tested: "2.120.0"
+  version_tested: "3.4.0"

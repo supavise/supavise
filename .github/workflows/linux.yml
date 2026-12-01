@@ -289,9 +289,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Supabase CLI (the version the API is tested with)
+      - name: Supabase CLI (cli.version_tested)
         run: |
-          npm install --prefix /tmp/sbcli supabase@2.119.0
+          v=$(sed -n 's/^  version_tested: "\(.*\)"$/\1/p' internal/versions/versions.yaml)
+          test -n "$v"
+          npm install --prefix /tmp/sbcli "supabase@$v"
           /tmp/sbcli/node_modules/.bin/supabase --version
       - uses: ./.github/actions/linux-test
         with:
@@ -370,9 +372,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Supabase CLI (the version the API is tested with)
+      - name: Supabase CLI (cli.version_tested)
         run: |
-          npm install --prefix /tmp/sbcli supabase@2.119.0
+          v=$(sed -n 's/^  version_tested: "\(.*\)"$/\1/p' internal/versions/versions.yaml)
+          test -n "$v"
+          npm install --prefix /tmp/sbcli "supabase@$v"
           /tmp/sbcli/node_modules/.bin/supabase --version
       # Pinned by digest (the manifest of the image's last tag, from the Docker Hub registry API): the job runs
       # it with sudo, so a changed tag must not change what runs. tests/linux/sso-smoke.sh names the same digest.

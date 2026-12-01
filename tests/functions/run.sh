@@ -132,7 +132,7 @@ deploy_artifact() {
 deploy_a() {
   local slug=$1; shift
   if [[ $DEPLOY_VIA == cli ]]; then
-    sb "$WORK/work-a" functions deploy "$slug" --project-ref "$REF_A" "$@" >/dev/null
+    sb "$WORK/work-a" functions deploy "$slug" --remote="$REF_A" --yes "$@" >/dev/null
   else
     deploy_artifact "$WORK/work-a" "$REF_A" "$slug" "$@"
   fi
@@ -143,7 +143,7 @@ deploy_b() {
   if [[ ${DEPLOY_B_VIA:-api} == artifact ]]; then # a node that cannot bundle sources
     deploy_artifact "$WORK/work-b" "$REF_B" "$slug" "$@"
   else
-    sb "$WORK/work-b" functions deploy "$slug" --use-api --project-ref "$REF_B" "$@" >/dev/null
+    sb "$WORK/work-b" functions deploy "$slug" --use-api --remote="$REF_B" --yes "$@" >/dev/null
   fi
 }
 
@@ -217,14 +217,14 @@ if [[ $SANDBOXED_BUNDLER == 1 ]]; then
 fi
 
 log "setting secrets with the CLI"
-sb "$WORK/work-a" secrets set MY_SECRET=secret-for-a --project-ref "$REF_A" >/dev/null || fail "secrets set A"
-sb "$WORK/work-b" secrets set MY_SECRET=secret-for-b --project-ref "$REF_B" >/dev/null || fail "secrets set B"
-names=$(sb "$WORK/work-a" secrets list --project-ref "$REF_A" --output-format json 2>/dev/null) || fail "secrets list"
+sb "$WORK/work-a" secrets set MY_SECRET=secret-for-a --remote="$REF_A" --yes >/dev/null || fail "secrets set A"
+sb "$WORK/work-b" secrets set MY_SECRET=secret-for-b --remote="$REF_B" --yes >/dev/null || fail "secrets set B"
+names=$(sb "$WORK/work-a" secrets list --remote="$REF_A" --output-format json 2>/dev/null) || fail "secrets list"
 grep -q MY_SECRET <<<"$names" || fail "secrets list does not show MY_SECRET: $names"
 
 log "functions list (CLI) and supavise functions list"
 # Text on a terminal or in CI, JSON for agents: ask for JSON, the one format a script can read.
-sb "$WORK/work-a" functions list --project-ref "$REF_A" --output-format json | grep -q '"slug":"hello"' || fail "supabase functions list lacks hello"
+sb "$WORK/work-a" functions list --remote="$REF_A" --output-format json | grep -Eq '"slug": ?"hello"' || fail "supabase functions list lacks hello"
 live=$(supavise functions list "$REF_A" --json | jget 'sum(1 for r in d if r["live"])')
 [[ $live -eq 12 ]] || fail "supavise functions list: $live of 12 functions live"
 
@@ -256,7 +256,7 @@ log "verify: main checks"
 (cd "$NODE_DIR" && node verify.mjs "$WORK/config.json" main) || fail "verify main"
 
 log "a changed secret reaches the next request"
-sb "$WORK/work-a" secrets set MY_SECRET=rotated-secret-for-a --project-ref "$REF_A" >/dev/null || fail "secrets set (rotate)"
+sb "$WORK/work-a" secrets set MY_SECRET=rotated-secret-for-a --remote="$REF_A" --yes >/dev/null || fail "secrets set (rotate)"
 (cd "$NODE_DIR" && node verify.mjs "$WORK/config.json" secrets) || fail "verify secrets"
 
 log "a redeploy replaces the code"
@@ -266,7 +266,7 @@ deploy_a hello || fail "redeploy A/hello"
 (cd "$NODE_DIR" && node verify.mjs "$WORK/config.json" redeploy) || fail "verify redeploy"
 
 log "a deleted function is gone"
-sb "$WORK/work-a" functions delete hello --project-ref "$REF_A" --yes >/dev/null || fail "delete A/hello"
+sb "$WORK/work-a" functions delete hello --remote="$REF_A" --yes >/dev/null || fail "delete A/hello"
 (cd "$NODE_DIR" && node verify.mjs "$WORK/config.json" deleted) || fail "verify deleted"
 asnode test ! -e "$TENANTS/$REF_A/functions/hello" || fail "the deleted function is still on disk"
 

@@ -12,8 +12,8 @@ import (
 
 // CLIProfile is the file the Supabase CLI reads with --profile (or
 // SUPABASE_PROFILE) to talk to a self-hosted Management API: the keys of the CLI's
-// Go Profile struct (apps/cli-go/internal/utils/profile.go). The CLI rejects
-// unknown keys.
+// profile keys (apps/cli/src/command-internal/profile-load.ts in supabase/cli, v3; v2's Go
+// CLI read the same keys). The CLI rejects unknown keys.
 type CLIProfile struct {
 	Name         string `json:"name"`
 	APIURL       string `json:"api_url"`
@@ -40,7 +40,7 @@ func NewCLIProfile(c *config.Config, name string) CLIProfile {
 }
 
 // poolerDomain is the effective TLD plus one of host, which is what the CLI compares the
-// pooler host with (apps/cli-go/internal/utils/connect.go, assertDomainInProfile). A host
+// pooler host with (apps/cli/src/command-internal/db-config.parse.ts in CLI 3, which compares registrable domains with tldts; v2: apps/cli-go/internal/utils/connect.go, assertDomainInProfile). A host
 // that has no such domain (it is itself a public suffix) is returned unchanged.
 func poolerDomain(host string) string {
 	d, err := publicsuffix.EffectiveTLDPlusOne(host)

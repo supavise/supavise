@@ -259,7 +259,7 @@ CLI=${SUPABASE_CLI:-supabase}
 command -v "$CLI" >/dev/null || fail "the Supabase CLI is needed (SUPABASE_CLI)"
 export SUPABASE_ACCESS_TOKEN=$PAT SUPABASE_NO_KEYRING=1 DO_NOT_TRACK=1
 sb() { (cd "$WORK" && "$CLI" --profile="$PROFILE" "$@" 2>&1); }
-OUT=$(sb sso add --project-ref "$REF" --type saml --metadata-file "$WORK/idp-metadata.xml" --domains shop.test || true)
+OUT=$(sb sso add --remote="$REF" --yes --type saml --metadata-file "$WORK/idp-metadata.xml" --domains shop.test || true)
 grep -q "SAML 2.0 support is not enabled" <<<"$OUT" || fail "supabase sso add with SAML off: $OUT"
 [[ $(papi GET "/v1/projects/$REF/config/auth/sso/providers" -o /dev/null -w '%{http_code}') == 404 ]] || fail "the project's providers answer without SAML"
 [[ $(papi PATCH "/v1/projects/$REF/config/auth" -H 'Content-Type: application/json' -d '{"saml_enabled":true}' -o /dev/null -w '%{http_code}') == 200 ]] || fail "enabling SAML for the project"
@@ -278,14 +278,14 @@ grep -q "entityID=\"http://$PHOST/auth/v1/sso/saml/metadata\"" <<<"$PMETA" || fa
 
 log "project: the Supabase CLI adds, lists, shows, updates and removes an identity provider"
 echo '{"keys":{"email":{"name":"email"}}}' >"$WORK/mapping.json"
-sb sso add --project-ref "$REF" --type saml --metadata-file "$WORK/idp-metadata.xml" --domains shop.test \
+sb sso add --remote="$REF" --yes --type saml --metadata-file "$WORK/idp-metadata.xml" --domains shop.test \
   --attribute-mapping-file "$WORK/mapping.json" -o json >"$WORK/cli-add.json" || { cat "$WORK/cli-add.json" >&2; fail "supabase sso add"; }
 PPROV=$(grep -Eo '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' "$WORK/cli-add.json" | head -1)
 [[ -n $PPROV ]] || { cat "$WORK/cli-add.json" >&2; fail "supabase sso add printed no provider id"; }
-sb sso list --project-ref "$REF" -o json | grep -q "$PPROV" || fail "supabase sso list does not show $PPROV"
-sb sso show "$PPROV" --project-ref "$REF" -o json | grep -q '"shop.test"' || fail "supabase sso show"
-sb sso update "$PPROV" --project-ref "$REF" --domains shop.test,labs.shop.test >/dev/null || fail "supabase sso update"
-sb sso show "$PPROV" --project-ref "$REF" -o json | grep -q '"labs.shop.test"' || fail "supabase sso update did not add the domain"
+sb sso list --remote="$REF" -o json | grep -q "$PPROV" || fail "supabase sso list does not show $PPROV"
+sb sso show "$PPROV" --remote="$REF" -o json | grep -q '"shop.test"' || fail "supabase sso show"
+sb sso update "$PPROV" --remote="$REF" --yes --domains shop.test,labs.shop.test >/dev/null || fail "supabase sso update"
+sb sso show "$PPROV" --remote="$REF" -o json | grep -q '"labs.shop.test"' || fail "supabase sso update did not add the domain"
 
 log "project: an end user of the project signs in through the project's provider"
 walk "$PHOST" carol@shop.test carol carolpass --apikey "$PUB" >"$WORK/carol.json" || { cat "$WORK/carol.json" >&2; fail "carol's sign-in did not reach the ACS"; }
@@ -297,7 +297,7 @@ CU=$(curl -sS -m 30 -H "Host: $PHOST" -H "apikey: $PUB" -H "Authorization: Beare
 # A project's end user is nobody on the dashboard.
 [[ $(profile_code "$CAROL") == 401 ]] || fail "a project's end user on the dashboard API: $(profile_code "$CAROL")"
 
-sb sso remove "$PPROV" --project-ref "$REF" >/dev/null || fail "supabase sso remove"
-! sb sso list --project-ref "$REF" -o json | grep -q "$PPROV" || fail "the project's provider is still listed"
+sb sso remove "$PPROV" --remote="$REF" --yes >/dev/null || fail "supabase sso remove"
+! sb sso list --remote="$REF" -o json | grep -q "$PPROV" || fail "the project's provider is still listed"
 
 log "sso smoke passed"
