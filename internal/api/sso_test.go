@@ -772,6 +772,12 @@ func TestProjectSSOProviders(t *testing.T) {
 	if rec := f.as("owner", "GET", "/v1/projects/"+testRef+"/config/auth/sso/providers", nil); rec.Code != 200 {
 		t.Fatalf("list: %d", rec.Code)
 	}
+	// dedicated_scope (GoTrue v2.198) reaches GoTrue and comes back in the provider's saml object; the
+	// project's proxy serves the provider's own /sso/{id}/saml/acs and /metadata (internal/proxy).
+	rec := f.as("owner", "POST", base, map[string]any{"type": "saml", "metadata_url": "https://idp.dedicated.test/metadata.xml", "dedicated_scope": true})
+	if rec.Code != 201 || jsonField(t, rec, "saml.dedicated_scope") != true {
+		t.Fatalf("dedicated scope: %d %s", rec.Code, rec.Body)
+	}
 	p := base + "/" + id
 	f.run(t, []step{
 		{key: "GET /v1/projects/{ref}/config/auth/sso/providers", check: func(t *testing.T, rec *httptest.ResponseRecorder) {
@@ -788,7 +794,7 @@ func TestProjectSSOProviders(t *testing.T) {
 		t.Fatalf("after delete: %d", rec.Code)
 	}
 	// Errors of the project's GoTrue reach the caller as its own status and message.
-	rec := f.as("owner", "POST", base, map[string]any{"type": "saml", "metadata_url": "http://idp.acme.test/metadata.xml"})
+	rec = f.as("owner", "POST", base, map[string]any{"type": "saml", "metadata_url": "http://idp.acme.test/metadata.xml"})
 	if rec.Code != 400 || !strings.Contains(rec.Body.String(), "HTTPS") {
 		t.Fatalf("plain http: %d %s", rec.Code, rec.Body)
 	}

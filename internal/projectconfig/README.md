@@ -85,14 +85,14 @@ Every setting has the GoTrue variable it renders to (`GOTRUE_<NAME>` except wher
 differs: `refresh_token_rotation_enabled` is `GOTRUE_SECURITY_REFRESH_TOKEN_ROTATION_ENABLED`,
 `mailer_templates_*_content` is `GOTRUE_MAILER_TEMPLATES_*`, the seconds-valued ones are Go
 durations, `sessions_timebox` is hours, `sms_test_otp` uses `:` where the API uses `=`).
-`testdata/gotrue-env-names.txt` lists every variable GoTrue v2.197.0 reads, generated from the
+`testdata/gotrue-env-names.txt` lists every variable GoTrue v2.199.0 reads, generated from the
 structs of `internal/conf` the way `envconfig` names them (`testdata/genenv`), and a test pins
 every name the schema renders to that list. Regenerate it when `internal/versions/versions.yaml`
 bumps auth:
 
 ```sh
 go build -o /tmp/genenv internal/projectconfig/testdata/genenv/main.go
-/tmp/genenv configuration.go saml.go rate.go > internal/projectconfig/testdata/gotrue-env-names.txt  # from supabase/auth internal/conf at the pinned tag
+/tmp/genenv configuration.go saml.go rate.go client_assertion.go > internal/projectconfig/testdata/gotrue-env-names.txt  # from supabase/auth internal/conf at the pinned tag
 ```
 
 Validation mirrors what GoTrue refuses at start, because a bad value would crash-loop it: the redirect allow list is compiled with the same glob library and separators GoTrue uses;
