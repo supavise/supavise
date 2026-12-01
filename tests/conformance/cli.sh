@@ -45,8 +45,10 @@ step() {
   N=$((N + 1))
   LAST=$OUT/$(printf '%02d' "$N")-$name.log
   log "supabase $*"
-  if ! cli "$@" >"$LAST" 2>&1; then
-    bad "supabase $* exited with status $?"
+  local rc=0
+  cli "$@" >"$LAST" 2>&1 || rc=$?
+  if [[ $rc -ne 0 ]]; then
+    bad "supabase $* exited with status $rc"
     sed 's/^/    /' "$LAST" | tail -40 >&2
     return 1
   fi
