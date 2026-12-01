@@ -68,7 +68,7 @@ func TestCreateAppValidation(t *testing.T) {
 		ok   bool
 	}{
 		{"valid", func(r *CreateAppRequest) {}, true},
-		{"all 24 scopes", func(r *CreateAppRequest) { r.Scopes = AllScopes }, true},
+		{"all 26 scopes", func(r *CreateAppRequest) { r.Scopes = AllScopes }, true},
 		{"no website, no icon", func(r *CreateAppRequest) { r.Website, r.Icon = "", "" }, true},
 		{"http website", func(r *CreateAppRequest) { r.Website = "http://reports.example.test" }, true},
 		{"no organization", func(r *CreateAppRequest) { r.OrgID = 0 }, false},

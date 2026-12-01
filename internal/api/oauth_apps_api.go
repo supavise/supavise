@@ -32,7 +32,7 @@ import (
 // no-store. Every other answer carries the alias ("sba_1a2b********") and never the hash.
 
 // maxOAuthAppsBody bounds the JSON body of create and update: ten redirect URIs of 2 KiB, a name, a
-// website, an icon and 24 scopes fit with room to spare.
+// website, an icon and 26 scopes fit with room to spare.
 const maxOAuthAppsBody = 64 << 10
 
 // oauthAppsNilUUID stands in for created_by when a secret has no creator on record; the spec wants a uuid.
@@ -127,7 +127,7 @@ type oauthAppsInput struct {
 }
 
 // readOAuthAppsInput reads and checks the shape of the body of create and update. What the values
-// may be (lengths, schemes, the 24 scopes) is the Service's to judge: it answers ErrInvalid.
+// may be (lengths, schemes, the 26 scopes) is the Service's to judge: it answers ErrInvalid.
 func readOAuthAppsInput(w http.ResponseWriter, r *http.Request) (*oauthAppsInput, error) {
 	b, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxOAuthAppsBody))
 	if err != nil {

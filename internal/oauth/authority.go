@@ -170,7 +170,9 @@ type AuthorizeResult struct {
 
 // AuthorizationView is what Studio's consent page shows (GET /platform/oauth/authorizations/{id}).
 type AuthorizationView struct {
-	Name string
+	// AppID is the app's id, which is its client_id.
+	AppID string
+	Name  string
 	// Website is the https client_uri, or "".
 	Website string
 	// Icon is "" for a dynamic app: a self-asserted logo is never shown.
@@ -282,7 +284,7 @@ type CreateAppRequest struct {
 	Name         string
 	Website      string
 	Icon         string
-	Scopes       []string // any of the 24 scopes
+	Scopes       []string // any of the 26 scopes
 	RedirectURIs []string
 }
 

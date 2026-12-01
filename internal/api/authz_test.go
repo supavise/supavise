@@ -582,3 +582,18 @@ func TestResetOfBranchWithDataNeedsOwnerOrAdministrator(t *testing.T) {
 		}
 	}
 }
+
+// Routes the 2026-12 specs added get the permission their sibling has, not the {ref} fallback.
+func TestRoutesOfTheRefreshedSpecsHaveTheirOwnRule(t *testing.T) {
+	for _, c := range []struct{ method, path, action string }{
+		{"PUT", "/v1/projects/{ref}/functions", members.ActFunctionsWrite},
+		{"DELETE", "/v1/projects/{ref}/functions", members.ActFunctionsWrite},
+		{"DELETE", "/v2/projects/{ref}/functions", members.ActFunctionsWrite},
+		{"POST", "/v1/projects/{ref}/analytics/endpoints/logs", members.ActAnalyticsRead},
+	} {
+		n := routeNeed(c.method, c.path)
+		if n.kind != needCheck || n.action != c.action {
+			t.Errorf("%s %s needs %v %q, want %q", c.method, c.path, n.kind, n.action, c.action)
+		}
+	}
+}

@@ -42,8 +42,8 @@ func TestScopesMatchSpec(t *testing.T) {
 	if !slices.Equal(enum, AllScopes) {
 		t.Fatalf("AllScopes differs from the platform spec's enum\n got %v\nwant %v", AllScopes, enum)
 	}
-	if len(AllScopes) != 24 {
-		t.Fatalf("want 24 scopes, got %d", len(AllScopes))
+	if len(AllScopes) != 26 {
+		t.Fatalf("want 26 scopes, got %d", len(AllScopes))
 	}
 	used := map[string]bool{}
 	for _, name := range []string{"v1", "v2"} {

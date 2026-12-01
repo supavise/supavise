@@ -31,11 +31,12 @@ func TestDataAPIFieldsAreTheSpecs(t *testing.T) {
 			t.Errorf("createInput does not read %s", name)
 		}
 	}
-	// The v1 body, which the Supabase CLI, the MCP server and API clients use, has none of them: the
-	// default of a node applies.
-	for name := range tags(v1.V1CreateProjectBody{}) {
-		if len(name) > 8 && name[:8] == "data_api" {
-			t.Errorf("the v1 body now has %s: read it", name)
+	// The v1 body, which the Supabase CLI, the MCP server and API clients use, has the same three
+	// fields since the spec of 2026-12; the one createInput serves both bodies.
+	v1Tags := tags(v1.V1CreateProjectBody{})
+	for name := range ours {
+		if len(name) > 8 && name[:8] == "data_api" && !v1Tags[name] {
+			t.Errorf("the v1 body has no %s any more", name)
 		}
 	}
 }

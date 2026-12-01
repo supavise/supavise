@@ -45,7 +45,7 @@ func minimal(ref *openapi3.SchemaRef, depth int) any {
 	if len(s.AnyOf) > 0 {
 		return minimal(s.AnyOf[0], depth+1)
 	}
-	types := s.Type
+	types := nonNull(s.Type)
 	switch {
 	case types.Is("object") || (types.Permits("object") && len(s.Properties) > 0) || (types == nil && len(s.Properties) > 0):
 		return minimalObject(s, depth)
@@ -69,6 +69,24 @@ func minimal(ref *openapi3.SchemaRef, depth int) any {
 	}
 	// Untyped schema ("any"): an empty object is the most permissive useful value.
 	return map[string]any{}
+}
+
+// nonNull drops "null" from a type list such as ["string", "null"] (OpenAPI 3.1), so the stub
+// takes the first real type: no stub holds a null.
+func nonNull(t *openapi3.Types) *openapi3.Types {
+	if t == nil || len(*t) < 2 {
+		return t
+	}
+	var keep openapi3.Types
+	for _, x := range *t {
+		if x != "null" {
+			keep = append(keep, x)
+		}
+	}
+	if len(keep) == 0 {
+		return t
+	}
+	return &keep
 }
 
 func minimalObject(s *openapi3.Schema, depth int) any {
@@ -142,6 +160,10 @@ func fromPattern(p string) string {
 		return strings.Repeat("0", n)
 	}
 	switch {
+	case p == "^[a-f0-9]{64}$":
+		return strings.Repeat("0", 64)
+	case p == `^[1-9]\d*$`:
+		return "1"
 	case strings.HasPrefix(p, "^(?:[01]\\d|2[0-3]):[0-5]\\d"):
 		return "00:00"
 	case strings.HasPrefix(p, "^[a-z]+$"):

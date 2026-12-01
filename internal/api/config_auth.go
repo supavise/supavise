@@ -25,6 +25,9 @@ func (s *Server) routesConfigAuth(add func(string, handlerFunc)) {
 	add("PATCH /platform/auth/{ref}/config/hooks", s.patchAuthConfig("GET /platform/auth/{ref}/config", true, true))
 }
 
+// unsetSMTPAdminEmail stands in for an unset smtp_admin_email in Studio's twin; see authView.
+const unsetSMTPAdminEmail = "noreply@mail.invalid"
+
 // authView is the response of the config GETs: every setting with its effective value,
 // secrets as their redaction, on top of the spec's minimal instance so that fields this
 // server does not model stay valid.
@@ -56,6 +59,12 @@ func authView(key string, st *projectconfig.State, upper bool) map[string]any {
 	}
 	resp[name("mailer_autoconfirm")] = st.AuthAutoconfirm()
 	if upper {
+		// The platform spec types SMTP_ADMIN_EMAIL as a required, non-null email, so an unset sender
+		// cannot be an empty string. The placeholder is an address that cannot receive mail (a
+		// reserved ".invalid" name), not a sender GoTrue uses: with no SMTP host it sends nothing.
+		if v, _ := resp["SMTP_ADMIN_EMAIL"].(string); v == "" {
+			resp["SMTP_ADMIN_EMAIL"] = unsetSMTPAdminEmail
+		}
 		markCustomTemplates(resp, st)
 	}
 	if _, ok := resp[name("custom_oauth_max_providers")]; ok {

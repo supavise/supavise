@@ -142,7 +142,7 @@ type createInput struct {
 	// DesiredInstanceSize is the compute size asked for ("small", "xlarge", ...); empty is the
 	// default size, which the node does not check against its capacity.
 	DesiredInstanceSize string `json:"desired_instance_size"`
-	// The Data API fields of the platform body (CreateProjectBody; the v1 body has none). Studio's
+	// The Data API fields of both bodies (platform CreateProjectBody and V1CreateProjectBody). Studio's
 	// form sends data_api_exposed_schemas: [] when "Enable Data API" is off and omits it otherwise,
 	// data_api_use_api_schema: false, and data_api_revoke_default_privileges as "Enable Data API" and
 	// not "Automatically expose new tables". The spec gives no default; see dataAPIOptions.
@@ -156,8 +156,7 @@ type createInput struct {
 // Omitted data_api_revoke_default_privileges means true: hosted Supabase makes new tables unreachable
 // through the Data API until they are granted for every project created since 2026-05-30, whatever
 // the way it was created (changelog 45329, "Breaking change: tables not exposed to Data and GraphQL
-// API automatically"; the v1 body has no field for it at all, so the CLI, the MCP server and plain
-// API calls get the default). The platform spec gives the three fields no default and no
+// API automatically"; a v1 call that omits the field gets the default as well). The platform spec gives the three fields no default and no
 // description; Studio's form sends an explicit boolean. Only an explicit false keeps the grants.
 //
 // data_api_use_api_schema creates the schema "api" and exposes it (Studio's "Switch the default API

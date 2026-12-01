@@ -40,6 +40,7 @@ func oauthConsentError(err error) error {
 // oauthDescribeBody is what Studio's consent page reads. Optional fields are left out, as the
 // spec has them optional; icon is never set for a dynamic app.
 type oauthDescribeBody struct {
+	AppID                    string   `json:"app_id"`
 	Name                     string   `json:"name"`
 	Website                  string   `json:"website"`
 	Icon                     string   `json:"icon,omitempty"`
@@ -50,6 +51,11 @@ type oauthDescribeBody struct {
 	ApprovedOrganizationSlug string   `json:"approved_organization_slug,omitempty"`
 	Scopes                   []string `json:"scopes"`
 	RegistrationType         string   `json:"registration_type"`
+	// Supavise grants an app to an organization, never to one member, and does not narrow a grant
+	// to chosen projects: a grant covers the projects of the organization that approved it.
+	GrantKind          string `json:"grant_kind"`
+	ProjectScopingMode bool   `json:"project_scoping_mode"`
+	AllowPartialGrants bool   `json:"allow_partial_grants"`
 }
 
 // oauthDescribe answers GET /platform/oauth/authorizations/{id}: the application, the redirect host
@@ -76,6 +82,8 @@ func (s *Server) oauthDescribe(w http.ResponseWriter, r *http.Request) error {
 		return oauthConsentError(err)
 	}
 	body := oauthDescribeBody{
+		AppID:                    v.AppID,
+		GrantKind:                "organization_bound",
 		Name:                     v.Name,
 		Website:                  v.Website,
 		Icon:                     v.Icon,
