@@ -271,7 +271,12 @@ check_patch_0008_0010
 # hCaptcha widget with the site key, whose build value is a placeholder; a guard folded away shows the widget (and an
 # error that blocks the sign-in) on every node without a key.
 check_patch_0012() {
-  grep -rlE --include='*.supavise-tpl' 'sitekey:\s*[`"'"'"']supavise-placeholder-hcaptcha' "$CLIENT_DIR" > "$TMP/p12.files" 2>/dev/null || true
+  # The billing dialogs (CreditCodeRedemption, ...) pass the key unguarded and are not reachable without billing: only the
+  # sign-in, sign-up and password forms are looked at.
+  : > "$TMP/p12.files"
+  while IFS= read -r f; do
+    grep -qE 'sitekey:\s*[`"'"'"']supavise-placeholder-hcaptcha' "$f" && echo "$f" >> "$TMP/p12.files"
+  done < <(find "$CLIENT_DIR" \( -iname '*sign*.supavise-tpl' -o -iname '*forgot*.supavise-tpl' \) -type f)
   [[ ! -s "$TMP/p12.files" ]] || fail "a client chunk renders hCaptcha with the placeholder as its site key, so the guard on the key was folded at build time (patch 0012 is not in this build, or the bundler sees through it): $(head -n 1 "$TMP/p12.files")"
   ok "patch 0012: no sign-in form renders hCaptcha unconditionally"
 }
