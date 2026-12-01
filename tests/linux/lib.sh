@@ -257,9 +257,16 @@ gen_dbpass() { DBPASS=Smoke-$(head -c 12 /dev/urandom | od -An -tx1 | tr -d ' \n
 # api_create_project NAME: creates a project with the password in DBPASS through POST
 # /v1/projects, waits until it is ACTIVE_HEALTHY and prints its ref.
 api_create_project() {
-  local name=$1 ref status="" i
-  ref=$(papi POST /v1/projects -H 'Content-Type: application/json' \
-    -d "{\"name\":\"$name\",\"organization_slug\":\"$ORG\",\"db_pass\":\"$DBPASS\",\"region\":\"us-east-1\"}" | json_get 'd["ref"]') || fail "creating project $name through the API"
+  local name=$1 ref="" status="" i
+  # A daemon that has just started may still be restarting the system Postgres (its settings changed
+  # with a pin), and the request in flight then fails on a closed connection: ask again a few times.
+  for ((i = 0; i < 5; i++)); do
+    ref=$(papi POST /v1/projects -H 'Content-Type: application/json' \
+      -d "{\"name\":\"$name\",\"organization_slug\":\"$ORG\",\"db_pass\":\"$DBPASS\",\"region\":\"us-east-1\"}" 2>/dev/null | json_get 'd["ref"]' 2>/dev/null) && break
+    ref=""
+    sleep 4
+  done
+  [[ -n $ref ]] || fail "creating project $name through the API"
   [[ $ref =~ ^[a-z]{20}$ ]] || fail "project ref: $ref"
   for ((i = 0; i < 180; i++)); do
     status=$(papi GET "/v1/projects/$ref" | json_get 'd["status"]' 2>/dev/null || true)
