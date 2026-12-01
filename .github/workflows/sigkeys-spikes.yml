@@ -1,0 +1,55 @@
+name: sigkeys-spikes
+
+# The six spikes of the signing-keys design (design section 10.2): each starts a node, takes the real
+# GoTrue, PostgREST, Realtime and Storage binaries out of the slim-services artifacts pinned in
+# internal/versions/versions.yaml, and asks one question about asymmetric JWT keys (tests/linux/spikes).
+# One job per spike and architecture; a failed spike does not stop the others, and each prints PASS, FAIL,
+# MEASURE and INFO lines (the job log, and result-<spike>.txt in the artifact).
+on:
+  push:
+    branches: ["ws/sigkeys-spikes"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: sigkeys-spikes-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  spike:
+    name: ${{ matrix.spike }} ${{ matrix.arch }}
+    strategy:
+      fail-fast: false
+      matrix:
+        spike: [s1, s2, s3, s4, s5, s6]
+        arch: [amd64, arm64]
+        include:
+          - {spike: s1, script: s1-gotrue-oct-signer.sh}
+          - {spike: s2, script: s2-postgrest-jwks.sh}
+          - {spike: s3, script: s3-realtime-storage-jwks.sh}
+          - {spike: s4, script: s4-gotrue-hot-reload.sh}
+          - {spike: s5, script: s5-eddsa-reach.sh}
+          - {spike: s6, script: s6-oauth-id-token.sh}
+          - {arch: amd64, runner: ubuntu-24.04}
+          - {arch: arm64, runner: ubuntu-24.04-arm}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 40
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/linux-test
+        with:
+          build-name: build supavise and jwtool
+          build: |
+            CGO_ENABLED=0 go build -trimpath -o /tmp/supavise ./cmd/supavise
+            CGO_ENABLED=0 go build -trimpath -o /tmp/jwtool ./tests/linux/spikes/jwtool
+          name: spike ${{ matrix.spike }}
+          run: sudo SPIKE=${{ matrix.spike }} LOG_DIR=/tmp/supavise-spike-logs SUPAVISE_BIN=/tmp/supavise JWTOOL=/tmp/jwtool tests/linux/spikes/${{ matrix.script }}
+          logs: /tmp/supavise-spike-logs
+          artifact: sigkeys-${{ matrix.spike }}-${{ matrix.arch }}
