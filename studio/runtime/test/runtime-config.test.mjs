@@ -345,3 +345,37 @@ test('the ConfigCat URL is an optional string, empty by default, and not a CSP s
   const bad = resolveValues(spec, { ...goodEnv, NEXT_PUBLIC_CONFIGCAT_PROXY_URL: 'https://x";alert(1);//' })
   assert.equal(bad.errors.length, 1, bad.errors.join('\n'))
 })
+
+test('the asset manifest of the server follows the rewritten public files', async () => {
+  const { patchAssetManifest, ASSET_MANIFEST } = await import('../supavise-runtime-config.mjs')
+  const { root, app } = makeApp()
+  try {
+    // A manifest as Nitro writes it, inside a file that carries a placeholder (so it is a template).
+    const entry = (id, size) =>
+      `\t"${id}": {\n\t\t"type": "text/javascript",\n\t\t"etag": "\\"${size}-old\\"",\n\t\t"mtime": "2026-12-01T16:35:04.539Z",\n\t\t"size": ${size},\n\t\t"path": "../public${id}"\n\t},\n`
+    const manifest =
+      `// ${ph.NEXT_PUBLIC_SITE_URL.placeholder}\nvar m = {\n` + entry('/assets/a.js', 111) + entry('/assets/other.js', 222) + '};\n'
+    mkdirSync(join(app, 'apps/studio/.output/server'), { recursive: true })
+    writeFileSync(join(app, ASSET_MANIFEST), manifest)
+    const files = prepare(app, spec)
+    assert.ok(files.includes(ASSET_MANIFEST))
+    const run = () => {
+      const { rules } = resolveValues(spec, goodEnv)
+      return apply(app, files, makeRewriter(rules))
+    }
+    run()
+    const after = readFileSync(join(app, ASSET_MANIFEST), 'utf8')
+    const js = readFileSync(join(app, 'apps/studio/.output/public/assets/a.js'))
+    assert.match(after, new RegExp(`"/assets/a.js": \\{[^}]*"size": ${js.length},`))
+    assert.match(after, /"\/assets\/a.js": \{[^}]*"mtime": "",/)
+    assert.doesNotMatch(after, /"etag": "\\"6f-old/)
+    assert.ok(!after.includes('"111-old"') && !after.includes('"size": 111,'))
+    // an entry of a file that was not rewritten is left as it was
+    assert.match(after, /"\/assets\/other.js": \{[^}]*"size": 222,/)
+    // a start with the same values changes nothing, so nothing is written
+    assert.deepEqual(run(), { written: 0, unchanged: files.length })
+    assert.equal(patchAssetManifest('nothing here', new Map([['/x', { size: 1, etag: '"1-a"', mtime: '' }]])), 'nothing here')
+  } finally {
+    rmSync(root, { recursive: true })
+  }
+})

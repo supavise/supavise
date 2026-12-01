@@ -169,3 +169,55 @@ jobs:
           name: ai-e2e
           path: /tmp/supavise-ai-logs
           if-no-files-found: ignore
+
+  # What a node needs from its Studio unit when the Studio build changes under it (Next on Node 22 to Nitro on Node 26):
+  # tests/linux/studio-upgrade-smoke.sh starts a node on the amd64 build under test, checks the dashboard answers on the
+  # loopback only with the unit the new binary renders and with the unit of the previous binary (HOSTNAME alone), and runs
+  # the Studio asset of the newest published release (what a rollback goes back to; skipped when there is none or it is
+  # the same build) with the new unit's environment. Not on the release gate.
+  studio-upgrade:
+    needs: [changes, build]
+    if: ${{ !cancelled() && (needs.changes.outputs.studio == 'true' || github.event_name == 'workflow_dispatch') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - if: needs.build.result != 'skipped'
+        uses: actions/download-artifact@v4
+        with:
+          name: studio-linux-amd64
+          path: /tmp/studio-dist
+      - if: needs.build.result == 'skipped'
+        name: Studio build of main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: tests/linux/crawl/fetch-studio.sh /tmp/studio-dist
+      - name: previous Studio build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/studio-prev
+          gh release download --repo "$GITHUB_REPOSITORY" --pattern 'supavise-studio-*-linux-amd64.tar.zst' --dir /tmp/studio-prev || echo "no published Studio build to roll back to"
+          for f in /tmp/studio-prev/*.tar.zst; do
+            [[ -e $f && -e /tmp/studio-dist/$(basename "$f") ]] && { echo "$f is the build under test"; rm -f "$f"; }
+          done
+          ls -l /tmp/studio-prev
+      - name: build supavise
+        run: CGO_ENABLED=0 go build -trimpath -o /tmp/supavise ./cmd/supavise
+      - name: studio upgrade smoke
+        run: |
+          prev=$(ls /tmp/studio-prev/supavise-studio-*-linux-amd64.tar.zst 2>/dev/null | head -n 1 || true)
+          sudo env "PATH=$PATH" LOG_DIR=/tmp/supavise-studio-upgrade-logs SUPAVISE_BIN=/tmp/supavise \
+            tests/linux/studio-upgrade-smoke.sh --studio-artifact "$(ls /tmp/studio-dist/supavise-studio-*-linux-amd64.tar.zst)" ${prev:+--previous-artifact "$prev"}
+      - if: always()
+        name: collect logs
+        run: sudo chmod -R a+rX /tmp/supavise-studio-upgrade-logs || true
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: studio-upgrade
+          path: /tmp/supavise-studio-upgrade-logs
+          if-no-files-found: ignore

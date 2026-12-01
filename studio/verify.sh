@@ -207,6 +207,22 @@ check_round() { # api origin, hosts-regex-literal, mcp url, project-url-host-suf
   [[ "$code" == 200 ]] || fail "/monaco-editor/vs/loader.js returned $code, want 200 (patch 0008 loads Monaco from there)"
   ok "Monaco: loader.js is served from the public folder"
 
+  # Nitro answers static files from a manifest of size and ETag baked into the server. A file the runtime rewrote
+  # has another size, which a browser reports as ERR_CONTENT_LENGTH_MISMATCH (the page never ran); the manifest
+  # entries follow the rewrite (runtime/supavise-runtime-config.mjs), and a served file equals the file on disk.
+  local rel
+  rel="$("$NODE" -e '
+    const cfg = JSON.parse(require("fs").readFileSync(process.argv[1] + "/share/supavise/runtime-config.json", "utf8"));
+    const f = cfg.files.find((x) => x.startsWith("apps/studio/.output/public/assets/") && x.endsWith(".js"));
+    console.log(f ? f.slice("apps/studio/.output/public".length) : "");
+  ' "$ROOT")"
+  [[ -n "$rel" ]] || fail "no rewritten script under .output/public/assets"
+  local disk_size; disk_size="$(wc -c < "$ROOT/app/apps/studio/.output/public$rel" | tr -d ' ')"
+  local got; got="$(curl -sS -D "$TMP/asset.headers" -o "$TMP/asset.body" -w '%{http_code} %{size_download}' --max-time 20 "http://127.0.0.1:$port$rel")" || fail "fetching $rel failed (a content-length mismatch fails curl)"
+  [[ "$got" == "200 $disk_size" ]] || fail "$rel is served as '$got', want '200 $disk_size' (the asset manifest does not follow the rewritten file)"
+  cmp -s "$TMP/asset.body" "$ROOT/app/apps/studio/.output/public$rel" || fail "$rel is not served as it is on disk"
+  grep -qi "^content-length: $disk_size" "$TMP/asset.headers" || fail "$rel has the wrong Content-Length: $(grep -i '^content-length' "$TMP/asset.headers")"
+  ok "a rewritten client script is served whole (Content-Length $disk_size)"
   leftover_placeholders || fail "placeholders left in rewritten files"
   [[ "$(files_containing "$api/platform")" -gt 0 ]] || fail "$api/platform is not in any rewritten file"
   ok "rewritten files carry $api/platform, no placeholder left"

@@ -27,10 +27,20 @@ import {
   statSync,
   writeFileSync,
 } from 'node:fs'
-import { join, relative } from 'node:path'
+import { createHash } from 'node:crypto'
+import { join, relative, sep } from 'node:path'
 
 export const TEMPLATE_SUFFIX = '.supavise-tpl'
 export const SPEC_VERSION = 1
+
+// Nitro serves .output/public from a manifest it bakes into .output/server/index.mjs: for every file its
+// type, ETag, mtime and size, and it answers with that Content-Length and ETag. A file that this module
+// rewrites has another size, so the browser got ERR_CONTENT_LENGTH_MISMATCH and the page never ran. The
+// entries of the rewritten files are updated with the files (new size, an ETag of the new content, and no
+// mtime, so that no If-Modified-Since request matches a cached copy that has the old values; the ETag is
+// what revalidates).
+export const ASSET_MANIFEST = 'apps/studio/.output/server/index.mjs'
+export const PUBLIC_DIR = 'apps/studio/.output/public/'
 
 // Characters allowed in a substituted value: no quotes, backslash, backtick, angle brackets,
 // ampersand, whitespace, `$` or `?`/`#`, so the value is inert in JS, JSON, HTML and CSP.
@@ -225,19 +235,50 @@ export function prepare(appRoot, spec) {
 }
 
 /**
+ * Updates the entries of `changed` (Map of asset id such as /assets/a.js to { size, etag, mtime }) in the
+ * source of Nitro's public-assets manifest. An id the manifest does not list is left alone.
+ */
+export function patchAssetManifest(text, changed) {
+  for (const [id, meta] of changed) {
+    const start = text.indexOf(`${JSON.stringify(id)}: {`)
+    if (start < 0) continue
+    const end = text.indexOf('}', start)
+    if (end < 0) continue
+    const block = text
+      .slice(start, end)
+      .replace(/("etag": ).*$/m, (_, k) => `${k}${JSON.stringify(meta.etag)},`)
+      .replace(/("mtime": ).*$/m, (_, k) => `${k}${JSON.stringify(meta.mtime)},`)
+      .replace(/("size": ).*$/m, (_, k) => `${k}${meta.size},`)
+    text = text.slice(0, start) + block + text.slice(end)
+  }
+  return text
+}
+
+function assetMeta(content) {
+  const buf = Buffer.from(content)
+  const hash = createHash('sha1').update(buf).digest('base64').replace(/=+$/, '')
+  return { size: buf.length, etag: `"${buf.length.toString(16)}-${hash}"`, mtime: '' }
+}
+
+/**
  * Start step: rewrites every listed file from its template. Returns { written, unchanged }.
  * Throws a descriptive error when the tree is read-only or a template is missing.
  */
 export function apply(appRoot, files, rewrite) {
   let written = 0
   let unchanged = 0
-  for (const rel of files) {
+  const changed = new Map() // public asset id -> new size, ETag and mtime
+  // The asset manifest is rewritten last: it needs the new size of every public file.
+  const ordered = [...files].sort((a, b) => Number(a === ASSET_MANIFEST) - Number(b === ASSET_MANIFEST))
+  for (const rel of ordered) {
     const target = join(appRoot, rel)
     const tpl = target + TEMPLATE_SUFFIX
     if (!existsSync(tpl)) {
       throw new Error(`template missing: ${tpl} (the artifact is incomplete; re-extract it)`)
     }
-    const out = rewrite(readFileSync(tpl, 'utf8'))
+    let out = rewrite(readFileSync(tpl, 'utf8'))
+    if (rel.startsWith(PUBLIC_DIR)) changed.set('/' + rel.slice(PUBLIC_DIR.length).split(sep).join('/'), assetMeta(out))
+    if (rel === ASSET_MANIFEST) out = patchAssetManifest(out, changed)
     let current = null
     try {
       current = readFileSync(target, 'utf8')
