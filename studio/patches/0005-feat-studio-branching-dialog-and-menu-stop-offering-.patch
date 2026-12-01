@@ -1,7 +1,7 @@
 From 49ab6819cccbfb1b8ccad88c4f4a904bfc1429b1 Mon Sep 17 00:00:00 2001
 From: supavise <supavise@users.noreply.invalid>
 Date: Sun, 11 Oct 2026 13:33:32 -0700
-Subject: [PATCH 05/11] feat(studio): branching dialog and menu stop offering
+Subject: [PATCH 05/13] feat(studio): branching dialog and menu stop offering
  what the deployment has no way to do
 
 A deployment that runs its own control plane has no billing and clones the

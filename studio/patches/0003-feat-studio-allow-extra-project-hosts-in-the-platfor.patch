@@ -1,7 +1,7 @@
 From 7a774c4ff8b12dab8d7f1dfa8e35cc858a94b47e Mon Sep 17 00:00:00 2001
 From: supavise <supavise@users.noreply.invalid>
 Date: Tue, 6 Oct 2026 11:25:27 -0700
-Subject: [PATCH 03/11] feat(studio): allow extra project hosts in the platform
+Subject: [PATCH 03/13] feat(studio): allow extra project hosts in the platform
  CSP
 
 A deployment that runs its own control plane serves project APIs from its

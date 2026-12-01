@@ -37,7 +37,11 @@ done
 WORK=$(mktemp -d)
 HTTP_PID=""
 SIDE_PID=""
-side_stop() { [[ -n $SIDE_PID ]] && kill "$SIDE_PID" 2>/dev/null && wait "$SIDE_PID" 2>/dev/null; SIDE_PID=""; return 0; }
+side_stop() {
+  if [[ -n $SIDE_PID ]]; then kill "$SIDE_PID" 2>/dev/null || true; wait "$SIDE_PID" 2>/dev/null || true; fi
+  SIDE_PID=""
+  return 0
+}
 trap 'rc=$?; side_stop; [[ -n $HTTP_PID ]] && kill "$HTTP_PID" 2>/dev/null; collect_logs; [[ $TEARDOWN -eq 1 ]] && teardown; rm -rf "$WORK"; exit $rc' EXIT
 
 P_SESSION=15432 P_TRANSACTION=16543 P_REALTIME=14000 P_STORAGE=15000 P_STORAGE_ADMIN=15001 P_PGMETA=18080 P_API=14001 P_STUDIO=13000

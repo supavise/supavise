@@ -42,10 +42,10 @@ WORK=$(mktemp -d)
 HTTP_PID="" FAKE_PID="" TRAP_PID=""
 cleanup() {
   local rc=$?
-  for p in $HTTP_PID $FAKE_PID $TRAP_PID; do kill "$p" 2>/dev/null || true; done
+  for p in $HTTP_PID $FAKE_PID $TRAP_PID ${TRAP_SS_PID:-}; do kill "$p" 2>/dev/null || true; done
   sed -i '/# ai-smoke$/d' /etc/hosts 2>/dev/null || true
   mkdir -p "$LOG_DIR"
-  cp "$WORK"/fake-openai.log "$WORK"/trap.log "$LOG_DIR/" 2>/dev/null || true   # request facts only, never a key
+  cp "$WORK"/fake-openai.log "$WORK"/trap.log "$WORK"/trap-ss.log "$LOG_DIR/" 2>/dev/null || true   # request facts only, never a key
   collect_logs
   rm -rf "$WORK"
   exit $rc
@@ -92,6 +92,9 @@ FAKE_PID=$!
 : >"$TRAP_LOG"
 python3 "$REPO_ROOT/tests/linux/ai/fake-openai.py" trap 127.0.0.2 443 "$TRAP_LOG" >"$WORK/trap.out" 2>&1 &
 TRAP_PID=$!
+# DIAGNOSTIC (ws/dec-studio): which process connects to the trap, sampled every 10 ms
+( while :; do ss -tanpH dst 127.0.0.2:443 2>/dev/null; sleep 0.01; done >>"$WORK/trap-ss.log" ) &
+TRAP_SS_PID=$!
 sleep 1
 kill -0 "$FAKE_PID" 2>/dev/null || { cat "$WORK/fake-openai.out" >&2; fail "the fake provider did not start"; }
 if ! kill -0 "$TRAP_PID" 2>/dev/null; then

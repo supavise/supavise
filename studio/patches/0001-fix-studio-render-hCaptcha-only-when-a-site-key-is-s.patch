@@ -1,7 +1,7 @@
 From d1d1259281d977dfebc5230a5b357076a77c421d Mon Sep 17 00:00:00 2001
 From: supavise <supavise@users.noreply.invalid>
 Date: Tue, 6 Oct 2026 11:24:56 -0700
-Subject: [PATCH 01/11] fix(studio): render hCaptcha only when a site key is
+Subject: [PATCH 01/13] fix(studio): render hCaptcha only when a site key is
  set
 
 Platform-mode builds that do not configure NEXT_PUBLIC_HCAPTCHA_SITE_KEY

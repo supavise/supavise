@@ -1,7 +1,7 @@
 From 7769258f73166093c8f82665a5ad56930c1d957d Mon Sep 17 00:00:00 2001
 From: supavise <supavise@users.noreply.invalid>
 Date: Sun, 11 Oct 2026 12:11:00 -0700
-Subject: [PATCH 10/11] feat(studio): the Edge Functions status asks the
+Subject: [PATCH 10/13] feat(studio): the Edge Functions status asks the
  deployment, not Supabase's platform
 
 The status on the project home probed a health-check function that

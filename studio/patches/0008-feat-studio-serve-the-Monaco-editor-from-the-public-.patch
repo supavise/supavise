@@ -1,7 +1,7 @@
 From e38fc3e9076dd138a489d43b8105ec557d09e20c Mon Sep 17 00:00:00 2001
 From: supavise <supavise@users.noreply.invalid>
 Date: Sun, 11 Oct 2026 12:08:00 -0700
-Subject: [PATCH 08/11] feat(studio): serve the Monaco editor from the public
+Subject: [PATCH 08/13] feat(studio): serve the Monaco editor from the public
  folder in the platform build
 
 Upstream loads Monaco from cdnjs when IS_PLATFORM is true. A deployment

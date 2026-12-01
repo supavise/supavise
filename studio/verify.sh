@@ -191,6 +191,11 @@ check_round() { # api origin, hosts-regex-literal, mcp url, project-url-host-suf
   code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "http://127.0.0.1:$port/api/get-utc-time")"
   [[ "$code" == 200 ]] || fail "/api/get-utc-time returned $code, want 200"
   ok "platform mode: /api/platform/* is 404, allowlisted routes work"
+  # Patch 0013: the status page has no incident.io behind it on a node and answers an empty page, not a 500
+  # that every page of the dashboard asks for again.
+  code="$(curl -s -o "$TMP/status.body" -w '%{http_code}' --max-time 10 "http://127.0.0.1:$port/api/status-page")"
+  [[ "$code" == 200 && "$(cat "$TMP/status.body")" == *'"ongoing_incidents":[]'* ]] || fail "/api/status-page returned $code $(head -c 200 "$TMP/status.body"), want 200 with no incidents (patch 0013 is not in this build)"
+  ok "status page: an empty page, no 500"
   # Patch 0006: the key check is on the platform allowlist and wants a signed-in caller. A 404 would
   # mean the patch is not in this build; the real answer needs a session and is checked by
   # tests/linux/ai-smoke.sh.
@@ -261,6 +266,16 @@ check_patch_0008_0010() {
   ok "patches 0008 and 0010: Monaco's path is absolute, and no client chunk names cdnjs for Monaco or Supabase's edge-functions health probe"
 }
 check_patch_0008_0010
+
+# Patch 0012: the bundler must not decide at build time that an optional value is set. The sign-in forms guard the
+# hCaptcha widget with the site key, whose build value is a placeholder; a guard folded away shows the widget (and an
+# error that blocks the sign-in) on every node without a key.
+check_patch_0012() {
+  grep -rlE --include='*.supavise-tpl' 'sitekey:\s*[`"'"'"']supavise-placeholder-hcaptcha' "$CLIENT_DIR" > "$TMP/p12.files" 2>/dev/null || true
+  [[ ! -s "$TMP/p12.files" ]] || fail "a client chunk renders hCaptcha with the placeholder as its site key, so the guard on the key was folded at build time (patch 0012 is not in this build, or the bundler sees through it): $(head -n 1 "$TMP/p12.files")"
+  ok "patch 0012: no sign-in form renders hCaptcha unconditionally"
+}
+check_patch_0012
 
 # round 1: every setting, including the node's MCP settings (127.0.0.1:9 is never contacted)
 start_and_check_bind "https://api.one.test/platform" "https://auth.one.test/auth/v1" "https://studio.one.test" "*.api.one.test, db.one.test:8443" \

@@ -1,7 +1,7 @@
 From 166267e89bde2d52011104a8f2ed3d8268af0354 Mon Sep 17 00:00:00 2001
 From: supavise <supavise@users.noreply.invalid>
 Date: Sun, 11 Oct 2026 13:17:33 -0700
-Subject: [PATCH 06/11] feat(studio): point the AI features at the operator's
+Subject: [PATCH 06/13] feat(studio): point the AI features at the operator's
  model provider
 
 Studio's AI Assistant and the SQL editor's AI features call OpenAI with

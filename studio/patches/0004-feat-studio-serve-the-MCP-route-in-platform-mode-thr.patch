@@ -1,7 +1,7 @@
 From 30c8d69b9894965216f1ab508f61174e2a6009dd Mon Sep 17 00:00:00 2001
 From: supavise <supavise@users.noreply.invalid>
 Date: Thu, 8 Oct 2026 22:50:29 -0700
-Subject: [PATCH 04/11] feat(studio): serve the MCP route in platform mode
+Subject: [PATCH 04/13] feat(studio): serve the MCP route in platform mode
  through the Management API
 
 Hosted runs the MCP server as a separate service, so /api/mcp answers 404

@@ -1,7 +1,7 @@
 From 93ad577cbd624fd36382e008e93093f8cb9dae28 Mon Sep 17 00:00:00 2001
 From: supavise <supavise@users.noreply.invalid>
 Date: Sun, 11 Oct 2026 12:00:00 -0700
-Subject: [PATCH 07/11] feat(studio): hide the GitHub surfaces when the
+Subject: [PATCH 07/13] feat(studio): hide the GitHub surfaces when the
  platform has no GitHub App
 
 Studio opens the GitHub App of Supabase (lib/github.ts) for every

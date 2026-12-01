@@ -1,7 +1,7 @@
 From e704fc414c1e7d061450271f7c0b8a23c8be6a0b Mon Sep 17 00:00:00 2001
 From: supavise <supavise@users.noreply.invalid>
 Date: Sun, 11 Oct 2026 12:10:00 -0700
-Subject: [PATCH 09/11] fix(studio): the Edge Function tester accepts the
+Subject: [PATCH 09/13] fix(studio): the Edge Function tester accepts the
  project hosts of a deployment without TLS
 
 NIMBUS_PROD_PROJECTS_URL names the hosts of project APIs for the tester,

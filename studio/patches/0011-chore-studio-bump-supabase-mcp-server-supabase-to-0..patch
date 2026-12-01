@@ -1,7 +1,7 @@
 From f7bc69aec37b0fa7cb21480a296f2ab25a62e5db Mon Sep 17 00:00:00 2001
 From: supavise <supavise@users.noreply.invalid>
 Date: Tue, 1 Dec 2026 09:26:14 -0700
-Subject: [PATCH 11/11] chore(studio): bump @supabase/mcp-server-supabase to
+Subject: [PATCH 11/13] chore(studio): bump @supabase/mcp-server-supabase to
  0.21.0
 
 The package is the MCP server that Studio's /api/mcp route serves. 0.21.0 has the same
