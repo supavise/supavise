@@ -83,6 +83,37 @@ await session("project-scoped (database, development, debugging)", ref, async ({
   await tool("get_publishable_keys", {}, (o) => o.includes("sb_publishable_"));
   await tool("list_edge_functions", {});
   await tool("get_advisors", { type: "security" });
+  // Notebooks (Management API v2, mcp-server-supabase 0.21 and later). The same rows are Studio's
+  // Explorer notebooks, so what is created here shows up in the dashboard.
+  if (tools.includes("create_notebook")) {
+    const made = await tool("create_notebook", {
+      name: "mcp smoke",
+      description: "created by mcp-smoke",
+      content: { cells: [
+        { type: "markdown", text: "# smoke" },
+        { type: "database", sql: "select 1 as smoke_one", row_limit: 10, title: "one" },
+      ] },
+    }, (o) => /"id"\s*:\s*"[0-9a-f-]{36}"/.test(o) && o.includes("/explorer/notebook/"));
+    const nid = made.match(/"id"\s*:\s*"([0-9a-f-]{36})"/)?.[1];
+    if (nid) {
+      await tool("list_notebooks", {}, (o) => o.includes(nid) && o.includes("mcp smoke"));
+      const got = await tool("get_notebook", { notebook_id: nid }, (o) => o.includes("smoke_one"));
+      const updatedAt = got.match(/"updated_at"\s*:\s*"([^"]+)"/)?.[1];
+      if (updatedAt) {
+        await tool("run_notebook", { notebook_id: nid, expected_updated_at: updatedAt }, (o) => o.includes("smoke_one"));
+      } else {
+        failed++;
+        console.log("FAIL get_notebook carried no updated_at");
+      }
+      await tool("delete_notebook", { notebook_id: nid });
+      await tool("list_notebooks", {}, (o) => !o.includes(nid));
+    } else {
+      failed++;
+      console.log("FAIL create_notebook returned no id");
+    }
+  } else {
+    console.log("SKIP notebooks: this MCP server version has no notebook tools");
+  }
   const bad = await rpc("tools/call", { name: "execute_sql", arguments: { query: "select * from does_not_exist" } });
   const badOk = bad.result?.isError || bad.error;
   console.log(`${badOk ? "PASS" : "FAIL"} execute_sql error surfaced -> ${(text(bad) || JSON.stringify(bad.error)).replace(/\s+/g, " ").slice(0, 160)}`);

@@ -564,6 +564,7 @@ func (s *Server) implemented() map[string]route {
 	s.routesCompute(add)
 	s.routesDomains(add)
 	s.routesContent(add)
+	s.routesNotebooks(add)
 	s.routesProxies(add)
 	s.routesLogin(add)
 	s.routesHealth(add)

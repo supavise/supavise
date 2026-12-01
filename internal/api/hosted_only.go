@@ -29,7 +29,10 @@ func (s *Server) routesHostedOnly(add func(string, handlerFunc)) {
 	}
 
 	// URL-signing keys of Storage: a project signs with its JWT secret, so there is none to list, rotate
-	// or turn off (jwt_secret.go says the same of the Auth signing keys).
+	// or turn off (jwt_secret.go says the same of the Auth signing keys). Storage v1.102.0 does have
+	// the key operations (src/http/routes/admin/jwks.ts: list, add, toggle, swap standby), but they
+	// belong to its multi-tenant admin server (start/server.ts starts it only when MULTI_TENANT is
+	// set, and every route takes a tenantId), and a node runs one single-tenant Storage per project.
 	add("GET /platform/storage/{ref}/jwks", func(w http.ResponseWriter, r *http.Request) error {
 		if _, err := s.loadProject(r.Context(), r.PathValue("ref")); err != nil {
 			return err

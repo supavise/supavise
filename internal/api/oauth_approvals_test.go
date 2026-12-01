@@ -181,3 +181,70 @@ func TestOAuthGrantUUIDRoundTrips(t *testing.T) {
 		}
 	}
 }
+
+// The consent page of a remote MCP client, end to end through the HTTP routes and the real
+// OAuth service: the preflight before the first approval has no existing grant, the approval
+// redirects with a code, the code redeems, and the next authorization's preflight, the
+// organization's approvals and the user's grants all show the app.
+func TestOAuthConsentFlowEndToEnd(t *testing.T) {
+	f := newFixture(t)
+	svc := f.srv.oauth.(*oauth.Service)
+	svc.Admit = func(context.Context, string, int64) error { return nil }
+	redirect := "https://mcp-client.example.test/cb"
+	rec := f.do("POST", oauthAppsBase, map[string]any{"name": "MCP client", "website": "https://ci.example.test",
+		"scopes": []string{"projects:read", "database:read"}, "redirect_uris": []string{redirect}})
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("create: %d %s", rec.Code, rec.Body)
+	}
+	created := oauthAppsObject(t, rec)
+	appID, secret := created["id"].(string), created["client_secret"].(string)
+	org := "/platform/organizations/default/oauth"
+	preflight := func(id string) map[string]any {
+		t.Helper()
+		pf := f.do("GET", org+"/authorizations/"+id+"/preflight", nil)
+		if pf.Code != http.StatusOK {
+			t.Fatalf("preflight: %d %s", pf.Code, pf.Body)
+		}
+		validateAgainstSpec(t, "GET /platform/organizations/{slug}/oauth/authorizations/{id}/preflight", pf.Body.Bytes())
+		var m map[string]any
+		_ = json.Unmarshal(pf.Body.Bytes(), &m)
+		return m
+	}
+
+	first := pendingFor(t, f, appID, redirect)
+	if d := f.do("GET", "/platform/oauth/authorizations/"+first, nil); d.Code != http.StatusOK || jsonField(t, d, "app_id") != appID {
+		t.Fatalf("describe: %d %s", d.Code, d.Body)
+	}
+	if m := preflight(first); m["existing_grant"] != nil || m["validation_failure"] != nil {
+		t.Fatalf("preflight before the first approval: %v", m)
+	}
+	if got := listOf(t, f, org+"/approvals", "GET /platform/organizations/{slug}/oauth/approvals"); len(got.Data) != 0 {
+		t.Fatalf("approvals before the approval: %v", got.Data)
+	}
+	ap := f.do("POST", org+"/authorizations/"+first, map[string]any{})
+	if ap.Code != http.StatusCreated {
+		t.Fatalf("approve: %d %s", ap.Code, ap.Body)
+	}
+	u, err := url.Parse(jsonField(t, ap, "url").(string))
+	if err != nil || u.Query().Get("code") == "" || !strings.HasPrefix(u.String(), redirect) {
+		t.Fatalf("approve url %v: %v", u, err)
+	}
+	if _, err := svc.Exchange(context.Background(), oauth.TokenRequest{GrantType: oauth.GrantTypeAuthorizationCode, ClientID: appID, ClientSecret: secret, Code: u.Query().Get("code"), RedirectURI: redirect}); err != nil {
+		t.Fatalf("exchange: %v", err)
+	}
+
+	// A new authorization of the app finds the grant.
+	second := pendingFor(t, f, appID, redirect)
+	m := preflight(second)
+	eg, _ := m["existing_grant"].(map[string]any)
+	if eg == nil || eg["project_refs"] != nil {
+		t.Fatalf("preflight after the approval: %v", m)
+	}
+	approvals := listOf(t, f, org+"/approvals", "GET /platform/organizations/{slug}/oauth/approvals")
+	if len(approvals.Data) != 1 || approvals.Data[0]["id"] != appID {
+		t.Fatalf("approvals: %v", approvals.Data)
+	}
+	if mine := listOf(t, f, "/platform/profile/oauth/grants", "GET /platform/profile/oauth/grants"); len(mine.Data) != 1 || mine.Data[0]["id"] != eg["grant_id"] {
+		t.Fatalf("profile grants: %v", mine.Data)
+	}
+}

@@ -48,6 +48,8 @@ func (s *Server) contentJSON(r *http.Request, p *registry.Project, c *Content, w
 		var body any
 		if len(c.Body) > 0 && json.Unmarshal(c.Body, &body) == nil {
 			m["content"] = body
+		} else if c.Type == notebookType {
+			m["content"] = map[string]any{"schema_version": notebookSchema, "cells": []any{}}
 		} else {
 			m["content"] = map[string]any{}
 		}
@@ -221,6 +223,20 @@ func (s *Server) putContent(w http.ResponseWriter, r *http.Request) error {
 	}
 	if v, ok := in["content"]; ok {
 		c.Body = mustJSON(v)
+	}
+	if c.Type == notebookType {
+		// A notebook's cells get server-assigned ids, as on /v2/projects/{ref}/notebooks.
+		var content any = map[string]any{"schema_version": notebookSchema, "cells": []any{}}
+		if _, ok := in["content"]; ok || len(c.Body) > 0 {
+			if err := json.Unmarshal(c.Body, &content); err != nil {
+				return errf(http.StatusBadRequest, "A notebook's content must be an object with schema_version and cells")
+			}
+		}
+		body, e := studioNotebookBody(content, cur)
+		if e != nil {
+			return e
+		}
+		c.Body = body
 	}
 	if strings.TrimSpace(c.Name) == "" {
 		return errf(http.StatusBadRequest, "name is required")

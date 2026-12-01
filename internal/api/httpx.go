@@ -18,6 +18,9 @@ type Error struct {
 	// refusal). Nil for nearly every error. Shared errors such as errUnauthorized never carry one:
 	// build a new Error to add a header.
 	Header http.Header
+	// V2Code, when set, answers in the v2 envelope {"error": {"code", "message"}} that hosted's
+	// /v2 routes use (the MCP server reads it) instead of the flat {"message"}.
+	V2Code string
 }
 
 func (e *Error) Error() string { return e.Message }
@@ -56,6 +59,10 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 func writeError(w http.ResponseWriter, e *Error) {
 	for k, vs := range e.Header {
 		w.Header()[http.CanonicalHeaderKey(k)] = append([]string(nil), vs...)
+	}
+	if e.V2Code != "" {
+		writeJSON(w, e.Status, map[string]any{"error": map[string]any{"code": e.V2Code, "message": e.Message}})
+		return
 	}
 	writeJSON(w, e.Status, errorBody{Message: e.Message})
 }
