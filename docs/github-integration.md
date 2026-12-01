@@ -1,6 +1,6 @@
 # GitHub integration
 
-A connected repository gets a preview branch for every pull request, the way hosted Supabase does. The branch is built from the repository's `supabase` directory (migrations, seed, `config.toml`, Edge Functions) and not from your production schema, a check named `Supabase Preview` and one comment on the pull request report how it went, and the branch is deleted when the pull request closes. A push to the production branch deploys the repository to the project itself.
+A connected repository gets a preview branch for every pull request, the way hosted Supabase does. The branch is built from the repository's `supabase` directory (migrations, seed, the config file, Edge Functions) and not from your production schema, a check named `Supabase Preview` and one comment on the pull request report how it went, and the branch is deleted when the pull request closes. A push to the production branch deploys the repository to the project itself.
 
 This needs a GitHub App that belongs to you. Studio's buttons open Supabase's own App on hosted Supabase, and that App cannot send webhooks to your server, so Supavise never uses it: until your server has an App, the dashboard hides every GitHub button. [design.md](design.md) section 9b records the design; [../internal/github/README.md](../internal/github/README.md) describes the code.
 
@@ -95,7 +95,7 @@ The run is an ordinary action run with seven steps, readable in Studio (**View L
 | clone | Lists `<working directory>/supabase` at the head commit through GitHub's API (no git on the server). |
 | pull | Creates the branch's project (a new branch only). |
 | health | Waits for its database. |
-| configure | Saves `config.toml` as the branch's settings (see below). |
+| configure | Saves the config file as the branch's settings (see below). |
 | migrate | Applies the migrations the branch does not have, each in one transaction, in version order. A migration that changed after it was applied stays as applied; the log says so. |
 | seed | Runs the seed files once per branch, in the first run that gets this far. |
 | deploy | Deploys the Edge Functions that changed and creates the Storage buckets of `config.toml`. |
@@ -116,18 +116,18 @@ Several projects can be connected to one repository (each with its own working d
 
 - `supabase/migrations/<version>_<name>.sql`, as `supabase db push` names them. Other files are listed in the log and skipped. A file with only whitespace is skipped. Declarative schemas (`supabase/schemas`) are not applied: commit the generated migration.
 - The seed: `[db.seed] sql_paths` (default `./seed.sql`), in glob order. `[db.seed] enabled = false` turns it off. A persistent branch is seeded only when `enabled = true` is written.
-- `supabase/config.toml`.
+- `supabase/config.jsonc`, `supabase/config.json` or `supabase/config.toml`. CLI 3.4 and later write `config.jsonc` from `supabase init`. As in the CLI, a JSON file wins when a repository has one next to a `config.toml` (the log warns that `config.toml` is ignored), and a repository with both `config.json` and `config.jsonc` fails the run. The keys are the same in every format; this page writes them as TOML.
 - `supabase/functions/<name>/` with `index.ts` (or the `entrypoint` of `[functions.<name>]`). The `_shared` directories and the files directly in `functions/` (`import_map.json`, `deno.json`) go with every function. `verify_jwt`, `import_map` and `static_files` of `[functions.<name>]` apply. A function that was deployed before and is not in the repository any more stays deployed: nothing is deleted.
 
 A commit may carry at most 10 MB per file, 8 MB per migration, 40 MB per function and 100 MB in all.
 
-### config.toml
+### The config file
 
 The top-level values apply to every preview branch. A persistent branch is configured by the `[remotes.<name>]` block whose `project_id` is the branch's project ref (find it with `supabase branches list`), laid over the top-level values; with no such block its configure step is skipped. Production is configured the same way, and only that way: the top-level values never reach it, because a file made for local development carries values such as `site_url = "http://127.0.0.1:3000"`.
 
-`env(NAME)` reads the Edge Function secret `NAME` of the branch (`supabase secrets set --project-ref <branch>`). A value that cannot be read is not applied, and the log names it; set the secret and push again. `encrypted:` values cannot be read and are not applied.
+`env(NAME)` reads the Edge Function secret `NAME` of the branch (`supabase secrets set NAME=... --remote=<branch ref> --yes`). A value that cannot be read is not applied, and the log names it; set the secret and push again. `encrypted:` values cannot be read and are not applied.
 
-A new branch has no secrets yet, and it doesn't take the parent's. So that the first run doesn't fail, a branch (a preview branch or a persistent one) leaves out `enabled = true` of an OAuth provider (not Apple), of `[auth.captcha]` and of an HTTP `[auth.hook.<name>]` while the branch has no secret for it, and the log says so. The rest of the file applies. Set the secret on the branch (`secret = "env(NAME)"` in `config.toml` and `supabase secrets set NAME=... --project-ref <branch>`) and push again: that run switches the provider on. A secret that you saved on the branch yourself counts.
+A new branch has no secrets yet, and it doesn't take the parent's. So that the first run doesn't fail, a branch (a preview branch or a persistent one) leaves out `enabled = true` of an OAuth provider (not Apple), of `[auth.captcha]` and of an HTTP `[auth.hook.<name>]` while the branch has no secret for it, and the log says so. The rest of the file applies. Set the secret on the branch (`secret = "env(NAME)"` in `config.toml` and `supabase secrets set NAME=... --remote=<branch ref> --yes`) and push again: that run switches the provider on. A secret that you saved on the branch yourself counts.
 
 | Section | Applied as |
 |---|---|
@@ -195,7 +195,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: supabase/setup-cli@v1
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 3.4.0
       - name: Write the profile of the node
         env:
           PROFILE: ${{ secrets.SUPAVISE_PROFILE }}     # `supavise api profile --format yaml`
@@ -219,8 +221,8 @@ jobs:
           D=$(api "$API_URL/v1/branches/$REF")
           export SUPABASE_DB_PASSWORD=$(echo "$D" | jq -r .db_pass)
           supabase --profile supavise-profile.yaml link --project-ref "$REF" --yes
-          supabase --profile supavise-profile.yaml db push --yes
-          supabase --profile supavise-profile.yaml functions deploy --use-api --project-ref "$REF"
+          supabase --profile supavise-profile.yaml db push --yes --remote
+          supabase --profile supavise-profile.yaml functions deploy --use-api --remote="$REF" --yes
 
   cleanup:
     if: github.event.action == 'closed'
@@ -233,7 +235,7 @@ jobs:
 
 The workflow passes the branch name of the pull request and the profile through `env:` and never writes a `${{ }}` expression into a script, because a Git branch name can hold quote characters and `$(...)`, and the runner holds the access token. Keep it that way when you change the workflow. It is a starting point that has not been run against a node; try it on a test repository first.
 
-Differences from the App: no check run named `Supabase Preview` and no comment (add them with `gh`), the seed does not run (run it with `psql` against the branch's connection string from `branches get`), `config.toml` is not applied (use `supabase config push --project-ref <branch ref>` with a `[remotes]` block), and the node must be reachable from the runner.
+Differences from the App: no check run named `Supabase Preview` and no comment (add them with `gh`), the seed does not run (run it with `psql` against the branch's connection string from `branches get`), the config file is not applied (use `supabase config push --remote=<branch ref> --yes` with a `[remotes]` block), and the node must be reachable from the runner.
 
 ## Troubleshooting
 
@@ -241,7 +243,7 @@ Differences from the App: no check run named `Supabase Preview` and no comment (
 - **Nothing happens on a pull request.** In the App's settings on GitHub, open **Advanced** and look at the recent deliveries: a `401` is a webhook secret that does not match, a connection error is `api.<domain>` unreachable. A `202` with "no project is connected" means the repository is not connected, or the delivery came from another installation. A pull request from a fork is ignored, and so is one that changes nothing under `supabase/` when **Supabase changes only** is on.
 - **"Supavise could not create the preview branch".** The node refused: the project must be running, and `[branching] max_per_project`, `max_total` or the disk can stop a branch. The comment and the check carry the reason.
 - **A migration fails.** The run's `migrate` step is `DEAD`, the log has the migration and the error, and the branch is `MIGRATIONS_FAILED`. Push a fix: the same branch is brought up to date with only the migrations it still lacks. If the first run never reached the seed, the run that applies the fix seeds the branch.
-- **`env(NAME)` is not applied.** Set the secret on the branch with `supabase secrets set NAME=... --project-ref <branch ref>`, then push again. A provider, the captcha or an HTTP hook that needs the secret stays off until then, and the log says "is not applied: the branch has no ... yet".
+- **`env(NAME)` is not applied.** Set the secret on the branch with `supabase secrets set NAME=... --remote=<branch ref> --yes`, then push again. A provider, the captcha or an HTTP hook that needs the secret stays off until then, and the log says "is not applied: the branch has no ... yet".
 - **A push to the production branch did nothing.** Look in the daemon's log. "A push is skipped" means the commit of the push was no longer the head of the branch, and a newer push deploys or has deployed. "A push is not deployed" means the server couldn't read the head. **Resync** deploys the head.
 - **The check run says only that the run failed.** On a branch that may hold data, and on production, the error and the log are in the dashboard: open **Branches**, the branch, then **Workflow logs**.
 - **A newer commit arrives while the branch of a pull request is still being created.** Supavise keeps the branch and its link to the pull request. The newer commit applies what the cancelled create didn't reach, including the seed.

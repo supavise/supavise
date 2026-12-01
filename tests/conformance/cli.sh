@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
-# The Supabase CLI against a node, as a customer uses it: link, migrations, db push through the
-# pooler, gen types, functions deploy, secrets. Run by run.sh; it needs a node that is up.
+# The Supabase CLI (v3) against a node, as a customer uses it: link, migrations, db push through
+# the pooler, gen types, functions deploy, secrets. Run by run.sh; it needs a node that is up.
+#
+# CLI v3 rules this script follows (apps/cli/docs/command-target.md in supabase/cli): a database
+# command acts on the local stack unless it gets `--remote` (the linked project) or `--remote=<ref>`;
+# `--remote` takes a value only with `=`, or goes last; every change to a hosted project needs
+# `--yes` when nothing can answer the question (no terminal here); `link` keeps `--project-ref`.
 #
 # The CLI reaches a node through a profile file (--profile), which `supavise api profile` prints:
 # the Management API URL, the project host and the pooler's registrable domain. That is the
@@ -29,7 +34,7 @@ bad() { log "FAIL: $*"; FAILS=$((FAILS + 1)); }
 # SUPABASE_DB_PASSWORD as given, so a step on a branch sets CLI_DBPASS to the branch's own password.
 cli() {
   (cd "$PROJ" && env HOME="$WORK/cli-home" SUPABASE_ACCESS_TOKEN="$PAT" SUPABASE_DB_PASSWORD="${CLI_DBPASS:-$DBPASS}" \
-    SUPABASE_NO_KEYRING=1 DO_NOT_TRACK=1 SUPABASE_DISABLE_UPDATE_CHECK=1 \
+    SUPABASE_NO_KEYRING=1 DO_NOT_TRACK=1 \
     "$SUPABASE_CLI" --profile "$PROFILE" "$@" </dev/null)
 }
 
@@ -40,8 +45,10 @@ step() {
   N=$((N + 1))
   LAST=$OUT/$(printf '%02d' "$N")-$name.log
   log "supabase $*"
-  if ! cli "$@" >"$LAST" 2>&1; then
-    bad "supabase $* exited with status $?"
+  local rc=0
+  cli "$@" >"$LAST" 2>&1 || rc=$?
+  if [[ $rc -ne 0 ]]; then
+    bad "supabase $* exited with status $rc"
     sed 's/^/    /' "$LAST" | tail -40 >&2
     return 1
   fi
@@ -63,8 +70,13 @@ query() { query_on "$REF" "$1"; } # SQL: rows of the project
 
 step version --version && has "$LAST" "${SUPABASE_CLI_VERSION:-.}" "the CLI is not the pinned version"
 
+# CLI 3.4 writes supabase/config.jsonc. The steps below edit a TOML file, and a JSON file beats
+# TOML when both exist, so the project is converted (the old file stays as config.jsonc.bak).
 step init init --force
-[[ -f $PROJ/supabase/config.toml ]] || bad "init wrote no supabase/config.toml"
+[[ -f $PROJ/supabase/config.jsonc ]] || bad "init wrote no supabase/config.jsonc"
+step config-convert config convert --to toml
+[[ -f $PROJ/supabase/config.toml && ! -e $PROJ/supabase/config.jsonc && ! -e $PROJ/supabase/config.json ]] \
+  || bad "config convert --to toml did not leave supabase/config.toml alone"
 
 step projects projects list -o json && has "$LAST" "$REF" "projects list does not show the project"
 
@@ -77,8 +89,8 @@ POOLER_URL=$(cat "$PROJ/supabase/.temp/pooler-url" 2>/dev/null || true)
 # The output holds the service_role key and the log directory is uploaded, so this step keeps
 # no log and prints nothing of the output.
 N=$((N + 1))
-log "supabase projects api-keys --project-ref $REF"
-if keys=$(cli projects api-keys --project-ref "$REF" 2>&1); then
+log "supabase projects api-keys --remote=$REF"
+if keys=$(cli projects api-keys --remote="$REF" 2>&1); then
   grep -qF -- "anon" <<<"$keys" || bad "projects api-keys does not list the anon key"
 else
   bad "supabase projects api-keys exited non-zero"
@@ -99,35 +111,35 @@ insert into public.conf_widgets values (1, 'sprocket'), (2, 'gear');
 -- authenticated can read it, and a project does not have to grant that to tables by default.
 grant select on public.conf_widgets to anon;
 SQL
-  step migration-list-before migration list --linked
+  step migration-list-before migration list --remote
   line=$(grep -F "$VERSION" "$LAST" | head -1)
   [[ $(grep -o "$VERSION" <<<"$line" | wc -l) -eq 1 ]] || bad "before the push the migration should be local only: '$line'"
 
-  step db-push db push --yes && has "$LAST" "Finished supabase db push" "db push did not finish"
+  step db-push db push --yes --remote && has "$LAST" "Finished supabase db push" "db push did not finish"
   rows=$(query "select name from public.conf_widgets order by id")
   [[ $rows == *sprocket* && $rows == *gear* ]] || bad "the pushed migration did not create the rows: $rows"
   recorded=$(query "select version from supabase_migrations.schema_migrations")
   [[ $recorded == *"$VERSION"* ]] || bad "the migration is not recorded in supabase_migrations.schema_migrations: $recorded"
 
-  step migration-list-after migration list --linked
+  step migration-list-after migration list --remote
   line=$(grep -F "$VERSION" "$LAST" | head -1)
   [[ $(grep -o "$VERSION" <<<"$line" | wc -l) -eq 2 ]] || bad "after the push the migration should be on both sides: '$line'"
 
-  step db-push-again db push --yes && has "$LAST" "up to date" "a second db push should find nothing to do"
+  step db-push-again db push --yes --remote && has "$LAST" "up to date" "a second db push should find nothing to do"
 
   # The advisors. The migration made a table in public without row level security, which hosted's
-  # Security Advisor reports as an error: `db advisors --linked` reads GET /v1/projects/{ref}/advisors/security
+  # Security Advisor reports as an error: `db advisors --remote` reads GET /v1/projects/{ref}/advisors/security
   # and /performance, and prints the lints it gets as JSON. The Auth settings add their own lints.
-  step db-advisors-security db advisors --linked --type security --level error \
+  step db-advisors-security db advisors --remote --type security --level error \
     && has "$LAST" "rls_disabled_in_public" "db advisors does not report the table without RLS" \
     && has "$LAST" "conf_widgets" "the finding does not name the migration's table"
-  step db-advisors-performance db advisors --linked --type performance --level info \
+  step db-advisors-performance db advisors --remote --type performance --level info \
     && has "$LAST" "auth_db_connections_absolute" "db advisors --type performance lacks the lint of the Auth settings"
   if grep -qF rls_disabled_in_public "$LAST"; then bad "the performance advisor reports a security lint"; fi
   # --fail-on turns an error-level lint into a failing exit status.
   N=$((N + 1))
-  log "supabase db advisors --linked --type security --level error --fail-on error (must fail)"
-  if cli db advisors --linked --type security --level error --fail-on error >"$OUT/$(printf '%02d' "$N")-db-advisors-fail-on.log" 2>&1; then
+  log "supabase db advisors --remote --type security --level error --fail-on error (must fail)"
+  if cli db advisors --remote --type security --level error --fail-on error >"$OUT/$(printf '%02d' "$N")-db-advisors-fail-on.log" 2>&1; then
     bad "db advisors --fail-on error exited 0 with an error-level lint present"
   fi
   # The endpoint's own shape, which the CLI and the MCP server read: the table's finding is an
@@ -153,8 +165,8 @@ PY
 fi
 
 # Types from the Management API.
-step gen-types gen types typescript --project-id "$REF" && has "$LAST" "conf_widgets" "gen types does not include the pushed table"
-step gen-types-linked gen types typescript --linked && has "$LAST" "conf_widgets" "gen types --linked does not include the pushed table"
+step gen-types gen types typescript --remote="$REF" && has "$LAST" "conf_widgets" "gen types does not include the pushed table"
+step gen-types-linked gen types typescript --remote && has "$LAST" "conf_widgets" "gen types --remote does not include the pushed table"
 
 # A function, bundled by the node, then called through the project's gateway.
 SLUG=cliconf
@@ -162,10 +174,10 @@ mkdir -p "$PROJ/supabase/functions/$SLUG"
 cat >"$PROJ/supabase/functions/$SLUG/index.ts" <<'TS'
 Deno.serve(() => new Response(JSON.stringify({ from: 'cli', secret: Deno.env.get('CONF_CLI_SECRET') ?? null }), { headers: { 'Content-Type': 'application/json' } }))
 TS
-step secrets-set secrets set CONF_CLI_SECRET=from-the-cli
+step secrets-set secrets set CONF_CLI_SECRET=from-the-cli --yes
 step secrets-list secrets list && has "$LAST" "CONF_CLI_SECRET" "secrets list does not show the secret"
-step functions-deploy functions deploy "$SLUG" --use-api --project-ref "$REF"
-step functions-list functions list --project-ref "$REF" && has "$LAST" "$SLUG" "functions list does not show the function"
+step functions-deploy functions deploy "$SLUG" --use-api --remote="$REF" --yes
+step functions-list functions list --remote="$REF" && has "$LAST" "$SLUG" "functions list does not show the function"
 ANON=$(mapi GET "/v1/projects/$REF/api-keys?reveal=true" | python3 -c 'import json,sys; print([k["api_key"] for k in json.load(sys.stdin) if k.get("name") == "anon"][0])')
 answer=""
 for ((i = 0; i < 60; i++)); do
@@ -175,7 +187,7 @@ for ((i = 0; i < 60; i++)); do
 done
 [[ $answer == *'"from":"cli"'* ]] || bad "the deployed function does not answer: $answer"
 [[ $answer == *from-the-cli* ]] || bad "the function does not see the secret set with the CLI: $answer"
-step functions-delete functions delete "$SLUG" --project-ref "$REF" --yes
+step functions-delete functions delete "$SLUG" --remote="$REF" --yes
 step secrets-unset secrets unset CONF_CLI_SECRET --yes
 step secrets-list-after secrets list
 if grep -qF CONF_CLI_SECRET "$LAST"; then bad "secrets unset left the secret in the list"; fi
@@ -216,12 +228,12 @@ branch_ready() {
   return 1
 }
 
-if step branches-create branches create "$BR" --project-ref "$REF" && branch_ready "$BR"; then
-  step branches-list branches list --project-ref "$REF" -o json && has "$LAST" "$BR" "branches list does not show the branch"
+if step branches-create branches create "$BR" --remote="$REF" --yes && branch_ready "$BR"; then
+  step branches-list branches list --remote="$REF" -o json && has "$LAST" "$BR" "branches list does not show the branch"
   has "$LAST" "$BREF" "branches list does not show the branch's project ref"
 
   # -o env needs the branch's api-keys and pooler config (the CLI reads both for the ref of the branch)
-  if cli_quiet branches get "$BR" --project-ref "$REF" -o env; then
+  if cli_quiet branches get "$BR" --remote="$REF" -o env; then
     for want in POSTGRES_URL= POSTGRES_URL_NON_POOLING= SUPABASE_URL= SUPABASE_JWT_SECRET= SUPABASE_ANON_KEY= SUPABASE_SERVICE_ROLE_KEY=; do
       grep -qF -- "$want" <<<"$QUIET" || bad "branches get -o env has no $want"
     done
@@ -232,28 +244,28 @@ if step branches-create branches create "$BR" --project-ref "$REF" && branch_rea
     grep -qF -- "******" <<<"$QUIET" && bad "branches get -o env masks a value: the CLI got no password, JWT secret or key from the node: $(grep -F -- '******' <<<"$QUIET" | sed -E 's/=.*/=<masked>/' | tr '\n' ' ')"
   fi
   QUIET=""
-  if cli_quiet branches get "$BR" --project-ref "$REF"; then
+  if cli_quiet branches get "$BR" --remote="$REF"; then
     grep -qF -- "$BREF" <<<"$QUIET" || true # the table has host, port, user, password and JWT secret; its shape is the CLI's
   fi
   QUIET=""
 
   # persistent, a notify URL, and a rename back
-  step branches-update branches update "$BR" --persistent --notify-url "https://example.com/supavise-conformance" --project-ref "$REF"
+  step branches-update branches update "$BR" --persistent --notify-url "https://example.com/supavise-conformance" --remote="$REF" --yes
   upd=$(mapi GET "/v1/projects/$REF/branches/$BR")
   [[ $(jpy 'd["persistent"]' <<<"$upd") == True ]] || bad "branches update --persistent did not persist: $upd"
   [[ $(jpy 'd.get("notify_url")' <<<"$upd") == "https://example.com/supavise-conformance" ]] || bad "branches update --notify-url did not store the URL: $upd"
-  step branches-update-back branches update "$BR" --no-persistent --project-ref "$REF"
+  step branches-update-back branches update "$BR" --no-persistent --remote="$REF" --yes
   [[ $(mapi GET "/v1/projects/$REF/branches/$BR" | jpy 'd["persistent"]') == False ]] || bad "branches update --no-persistent did not clear persistent"
 
   # pause and unpause: the CLI calls POST /v1/projects/{branch ref}/pause and /restore
-  step branches-pause branches pause "$BR" --project-ref "$REF"
+  step branches-pause branches pause "$BR" --remote="$REF" --yes
   inactive=0
   for ((i = 0; i < 90; i++)); do
     [[ $(mapi GET "/v1/branches/$BID" | jpy 'd["status"]' 2>/dev/null || true) == INACTIVE ]] && { inactive=1; break; }
     sleep 2
   done
   [[ $inactive -eq 1 ]] || bad "branches pause did not pause the branch's project"
-  step branches-unpause branches unpause "$BR" --project-ref "$REF"
+  step branches-unpause branches unpause "$BR" --remote="$REF" --yes
   running=0
   for ((i = 0; i < 120; i++)); do
     [[ $(mapi GET "/v1/branches/$BID" | jpy 'd["status"]' 2>/dev/null || true) == ACTIVE_HEALTHY ]] && { running=1; break; }
@@ -262,7 +274,7 @@ if step branches-create branches create "$BR" --project-ref "$REF" && branch_rea
   [[ $running -eq 1 ]] || bad "branches unpause did not bring the branch's project back"
 
   # Linking a branch by NAME: the branch's project becomes the linked ref, the parent stays cached (GET /v1/projects/{branch}
-  # answers 404, which the CLI takes as "this is a branch"), and `branches` still works without --project-ref.
+  # answers 404, which the CLI takes as "this is a branch"), and `branches` still works without --remote.
   # A branch has a database password of its own (the parent's does not open it): link and db push use it.
   CLI_DBPASS=$(mapi GET "/v1/branches/$BID" | jpy 'd["db_pass"]' 2>/dev/null || true)
   [[ -n $CLI_DBPASS && $CLI_DBPASS != None ]] || bad "GET /v1/branches/<id> returned no db_pass for the branch"
@@ -277,7 +289,7 @@ if step branches-create branches create "$BR" --project-ref "$REF" && branch_rea
   BMIG=$(ls "$PROJ"/supabase/migrations/*_conf_branch_only.sql 2>/dev/null | head -1)
   if [[ -z $BMIG ]]; then bad "migration new wrote no file for the branch"; else
     printf 'create table public.conf_branch_only (id int primary key);\n' >"$BMIG"
-    step db-push-branch db push --yes && has "$LAST" "Finished supabase db push" "db push to the branch did not finish"
+    step db-push-branch db push --yes --remote && has "$LAST" "Finished supabase db push" "db push to the branch did not finish"
     present=$(query_on "$BREF" "select to_regclass('public.conf_branch_only') is not null as present")
     [[ $present == *true* ]] || bad "the branch has no table from the pushed migration: $present"
     onparent=$(query "select to_regclass('public.conf_branch_only') is not null as present")
@@ -291,13 +303,13 @@ if step branches-create branches create "$BR" --project-ref "$REF" && branch_rea
   cat >"$PROJ/supabase/functions/$BSLUG/index.ts" <<'TS'
 Deno.serve(() => new Response(JSON.stringify({ from: 'cli-branch' }), { headers: { 'Content-Type': 'application/json' } }))
 TS
-  step functions-deploy-branch functions deploy "$BSLUG" --use-api --project-ref "$BREF"
-  step functions-list-branch functions list --project-ref "$BREF" && has "$LAST" "$BSLUG" "functions list does not show the function deployed to the branch"
-  step functions-list-parent functions list --project-ref "$REF"
+  step functions-deploy-branch functions deploy "$BSLUG" --use-api --remote="$BREF" --yes
+  step functions-list-branch functions list --remote="$BREF" && has "$LAST" "$BSLUG" "functions list does not show the function deployed to the branch"
+  step functions-list-parent functions list --remote="$REF"
   if grep -qF "$BSLUG" "$LAST"; then bad "a function deployed to the branch is on the parent"; fi
-  step secrets-set-branch secrets set CONF_BRANCH_SECRET=branch-only --project-ref "$BREF"
-  step secrets-list-branch secrets list --project-ref "$BREF" && has "$LAST" "CONF_BRANCH_SECRET" "secrets list does not show the secret set on the branch"
-  step secrets-list-parent secrets list --project-ref "$REF"
+  step secrets-set-branch secrets set CONF_BRANCH_SECRET=branch-only --remote="$BREF" --yes
+  step secrets-list-branch secrets list --remote="$BREF" && has "$LAST" "CONF_BRANCH_SECRET" "secrets list does not show the secret set on the branch"
+  step secrets-list-parent secrets list --remote="$REF"
   if grep -qF CONF_BRANCH_SECRET "$LAST"; then bad "a secret set on the branch is on the parent"; fi
 
   cp "$PROJ/supabase/config.toml" "$WORK/config.toml.orig"
@@ -317,14 +329,14 @@ project_id = "$BREF"
 [remotes.$BR.auth]
 site_url = "http://cli-branch.example.test"
 TOML
-  step config-push-branch config push --project-ref "$BREF" --yes
+  step config-push-branch config push --remote="$BREF" --yes
   [[ $(mapi GET "/v1/projects/$BREF/config/auth" | jpy 'd.get("site_url")') == "http://cli-branch.example.test" ]] || bad "config push did not set the branch's site_url from its [remotes] block"
   [[ $(mapi GET "/v1/projects/$REF/config/auth" | jpy 'd.get("site_url")') != "http://cli-branch.example.test" ]] || bad "config push to the branch changed the parent's site_url"
   cp "$WORK/config.toml.orig" "$PROJ/supabase/config.toml"
 
   # back to the parent, then delete the branch by name
   step link-parent link --project-ref "$REF" --yes
-  step branches-delete branches delete "$BR" --project-ref "$REF" --yes
+  step branches-delete branches delete "$BR" --remote="$REF" --yes
   gone=0
   for ((i = 0; i < 90; i++)); do
     [[ $(mapi GET "/v1/projects/$REF/branches" | jpy 'any(b["name"] == "'"$BR"'" for b in d)' 2>/dev/null || true) == False ]] && { gone=1; break; }
@@ -334,8 +346,8 @@ TOML
 fi
 
 # `branches disable` removes every preview branch of the project (it is unlisted in the CLI's help)
-if step branches-create-2 branches create "$BR2" --project-ref "$REF" && branch_ready "$BR2"; then
-  step branches-disable branches disable --project-ref "$REF" --yes
+if step branches-create-2 branches create "$BR2" --remote="$REF" --yes && branch_ready "$BR2"; then
+  step branches-disable branches disable --remote="$REF" --yes
   gone=0
   for ((i = 0; i < 90; i++)); do
     [[ $(mapi GET "/v1/projects/$REF/branches" | jpy 'len([b for b in d if not b.get("is_default")])' 2>/dev/null || true) == 0 ]] && { gone=1; break; }

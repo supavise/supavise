@@ -18,7 +18,7 @@
 #     (GET .../postgrest, GET .../api-keys?reveal=true) and `supavise projects create
 #     --jwt-secret-file --anon-key-file --service-role-key-file` makes the second project, with a
 #     ref of its own;
-#   - `supabase db dump --db-url` (roles, schema, data; Docker) through the pooler on the session
+#   - `supabase db dump --remote=<url>` (roles, schema, data; Docker) through the pooler on the session
 #     port, and the single-transaction psql restore;
 #   - the pg_cron jobs, which the dump leaves out, are created again; the settings loop copies
 #     Auth, PostgREST, Storage and Realtime settings without secrets; the Storage loop copies the
@@ -118,7 +118,7 @@ mkdir -p "$WORK/bin" "$WORK/hosted" "$WORK/reverse"
 chmod 0755 "$WORK/bin" "$WORK/hosted" "$WORK/reverse"
 cat >"$WORK/bin/supabase" <<SH
 #!/usr/bin/env bash
-exec env SUPABASE_NO_KEYRING=1 DO_NOT_TRACK=1 SUPABASE_DISABLE_UPDATE_CHECK=1 "$SUPABASE_CLI" "\$@" </dev/null
+exec env SUPABASE_NO_KEYRING=1 DO_NOT_TRACK=1 "$SUPABASE_CLI" "\$@" </dev/null
 SH
 chmod 0755 "$WORK/bin/supabase"
 export PATH="$WORK/bin:$PGBIN:$PATH"
@@ -273,13 +273,13 @@ psql "$NEW_DB_URL" -Atc 'select 1' >/dev/null || fail "the pooler does not serve
 
 # ---- steps 3 and 4: dump, restore, cron --------------------------------------------------------
 log "supabase init, so that the dump runs with Postgres 17 tools"
+# CLI 3.4 writes supabase/config.jsonc, whose [db] major_version is 17 already, as the guide says.
 (cd "$WORK/hosted" && supabase init >"$WORK/init.out" 2>&1) || { cat "$WORK/init.out" >&2; log "supabase init failed; writing the one setting the dump reads"; }
-if [[ ! -f $WORK/hosted/supabase/config.toml ]]; then
+if [[ ! -f $WORK/hosted/supabase/config.jsonc ]]; then
   mkdir -p "$WORK/hosted/supabase"
-  printf '[db]\nmajor_version = 17\n' >"$WORK/hosted/supabase/config.toml"
+  printf '{ "db": { "major_version": 17 } }\n' >"$WORK/hosted/supabase/config.jsonc"
 fi
-sed -i 's/^major_version = .*/major_version = 17/' "$WORK/hosted/supabase/config.toml"
-grep -q '^major_version = 17' "$WORK/hosted/supabase/config.toml" || fail "supabase/config.toml does not say major_version = 17"
+grep -Eq '"major_version": *17' "$WORK/hosted/supabase/config.jsonc" || fail "supabase/config.jsonc does not say major_version 17"
 
 # The restore writes into the auth and storage schemas, which GoTrue and Storage migrate in the background
 # after `projects create` returns (Storage creates storage.objects early and adds columns and tables in

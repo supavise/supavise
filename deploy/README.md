@@ -112,7 +112,7 @@ sudo -u supavise supavise sso add --metadata-url https://idp.example.com/saml/me
 sudo -u supavise supavise sso info          # the ACS URL (https://api.<domain>/auth/v1/sso/saml/acs) and entity id for the identity provider
 ```
 
-A person with an address of one of the domains joins the organization with the default role on first sign-in; anyone else waits for an administrator (`supavise sso pending`, `sso approve <email> --role developer`, `sso deny`, `sso allow <email>`). `sso list` and `sso remove <id|domain>` manage providers; removing one ends its users' sessions. Projects have their own identity providers for their end users: enable SAML in the project's Auth settings, then `supabase sso add --project-ref <ref>`. `internal/api/README.md` ("Single sign-on") has the rules.
+A person with an address of one of the domains joins the organization with the default role on first sign-in; anyone else waits for an administrator (`supavise sso pending`, `sso approve <email> --role developer`, `sso deny`, `sso allow <email>`). `sso list` and `sso remove <id|domain>` manage providers; removing one ends its users' sessions. Projects have their own identity providers for their end users: enable SAML in the project's Auth settings, then `supabase sso add --remote=<ref>` (add `--yes` in a script). `internal/api/README.md` ("Single sign-on") has the rules.
 
 ### MCP clients and OAuth sign-in
 
