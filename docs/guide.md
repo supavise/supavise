@@ -198,6 +198,38 @@ Two things to know about the server. Its documentation search, `search_docs`, ca
 
 To turn OAuth sign-in off, set `disable_oauth = true` in the `[api]` section of `/etc/supavise/config.toml` and restart `supavise.service`: the MCP URL, the sign-in endpoints and the OAuth Apps page then stop working, and Studio is no longer given the URL. Personal access tokens and the dashboard keep working. [Design, section 13](design.md#13-oauth-sign-in-and-the-remote-mcp-endpoint) describes how it works.
 
+## Build an MCP server for your app
+
+An Edge Function on your project can be the MCP server of your own app, and your users can sign in to it with the project's Supabase Auth, which acts as an OAuth 2.1 authorization server. This is a different server from the one in the previous section: that one connects your coding agent to Supavise, and this one gives your app's users an MCP endpoint at `https://<ref>.api.<domain>/functions/v1/<name>`. The steps follow the Supabase guide [Deploy MCP servers](https://supabase.com/docs/guides/getting-started/byo-mcp).
+
+**A public MCP server works as on hosted Supabase.** Write the function with the MCP TypeScript SDK (`createMcpHandler` from `npm:@modelcontextprotocol/server`), turn off the gateway's JWT check for it (`verify_jwt = false` in `supabase/config.toml`, or `--no-verify-jwt`) and deploy it with `supabase functions deploy`. The proxy passes streamed (SSE) answers on as the function writes them, and it leaves CORS to the function: it does not answer the preflight on `/functions/v1/*` and it keeps the `Access-Control-*` headers the function sets, as the platform does. A function that a browser client such as the MCP Inspector calls must answer `OPTIONS` itself and send `Access-Control-Allow-Origin`, and list `authorization`, `content-type`, `mcp-protocol-version` and `mcp-session-id` in `Access-Control-Allow-Headers`.
+
+**Sign-in through the project's OAuth server works with one limit.** The steps on a Supavise project:
+
+1. Set the project's **Site URL** to the origin of your web app (Studio, **Authentication**, **URL Configuration**). Auth redirects the user to the Site URL plus the authorization path to approve a client, so the Site URL has to be the app that hosts your consent screen. A new project's Site URL is `http://localhost:3000`.
+2. Turn on the OAuth server and dynamic client registration (Studio, **Authentication**, **OAuth Server**), and set the authorization path, for example `/oauth/consent`. With the Management API, the same is one call:
+
+   ```bash
+   curl -X PATCH "https://api.<domain>/v1/projects/<ref>/config/auth" \
+     -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" \
+     -d '{"oauth_server_enabled": true, "oauth_server_allow_dynamic_registration": true, "oauth_server_authorization_path": "/oauth/consent"}'
+   ```
+
+   Dynamic registration lets any MCP client register itself, so review the registered clients and let your users revoke grants.
+3. Host the consent screen at that path in your app (the Supabase Library's OAuth Consent block installs one). It reads the authorization with `supabase.auth.oauth.getAuthorizationDetails(id)` and answers with `approveAuthorization(id)` or `denyAuthorization(id)`; these calls carry the signed-in user's session and your project's key, so they stay protected.
+4. Deploy the MCP function. It answers `401` with `WWW-Authenticate: Bearer resource_metadata="<function URL>/.well-known/oauth-protected-resource"` when a call has no valid bearer, serves that metadata document (RFC 9728) with your project's `https://<ref>.api.<domain>/auth/v1` as the authorization server, and checks the bearer. Read the project's public URL from `SUPABASE_PUBLIC_URL`, which every function on a Supavise node receives (it equals `SUPABASE_URL`).
+5. Point the MCP client at the function URL. The client reads the metadata, then your project's discovery document, registers itself, sends the user to your consent screen and calls the function with the access token.
+
+These endpoints answer on your project's address without an `apikey`, as on hosted Supabase: `/auth/v1/oauth/authorize`, `/auth/v1/oauth/clients/register`, `/auth/v1/oauth/token` and `/auth/v1/oauth/userinfo`, and the discovery documents at `/auth/v1/.well-known/oauth-authorization-server` and `/auth/v1/.well-known/openid-configuration`, and, for clients that build the address from the issuer (RFC 8414 and OpenID Connect Discovery), at `/.well-known/oauth-authorization-server/auth/v1` and `/.well-known/openid-configuration/auth/v1`. The consent calls under `/auth/v1/oauth/authorizations/` still need the project's key. A bare `/.well-known/oauth-authorization-server` on a project address answers `404`, as on hosted Supabase. If you serve the project on a custom domain, give `@supabase/server` the authorization server explicitly, because the metadata is built from `SUPABASE_PUBLIC_URL`.
+
+**What does not work yet: projects sign JWTs with HS256, not with an asymmetric key.** The Supabase guide verifies the bearer with `withSupabase({ auth: 'user' })` from `@supabase/server`, which checks the token against the project's JWKS and rejects HS256 tokens, and its `openid` scope hands out ID tokens that need an asymmetric key. A Supavise project has no signing keys yet (`/v1/projects/{ref}/config/auth/signing-keys` answers `501`), its JWKS endpoint lists no asymmetric key, and `SUPABASE_JWKS` is not set in functions. Until signing keys arrive:
+
+- Skip the `openid` scope; `email` and `profile` work.
+- Verify the bearer in the function by asking Auth: `GET <SUPABASE_URL>/auth/v1/user` with `Authorization: Bearer <access token>` and `apikey: <SUPABASE_ANON_KEY>`. Auth accepts the access token of an OAuth client on that endpoint (its code marks this as temporary), and the answer is the user. Use the user's id to scope queries, or create a client with `createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { global: { headers: { Authorization: 'Bearer <token>' } } })` so that row level security applies to the user.
+- Skip `withOAuthProtectedResource()` and `withSupabase()` of `@supabase/server`, or expect them to reject the token. The example in `tests/linux/byo-mcp/mcp-server.ts` shows a function that serves the metadata and the challenge itself.
+
+`tests/linux/byo-mcp-smoke.sh` (the `byo-mcp-smoke` job) runs the whole path on a real node: it switches the OAuth server on, registers a client, fetches both discovery documents in both spellings, deploys a public and a signed-in MCP function, calls them over streamable HTTP with a preflight and a streamed answer, completes the PKCE code flow with consent, and calls the signed-in function with the access token.
+
 ## Use the AI Assistant
 
 Studio's AI Assistant and the AI features of the SQL editor (a title for a saved snippet, inline completion, policy and cron suggestions) need a model provider, and a new server has none. Until someone sets one, the Assistant says "AI provider not set" and its box stays closed. You bring the provider: OpenAI, or any service that speaks OpenAI's API, with your own key. Nothing goes to a provider you did not name.
