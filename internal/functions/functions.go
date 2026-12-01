@@ -354,7 +354,7 @@ type envDoc struct {
 }
 
 // buildEnv renders functions-env.json for p: the values hosted passes to functions
-// (SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, SUPABASE_DB_URL), the
+// (SUPABASE_URL, SUPABASE_PUBLIC_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, SUPABASE_DB_URL), the
 // opaque keys as the newer client libraries read them, and the project's secrets.
 func (s *Syncer) buildEnv(ctx context.Context, p *registry.Project, stored []api.FunctionSecret) ([]byte, error) {
 	k, err := s.d.Keys(ctx, p.Ref)
@@ -368,8 +368,13 @@ func (s *Syncer) buildEnv(ctx context.Context, p *registry.Project, stored []api
 		Scheme: "postgres", User: url.UserPassword("postgres", k.DBPassword),
 		Host: "127.0.0.1:" + strconv.Itoa(s.d.Cfg.PortsFor(p.Ref, p.Seq).Postgres), Path: "/postgres", RawQuery: "sslmode=disable",
 	}
+	projectURL := ProjectURL(s.d.Cfg, p.Ref)
 	sb := map[string]string{
-		"SUPABASE_URL":              ProjectURL(s.d.Cfg, p.Ref),
+		"SUPABASE_URL": projectURL,
+		// The origin a client reaches the project at: @supabase/server derives the OAuth issuer and
+		// the JWKS location (<origin>/auth/v1/.well-known/jwks.json) from it. Here it equals
+		// SUPABASE_URL, which on this node is already the external URL and not an internal gateway.
+		"SUPABASE_PUBLIC_URL":       projectURL,
 		"SUPABASE_ANON_KEY":         k.AnonKey,
 		"SUPABASE_SERVICE_ROLE_KEY": k.ServiceRoleKey,
 		"SUPABASE_DB_URL":           db.String(),

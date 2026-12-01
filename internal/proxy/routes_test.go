@@ -56,7 +56,21 @@ func TestMatchAndRewrite(t *testing.T) {
 		{"/auth/v1/.well-known/jwks.json", false, "auth-v1-jwks", "/.well-known/jwks.json"},
 		{"/auth/v1/sso/saml/acs", false, "auth-v1-sso-acs", "/sso/saml/acs"},
 		{"/auth/v1/sso/saml/metadata", false, "auth-v1-sso-metadata", "/sso/saml/metadata"},
-		{"/.well-known/oauth-authorization-server", false, "well-known-oauth", "/.well-known/oauth-authorization-server"},
+		{"/auth/v1/oauth/authorize", false, "auth-v1-oauth-authorize", "/oauth/authorize"},
+		{"/auth/v1/oauth/clients/register", false, "auth-v1-oauth-register", "/oauth/clients/register"},
+		{"/auth/v1/oauth/token", false, "auth-v1-oauth-token", "/oauth/token"},
+		{"/auth/v1/oauth/userinfo", false, "auth-v1-oauth-userinfo", "/oauth/userinfo"},
+		// The consent API and the grants are called with the user's JWT: they keep the key check.
+		{"/auth/v1/oauth/authorizations/abc", false, "auth-v1", "/oauth/authorizations/abc"},
+		{"/auth/v1/oauth/authorizations/abc/consent", false, "auth-v1", "/oauth/authorizations/abc/consent"},
+		{"/auth/v1/oauth/grants", false, "auth-v1", "/oauth/grants"},
+		{"/auth/v1/oauth/token/x", false, "auth-v1", "/oauth/token/x"},
+		{"/auth/v1/oauth/clients", false, "auth-v1", "/oauth/clients"},
+		{"/auth/v1/.well-known/openid-configuration", false, "auth-v1-openid-configuration", "/.well-known/openid-configuration"},
+		{"/auth/v1/.well-known/oauth-authorization-server", false, "auth-v1-oauth-authorization-server", "/.well-known/oauth-authorization-server"},
+		// RFC 8414 and OpenID Connect Discovery for the issuer <project URL>/auth/v1: no suffix upstream.
+		{"/.well-known/oauth-authorization-server/auth/v1", false, "well-known-oauth-authorization-server", "/.well-known/oauth-authorization-server"},
+		{"/.well-known/openid-configuration/auth/v1", false, "well-known-openid-configuration", "/.well-known/openid-configuration"},
 		{"/auth/v1/token", false, "auth-v1", "/token"},
 		{"/auth/v1/user", false, "auth-v1", "/user"},
 		{"/auth/v1", false, "auth-v1", "/"},
@@ -97,7 +111,7 @@ func TestMatchAndRewrite(t *testing.T) {
 			t.Errorf("%s: upstream %q, want %q", c.path, got, c.upstream)
 		}
 	}
-	for _, p := range []string{"/", "/foo", "/pg/tables", "/mcp", "/api/mcp", "/rest/v2/x", "/restx/v1", "/realtime/v2", "/.well-known/other"} {
+	for _, p := range []string{"/", "/foo", "/pg/tables", "/mcp", "/api/mcp", "/rest/v2/x", "/restx/v1", "/realtime/v2", "/.well-known/other", "/.well-known/oauth-authorization-server", "/.well-known/openid-configuration", "/.well-known/oauth-authorization-server/auth/v2", "/.well-known/oauth-authorization-server/auth/v1/x"} {
 		if rt := matchRoute(p); rt != nil {
 			t.Errorf("%s: unexpected route %s", p, rt.name)
 		}

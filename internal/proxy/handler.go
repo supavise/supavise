@@ -153,6 +153,14 @@ func (s *Server) serveStudio(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// matchCleaned is matchRoute for the result of cleanPath: a path that was rejected matches nothing.
+func matchCleaned(pth string, err error) *route {
+	if err != nil {
+		return nil
+	}
+	return matchRoute(pth)
+}
+
 // serveProject routes a request on <ref>.api.<domain>, or on one of the other hosts that reach a
 // project (m.kind): a replica's endpoint answers the Data API from that replica and nothing else; a
 // load balancer sends a GET or HEAD on /rest/v1 to the nearest healthy database and everything else
@@ -165,17 +173,23 @@ func (s *Server) serveProject(w http.ResponseWriter, r *http.Request, m hostMatc
 		route = p.ref
 		w.Header().Set(routeHeader, route)
 	}
-	setCORS(w.Header(), r)
-	if isPreflight(r) {
-		writePreflight(w, r)
-		return
-	}
 	pth, trailing, err := cleanPath(r.URL)
+	rt := matchCleaned(pth, err)
+	// A route with its own CORS policy (Edge Functions) gets neither our preflight answer nor our
+	// headers, so the shortcut for preflights has to know the route; a replica's endpoint serves the
+	// Data API only, so the route is not there to own anything.
+	ownCORS := rt != nil && rt.ownCORS && m.kind != kindReplica
+	if !ownCORS {
+		setCORS(w.Header(), r)
+		if isPreflight(r) {
+			writePreflight(w, r)
+			return
+		}
+	}
 	if err != nil {
 		writeJSON(w, http.StatusBadRequest, "Bad Request")
 		return
 	}
-	rt := matchRoute(pth)
 	// A replica's endpoint serves /rest/v1 and /graphql/v1 and nothing else: the rest of the
 	// project's API is not a replica's to answer (the Kong-style miss, as for an unknown path).
 	if rt == nil || (m.kind == kindReplica && rt.svc != svcRest) {
@@ -294,7 +308,7 @@ func (s *Server) serveProject(w http.ResponseWriter, r *http.Request, m hostMatc
 	}
 	tg := &target{
 		addr: addr, path: rt.upstreamPath(pth, trailing), rawPath: escapedUpstreamPath(r.URL, pth, rt, trailing), rawQuery: res.rawQuery,
-		fwdHost: r.Host, fwdPrefix: rt.fwdPrefix, timeout: rt.timeout, set: res.set, del: res.del,
+		fwdHost: r.Host, fwdPrefix: rt.fwdPrefix, timeout: rt.timeout, set: res.set, del: res.del, keepCORS: ownCORS,
 	}
 	for _, h := range rt.setHeaders {
 		if tg.set == nil {
@@ -452,8 +466,8 @@ type target struct {
 	// trackRef, set for a Realtime socket route, is the project whose sockets that were not
 	// inspected (legacy keys enabled) are closed when its legacy keys are switched off.
 	trackRef string
-	// keepCORS leaves the upstream's Access-Control headers in the answer: the Management API owns its
-	// CORS policy.
+	// keepCORS leaves the upstream's Access-Control headers in the answer: the Management API and an
+	// Edge Function own their CORS policy.
 	keepCORS bool
 	// retry, when set, is the address a request that can be repeated (a GET or HEAD with no body) goes to
 	// once if addr cannot be reached or breaks the connection before it answers (retryable): a balanced

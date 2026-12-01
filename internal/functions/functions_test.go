@@ -200,6 +200,7 @@ func TestSyncWritesTheEnvironmentFile(t *testing.T) {
 	}
 	for name, want := range map[string]string{
 		"SUPABASE_URL":              "http://" + refA + ".api.example.test",
+		"SUPABASE_PUBLIC_URL":       "http://" + refA + ".api.example.test",
 		"SUPABASE_ANON_KEY":         k.AnonKey,
 		"SUPABASE_SERVICE_ROLE_KEY": k.ServiceRoleKey,
 		"SUPABASE_PUBLISHABLE_KEYS": `{"default":"` + k.PublishableKey + `"}`,
