@@ -645,3 +645,44 @@ func TestCheckSavedJudgesSavedSettingsAgainstANewSize(t *testing.T) {
 		t.Fatalf("defaults: %v", err)
 	}
 }
+
+// Hosted's external_email_magic_link_disabled is the inverse of GoTrue's
+// GOTRUE_EXTERNAL_EMAIL_MAGIC_LINK_ENABLED (default true).
+func TestMagicLinkDisabledRendersTheInverse(t *testing.T) {
+	m, _ := newManager(t)
+	ctx := context.Background()
+	if got, _ := m.Get(ctx, ref, Auth); got.Effective["external_email_magic_link_disabled"] != false {
+		t.Fatalf("default %v, want false", got.Effective["external_email_magic_link_disabled"])
+	}
+	patch(t, m, Auth, map[string]any{"external_email_magic_link_disabled": true})
+	env, _ := m.AuthEnv(ctx, ref, "")
+	if env["GOTRUE_EXTERNAL_EMAIL_MAGIC_LINK_ENABLED"] != "false" {
+		t.Errorf("disabled = true renders %q, want false", env["GOTRUE_EXTERNAL_EMAIL_MAGIC_LINK_ENABLED"])
+	}
+	patch(t, m, Auth, map[string]any{"external_email_magic_link_disabled": false})
+	env, _ = m.AuthEnv(ctx, ref, "")
+	if env["GOTRUE_EXTERNAL_EMAIL_MAGIC_LINK_ENABLED"] != "true" {
+		t.Errorf("disabled = false renders %q, want true", env["GOTRUE_EXTERNAL_EMAIL_MAGIC_LINK_ENABLED"])
+	}
+}
+
+func TestPostgRESTPoolLifetimeSettings(t *testing.T) {
+	m, _ := newManager(t)
+	ctx := context.Background()
+	st, _ := m.Get(ctx, ref, PostgREST)
+	if st.Effective["db_pool_max_lifetime"] != int64(1800) || st.Effective["db_pool_max_idletime"] != int64(30) {
+		t.Fatalf("defaults %v %v, want PostgREST's 1800 and 30", st.Effective["db_pool_max_lifetime"], st.Effective["db_pool_max_idletime"])
+	}
+	patch(t, m, PostgREST, map[string]any{"db_pool_max_lifetime": float64(900), "db_pool_max_idletime": float64(10)})
+	env, _ := m.PostgRESTEnv(ctx, ref)
+	if env["PGRST_DB_POOL_MAX_LIFETIME"] != "900" || env["PGRST_DB_POOL_MAX_IDLETIME"] != "10" {
+		t.Errorf("env %v", env)
+	}
+	patch(t, m, PostgREST, map[string]any{"db_pool_max_lifetime": float64(0), "db_pool_max_idletime": float64(0)})
+	env, _ = m.PostgRESTEnv(ctx, ref)
+	if _, ok := env["PGRST_DB_POOL_MAX_LIFETIME"]; ok {
+		t.Error("0 means the default and must not render")
+	}
+	wantInvalid(t, m, PostgREST, map[string]any{"db_pool_max_lifetime": float64(3601)}, "between")
+	wantInvalid(t, m, PostgREST, map[string]any{"db_pool_max_idletime": float64(61)}, "between")
+}

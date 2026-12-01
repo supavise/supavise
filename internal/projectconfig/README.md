@@ -162,10 +162,11 @@ save that leaves the hash untouched keeps the stored secret.
 ### PostgREST
 
 `db_schema` (default `public,graphql_public`), `db_extra_search_path` (`public,extensions`),
-`max_rows`, `db_pool` and `db_pool_acquisition_timeout` render to `PGRST_DB_SCHEMAS`,
+`max_rows`, `db_pool`, `db_pool_acquisition_timeout`, `db_pool_max_lifetime` (default 1800, at most
+3600) and `db_pool_max_idletime` (default 30, at most 60) render to `PGRST_DB_SCHEMAS`,
 `PGRST_DB_EXTRA_SEARCH_PATH`, `PGRST_DB_MAX_ROWS`, `PGRST_DB_POOL`,
-`PGRST_DB_POOL_ACQUISITION_TIMEOUT`; lists are trimmed and joined without spaces, a pool of 0 means
-the default. The auth setting `jwt_exp` also sets `PGRST_APP_SETTINGS_JWT_EXP`. An empty
+`PGRST_DB_POOL_ACQUISITION_TIMEOUT`, `PGRST_DB_POOL_MAX_LIFETIME`, `PGRST_DB_POOL_MAX_IDLETIME`; lists
+are trimmed and joined without spaces, a value of 0 in any of the four pool settings means the default. The auth setting `jwt_exp` also sets `PGRST_APP_SETTINGS_JWT_EXP`. An empty
 `db_schema` is rejected: PostgREST falls back to `public` for it, so "Data API off" (the CLI's
 `[api] enabled = false`) would not be what runs.
 
