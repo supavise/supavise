@@ -52,6 +52,10 @@ func buildPostgRESTSchema() *Schema {
 		{Name: "max_rows", Kind: Int, Env: "PGRST_DB_MAX_ROWS", Default: int64(1000), Min: 0, Max: 1000000, HasRange: true},
 		{Name: "db_pool", Kind: Int, Env: "PGRST_DB_POOL", Default: int64(5), Min: 0, Max: 1000, HasRange: true},
 		{Name: "db_pool_acquisition_timeout", Kind: Int, Env: "PGRST_DB_POOL_ACQUISITION_TIMEOUT", Default: int64(10), Min: 0, Max: 60, HasRange: true},
+		// Seconds a pooled connection lives and may sit idle (PostgREST v16.6 db-pool-max-lifetime and
+		// db-pool-max-idletime; its own defaults are the ones reported). 0 means the default.
+		{Name: "db_pool_max_lifetime", Kind: Int, Env: "PGRST_DB_POOL_MAX_LIFETIME", Default: int64(1800), Min: 0, Max: 3600, HasRange: true},
+		{Name: "db_pool_max_idletime", Kind: Int, Env: "PGRST_DB_POOL_MAX_IDLETIME", Default: int64(30), Min: 0, Max: 60, HasRange: true},
 	})
 }
 

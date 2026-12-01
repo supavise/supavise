@@ -141,7 +141,7 @@ func TestUsageAPICounts(t *testing.T) {
 		if got := sum(o); got != (sums{rows: 61, rest: 2, auth: 1}) {
 			t.Errorf("%s 1hr = %+v, want 61 rows, rest 2, auth 1", base, got)
 		}
-		if !rows[0].Timestamp.Equal(time.Date(2026, 10, 10, 11, 30, 0, 0, time.UTC)) || !rows[60].Timestamp.Equal(time.Date(2026, 10, 10, 12, 30, 0, 0, time.UTC)) {
+		if !sameInstant(rows[0].Timestamp, time.Date(2026, 10, 10, 11, 30, 0, 0, time.UTC)) || !sameInstant(rows[60].Timestamp, time.Date(2026, 10, 10, 12, 30, 0, 0, time.UTC)) {
 			t.Errorf("1hr runs from %v to %v, want 11:30 to 12:30", rows[0].Timestamp, rows[60].Timestamp)
 		}
 		if rows[60].TotalRestRequests != 2 || rows[50].TotalAuthRequests != 1 {
@@ -340,4 +340,11 @@ func TestDailyStats(t *testing.T) {
 	if got := get("total_requests"); got["hasNoData"] != true {
 		t.Errorf("without a counter: %v", got)
 	}
+}
+
+// sameInstant reports whether the RFC 3339 string s names the instant want;
+// the refreshed spec types the usage timestamps as strings.
+func sameInstant(s string, want time.Time) bool {
+	t, err := time.Parse(time.RFC3339Nano, s)
+	return err == nil && t.Equal(want)
 }

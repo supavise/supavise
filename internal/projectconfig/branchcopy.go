@@ -36,7 +36,7 @@ var branchExcluded = map[Service][]string{
 		"passkey_enabled", "mfa_web_authn_enroll_enabled", "mfa_web_authn_verify_enabled",
 		"db_max_pool_size", "db_max_pool_size_unit",
 	},
-	PostgREST: {"db_pool", "db_pool_acquisition_timeout"},
+	PostgREST: {"db_pool", "db_pool_acquisition_timeout", "db_pool_max_lifetime", "db_pool_max_idletime"},
 	Realtime:  {"connection_pool", "postgres_changes_pool", "suspend"},
 	Postgres:  SizingSettings,
 }

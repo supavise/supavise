@@ -25,6 +25,9 @@ var slugRe = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_-]*$`)
 
 func (s *Server) routesFunctions(add func(string, handlerFunc)) {
 	add("GET /v1/projects/{ref}/functions", s.listFunctions)
+	add("PUT /v1/projects/{ref}/functions", s.bulkUpdateFunctions)
+	add("DELETE /v1/projects/{ref}/functions", s.deleteAllFunctions)
+	add("DELETE /v2/projects/{ref}/functions", s.deleteAllFunctions)
 	add("POST /v1/projects/{ref}/functions", s.createFunction)
 	add("POST /v1/projects/{ref}/functions/deploy", s.deployFunction)
 	add("GET /v1/projects/{ref}/functions/{function_slug}", s.getFunction)
@@ -147,24 +150,8 @@ func (s *Server) updateFunction(w http.ResponseWriter, r *http.Request) error {
 	if err := decode(r, &in); err != nil {
 		return err
 	}
-	if s.fnHook != nil && (in.Entrypoint != nil && *in.Entrypoint != f.EntrypointPath || in.ImportMap != nil && *in.ImportMap != f.ImportMapPath) {
-		// What the runtime serves is the bundle made at deploy time, which a change of these
-		// two paths would not touch: refuse instead of recording something that is not true.
-		if files, err := s.store.FunctionFiles(r.Context(), p.Ref, f.Slug); err == nil && len(storedSources(files)) != len(files) {
-			return errf(http.StatusBadRequest, "The entrypoint and the import map of a function are fixed when it is deployed, because this node bundles the uploaded sources then. Deploy the function again to change them.")
-		}
-	}
-	if in.Name != nil {
-		f.Name = *in.Name
-	}
-	if in.VerifyJWT != nil {
-		f.VerifyJWT = *in.VerifyJWT
-	}
-	if in.Entrypoint != nil {
-		f.EntrypointPath = *in.Entrypoint
-	}
-	if in.ImportMap != nil {
-		f.ImportMapPath = *in.ImportMap
+	if err := s.applyFunctionMeta(r.Context(), p.Ref, f, in.Name, in.VerifyJWT, in.Entrypoint, in.ImportMap); err != nil {
+		return err
 	}
 	f.Ref = p.Ref
 	if err := s.store.UpsertFunction(r.Context(), f, nil); err != nil {
@@ -178,6 +165,134 @@ func (s *Server) updateFunction(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	writeJSON(w, http.StatusOK, out)
+	return nil
+}
+
+// applyFunctionMeta sets the metadata fields that are not nil on f; it stores nothing.
+func (s *Server) applyFunctionMeta(ctx context.Context, ref string, f *Function, name *string, verifyJWT *bool, entrypoint, importMap *string) error {
+	if s.fnHook != nil && (entrypoint != nil && *entrypoint != f.EntrypointPath || importMap != nil && *importMap != f.ImportMapPath) {
+		// What the runtime serves is the bundle made at deploy time, which a change of these
+		// two paths would not touch: refuse instead of recording something that is not true.
+		if files, err := s.store.FunctionFiles(ctx, ref, f.Slug); err == nil && len(storedSources(files)) != len(files) {
+			return errf(http.StatusBadRequest, "The entrypoint and the import map of a function are fixed when it is deployed, because this node bundles the uploaded sources then. Deploy the function again to change them.")
+		}
+	}
+	if name != nil {
+		f.Name = *name
+	}
+	if verifyJWT != nil {
+		f.VerifyJWT = *verifyJWT
+	}
+	if entrypoint != nil {
+		f.EntrypointPath = *entrypoint
+	}
+	if importMap != nil {
+		f.ImportMapPath = *importMap
+	}
+	return nil
+}
+
+// bulkUpdateFunctions is PUT /v1/projects/{ref}/functions: the Supabase CLI sends it after it has
+// deployed two or more functions, with the metadata of each. Hosted creates a function that does not
+// exist and replaces the metadata of one that does, in one call and idempotently, and leaves "bumping
+// the version" to the caller. Here a deploy is live and has bumped the version when it returns, so a
+// function the body names keeps its version and takes the name, verify_jwt, entrypoint_path and
+// import_map_path the body carries; a slug that is not deployed becomes a function with no sources,
+// as POST on the same route makes it. The body is checked whole before anything changes.
+func (s *Server) bulkUpdateFunctions(w http.ResponseWriter, r *http.Request) error {
+	p, err := s.loadProject(r.Context(), r.PathValue("ref"))
+	if err != nil {
+		return err
+	}
+	var in []struct {
+		Slug       string  `json:"slug"`
+		Name       *string `json:"name"`
+		VerifyJWT  *bool   `json:"verify_jwt"`
+		Entrypoint *string `json:"entrypoint_path"`
+		ImportMap  *string `json:"import_map_path"`
+	}
+	if err := decode(r, &in); err != nil {
+		return err
+	}
+	seen := map[string]bool{}
+	for _, it := range in {
+		if !slugRe.MatchString(it.Slug) {
+			return errf(http.StatusBadRequest, "Invalid function slug %q", it.Slug)
+		}
+		if seen[it.Slug] {
+			return errf(http.StatusBadRequest, "The function %q is listed twice", it.Slug)
+		}
+		seen[it.Slug] = true
+	}
+	var fns, changed []*Function
+	for _, it := range in {
+		f, err := s.store.GetFunction(r.Context(), p.Ref, it.Slug)
+		isNew := false
+		switch {
+		case errors.Is(err, ErrNotFound):
+			f, isNew = &Function{Ref: p.Ref, Slug: it.Slug, Name: cmp.Or(deref(it.Name), it.Slug), Status: "ACTIVE", VerifyJWT: true}, true
+		case err != nil:
+			return err
+		}
+		was := *f
+		if err := s.applyFunctionMeta(r.Context(), p.Ref, f, it.Name, it.VerifyJWT, it.Entrypoint, it.ImportMap); err != nil {
+			return err
+		}
+		f.Ref = p.Ref
+		fns = append(fns, f)
+		// A function the body leaves as it is stays as it is, version included: the call is idempotent.
+		if isNew || *f != was {
+			changed = append(changed, f)
+		}
+	}
+	for _, f := range changed {
+		if err := s.store.UpsertFunction(r.Context(), f, nil); err != nil {
+			return err
+		}
+	}
+	if len(changed) > 0 {
+		if err := s.functionsChanged(r.Context(), p.Ref); err != nil {
+			return err
+		}
+	}
+	out := make([]map[string]any, 0, len(fns))
+	for _, f := range fns {
+		got, err := s.store.GetFunction(r.Context(), p.Ref, f.Slug)
+		if err != nil {
+			return err
+		}
+		m, err := s.fnResponse(r.Context(), got)
+		if err != nil {
+			return err
+		}
+		out = append(out, m)
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"functions": out})
+	return nil
+}
+
+// deleteAllFunctions is DELETE /v1/projects/{ref}/functions and its v2 twin: every Edge Function of
+// the project goes, with its sources, and the runtime is told once.
+func (s *Server) deleteAllFunctions(w http.ResponseWriter, r *http.Request) error {
+	p, err := s.loadProject(r.Context(), r.PathValue("ref"))
+	if err != nil {
+		return err
+	}
+	fns, err := s.store.ListFunctions(r.Context(), p.Ref)
+	if err != nil {
+		return err
+	}
+	for _, f := range fns {
+		if err := s.store.DeleteFunction(r.Context(), p.Ref, f.Slug); err != nil {
+			return mapErr(err)
+		}
+	}
+	if len(fns) > 0 {
+		if err := s.functionsChanged(r.Context(), p.Ref); err != nil {
+			return err
+		}
+	}
+	w.WriteHeader(http.StatusNoContent)
 	return nil
 }
 

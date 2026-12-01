@@ -505,6 +505,9 @@ type oauthTokenBody struct {
 	ExpiresIn    int    `json:"expires_in"`
 	RefreshToken string `json:"refresh_token,omitempty"`
 	Scope        string `json:"scope,omitempty"`
+	// ProjectRefs is null: a token reaches every project its organization has, as no grant is
+	// narrowed to chosen projects.
+	ProjectRefs []string `json:"project_refs"`
 }
 
 func (s *Server) oauthToken(w http.ResponseWriter, r *http.Request, lim *oauthLimits) error {

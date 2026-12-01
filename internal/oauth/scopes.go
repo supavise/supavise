@@ -5,41 +5,43 @@ import (
 	"strings"
 )
 
-// The scope vocabulary: the 24 values of the platform spec's CreateOAuthAppBody. The pinned specs
-// annotate operations (x-oauth-scope) with 22 of them; analytics:write and storage:write annotate
-// none. Matching is exact: a write scope does not imply its read scope.
+// The scope vocabulary: the 26 values of the platform spec's CreateOAuthAppBody. The pinned specs
+// annotate operations (x-oauth-scope) with 22 of them; analytics:write, storage:write and the two
+// database_token_access scopes annotate none. Matching is exact: a write scope does not imply its read scope.
 const (
-	ScopeAnalyticsRead        = "analytics:read"
-	ScopeAnalyticsWrite       = "analytics:write"
-	ScopeAnalyticsConfigRead  = "analytics_config:read"
-	ScopeAnalyticsConfigWrite = "analytics_config:write"
-	ScopeAuthRead             = "auth:read"
-	ScopeAuthWrite            = "auth:write"
-	ScopeDatabaseRead         = "database:read"
-	ScopeDatabaseWrite        = "database:write"
-	ScopeDomainsRead          = "domains:read"
-	ScopeDomainsWrite         = "domains:write"
-	ScopeEdgeFunctionsRead    = "edge_functions:read"
-	ScopeEdgeFunctionsWrite   = "edge_functions:write"
-	ScopeEnvironmentRead      = "environment:read"
-	ScopeEnvironmentWrite     = "environment:write"
-	ScopeOrganizationsRead    = "organizations:read"
-	ScopeOrganizationsWrite   = "organizations:write"
-	ScopeProjectsRead         = "projects:read"
-	ScopeProjectsWrite        = "projects:write"
-	ScopeRestRead             = "rest:read"
-	ScopeRestWrite            = "rest:write"
-	ScopeSecretsRead          = "secrets:read"
-	ScopeSecretsWrite         = "secrets:write"
-	ScopeStorageRead          = "storage:read"
-	ScopeStorageWrite         = "storage:write"
+	ScopeAnalyticsRead            = "analytics:read"
+	ScopeAnalyticsWrite           = "analytics:write"
+	ScopeAnalyticsConfigRead      = "analytics_config:read"
+	ScopeAnalyticsConfigWrite     = "analytics_config:write"
+	ScopeAuthRead                 = "auth:read"
+	ScopeAuthWrite                = "auth:write"
+	ScopeDatabaseRead             = "database:read"
+	ScopeDatabaseWrite            = "database:write"
+	ScopeDatabaseTokenAccessRead  = "database_token_access:read"
+	ScopeDatabaseTokenAccessWrite = "database_token_access:write"
+	ScopeDomainsRead              = "domains:read"
+	ScopeDomainsWrite             = "domains:write"
+	ScopeEdgeFunctionsRead        = "edge_functions:read"
+	ScopeEdgeFunctionsWrite       = "edge_functions:write"
+	ScopeEnvironmentRead          = "environment:read"
+	ScopeEnvironmentWrite         = "environment:write"
+	ScopeOrganizationsRead        = "organizations:read"
+	ScopeOrganizationsWrite       = "organizations:write"
+	ScopeProjectsRead             = "projects:read"
+	ScopeProjectsWrite            = "projects:write"
+	ScopeRestRead                 = "rest:read"
+	ScopeRestWrite                = "rest:write"
+	ScopeSecretsRead              = "secrets:read"
+	ScopeSecretsWrite             = "secrets:write"
+	ScopeStorageRead              = "storage:read"
+	ScopeStorageWrite             = "storage:write"
 )
 
-// AllScopes are the 24 scopes, in the order of the spec's enum (alphabetical). A manual app may
+// AllScopes are the 26 scopes, in the order of the spec's enum (alphabetical). A manual app may
 // hold any of them. Treat the slice as read-only.
 var AllScopes = []string{
 	ScopeAnalyticsRead, ScopeAnalyticsWrite, ScopeAnalyticsConfigRead, ScopeAnalyticsConfigWrite,
-	ScopeAuthRead, ScopeAuthWrite, ScopeDatabaseRead, ScopeDatabaseWrite, ScopeDomainsRead, ScopeDomainsWrite,
+	ScopeAuthRead, ScopeAuthWrite, ScopeDatabaseRead, ScopeDatabaseWrite, ScopeDatabaseTokenAccessRead, ScopeDatabaseTokenAccessWrite, ScopeDomainsRead, ScopeDomainsWrite,
 	ScopeEdgeFunctionsRead, ScopeEdgeFunctionsWrite, ScopeEnvironmentRead, ScopeEnvironmentWrite,
 	ScopeOrganizationsRead, ScopeOrganizationsWrite, ScopeProjectsRead, ScopeProjectsWrite,
 	ScopeRestRead, ScopeRestWrite, ScopeSecretsRead, ScopeSecretsWrite, ScopeStorageRead, ScopeStorageWrite,
@@ -54,7 +56,7 @@ var AdvertisedScopes = []string{
 	ScopeEnvironmentRead, ScopeEnvironmentWrite, ScopeStorageRead, ScopeStorageWrite,
 }
 
-// ValidScope reports whether s is one of the 24 scopes.
+// ValidScope reports whether s is one of the 26 scopes.
 func ValidScope(s string) bool { return slices.Contains(AllScopes, s) }
 
 // IsAdvertised reports whether s is one of the 13 advertised scopes.

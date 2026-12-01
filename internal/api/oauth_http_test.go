@@ -713,6 +713,7 @@ func TestTokenResponses(t *testing.T) {
 	want := map[string]any{
 		"access_token": oauth.AccessTokenPrefix + hexOf(40, 'b'), "token_type": "Bearer", "expires_in": float64(3600),
 		"refresh_token": oauth.RefreshTokenPrefix + hexOf(64, 'c'), "scope": "projects:read database:read",
+		"project_refs": nil, // the refreshed spec requires the key; null is every project
 	}
 	if !reflect.DeepEqual(m, want) {
 		t.Errorf("body %v, want %v", m, want)

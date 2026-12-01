@@ -478,7 +478,7 @@ func TestImplementedRoutesOpenToEveryUserAreAllowlisted(t *testing.T) {
 	// address of the caller's own account is refused with a reason (unsupported.go), and the ConfigCat flag
 	// document is the same for everyone and needs no sign-in (configcat.go). The GitHub App's manifest page
 	// and its callback carry a one-time state and the webhook a signature (github_integration.go).
-	open := regexp.MustCompile(`^(/platform/(profile|cli/login)(/|$)|/platform/feedback/send$|/v1/profile$|/(platform|v1)/(organizations|projects)$|/(platform|v1)/projects/available-regions$|/platform/projects-resource-warnings$|/platform/organizations/\{slug\}/members/invitations/\{token\}$|/platform/telemetry/feature-flags$|/v1/oauth/|/platform/update-email$|/configuration-files/|/platform/integrations/github/(authorization|repositories)|/supavise/v1/github/app/|/hooks/github$)`)
+	open := regexp.MustCompile(`^(/platform/(profile|cli/login)(/|$)|/platform/feedback/send$|/v1/profile$|/(platform|v1)/(organizations|projects)$|/(platform|v1)/projects/available-regions$|/platform/projects-resource-warnings$|/platform/organizations/\{slug\}/members/invitations/\{token\}$|/platform/telemetry/feature-flags$|/v1/oauth/|/platform/update-email$|/platform/organizations/onboarding-survey$|/configuration-files/|/platform/integrations/github/(authorization|repositories)|/supavise/v1/github/app/|/hooks/github$)`)
 	for key := range newFixture(t).srv.implemented() {
 		m, p, _ := strings.Cut(key, " ")
 		if n := routeNeed(m, p); n.kind == needAny && !open.MatchString(p) {
@@ -579,6 +579,21 @@ func TestResetOfBranchWithDataNeedsOwnerOrAdministrator(t *testing.T) {
 	for _, role := range []string{"owner", "admin"} {
 		if rec := rf.as(role, "POST", "/v1/branches/"+data+"/reset", map[string]any{}); rec.Code == 403 {
 			t.Errorf("%s: reset of a branch with data refused: %s", role, rec.Body)
+		}
+	}
+}
+
+// Routes the 2026-12 specs added get the permission their sibling has, not the {ref} fallback.
+func TestRoutesOfTheRefreshedSpecsHaveTheirOwnRule(t *testing.T) {
+	for _, c := range []struct{ method, path, action string }{
+		{"PUT", "/v1/projects/{ref}/functions", members.ActFunctionsWrite},
+		{"DELETE", "/v1/projects/{ref}/functions", members.ActFunctionsWrite},
+		{"DELETE", "/v2/projects/{ref}/functions", members.ActFunctionsWrite},
+		{"POST", "/v1/projects/{ref}/analytics/endpoints/logs", members.ActAnalyticsRead},
+	} {
+		n := routeNeed(c.method, c.path)
+		if n.kind != needCheck || n.action != c.action {
+			t.Errorf("%s %s needs %v %q, want %q", c.method, c.path, n.kind, n.action, c.action)
 		}
 	}
 }

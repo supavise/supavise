@@ -260,7 +260,7 @@ func TestOAuthScopeEnforced(t *testing.T) { // U2
 		{"storage config write", []string{"storage:write"}, "PATCH", p + "/config/storage", map[string]any{"fileSizeLimit": 1000}, ""},
 		{"storage:read does not write the config", []string{"storage:read"}, "PATCH", p + "/config/storage", map[string]any{"fileSizeLimit": 1000}, "scope:storage:write"},
 		{"storage:write does not read the config", []string{"storage:write"}, "GET", p + "/config/storage", nil, "scope:storage:read"},
-		// Unannotated operations are denied to every scope, all 24 included.
+		// Unannotated operations are denied to every scope, all 26 included.
 		{"profile", oauth.AllScopes, "GET", "/v1/profile", nil, "na"},
 		{"creating an organization", oauth.AllScopes, "POST", "/v1/organizations", map[string]any{"name": "x"}, "na"},
 		{"billing add-ons", oauth.AllScopes, "GET", p + "/billing/addons", nil, "na"},
@@ -268,7 +268,8 @@ func TestOAuthScopeEnforced(t *testing.T) { // U2
 		{"read replicas", oauth.AllScopes, "POST", p + "/read-replicas/setup", map[string]any{"read_replica_region": "eu-west-1"}, "na"},
 		{"the node's health in detail", oauth.AllScopes, "GET", "/healthz/detail", nil, "na"},
 		{"project claim", oauth.AllScopes, "GET", "/v1/oauth/authorize/project-claim", nil, "na"},
-		{"changing a member's role", oauth.AllScopes, "PATCH", "/v2/organizations/default/members/" + x.ids["dev"] + "/roles", map[string]any{"role_id": 3}, "na"},
+		// The refreshed v2 spec annotates the member routes organizations:write, so a scope opens them.
+		{"changing a member's role needs organizations:write", []string{"organizations:read"}, "PATCH", "/v2/organizations/default/members/" + x.ids["dev"] + "/roles", map[string]any{"data": map[string]any{"type": "organization_member_role", "attributes": map[string]any{"role": "developer"}}}, "scope:organizations:write"},
 		{"a route that is in no spec", oauth.AllScopes, "GET", "/v1/zzz-unknown", nil, "na"},
 		{"a route that is in no spec (write)", oauth.AllScopes, "DELETE", "/v1/zzz-unknown", nil, "na"},
 	}
@@ -381,7 +382,7 @@ func TestOAuthScopeGolden(t *testing.T) { // U2
 		}
 		f := strings.Split(l, "\t")
 		if !oauth.ValidScope(f[1]) {
-			t.Errorf("%s: %q is not one of the 24 scopes", f[0], f[1])
+			t.Errorf("%s: %q is not one of the 26 scopes", f[0], f[1])
 		}
 	}
 	// The map the gate reads is the table, nothing more: nothing is open that is not listed.

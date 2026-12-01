@@ -131,6 +131,9 @@ func buildAuthSchema() *Schema {
 		fInt("jwt_exp", "GOTRUE_JWT_EXP", int64(3600), 0, 604800),
 		fBool("external_anonymous_users_enabled", "GOTRUE_EXTERNAL_ANONYMOUS_USERS_ENABLED", false),
 		fBool("external_email_enabled", "GOTRUE_EXTERNAL_EMAIL_ENABLED", true),
+		// Hosted's switch is the inverse of GoTrue's GOTRUE_EXTERNAL_EMAIL_MAGIC_LINK_ENABLED
+		// (default true); RenderAuth negates it.
+		fBool("external_email_magic_link_disabled", "GOTRUE_EXTERNAL_EMAIL_MAGIC_LINK_ENABLED", false),
 		fBool("external_phone_enabled", "GOTRUE_EXTERNAL_PHONE_ENABLED", false),
 		fBool("mailer_allow_unverified_email_sign_ins", "GOTRUE_MAILER_ALLOW_UNVERIFIED_EMAIL_SIGN_INS", false),
 		fBool("mailer_autoconfirm", "GOTRUE_MAILER_AUTOCONFIRM", true),

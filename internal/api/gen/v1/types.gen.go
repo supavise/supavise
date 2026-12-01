@@ -378,11 +378,13 @@ const (
 	BranchDetailResponseOutputStatusINITFAILED      BranchDetailResponseOutputStatus = "INIT_FAILED"
 	BranchDetailResponseOutputStatusPAUSEFAILED     BranchDetailResponseOutputStatus = "PAUSE_FAILED"
 	BranchDetailResponseOutputStatusPAUSING         BranchDetailResponseOutputStatus = "PAUSING"
+	BranchDetailResponseOutputStatusPROMOTING       BranchDetailResponseOutputStatus = "PROMOTING"
 	BranchDetailResponseOutputStatusREMOVED         BranchDetailResponseOutputStatus = "REMOVED"
 	BranchDetailResponseOutputStatusRESIZING        BranchDetailResponseOutputStatus = "RESIZING"
 	BranchDetailResponseOutputStatusRESTARTING      BranchDetailResponseOutputStatus = "RESTARTING"
 	BranchDetailResponseOutputStatusRESTOREFAILED   BranchDetailResponseOutputStatus = "RESTORE_FAILED"
 	BranchDetailResponseOutputStatusRESTORING       BranchDetailResponseOutputStatus = "RESTORING"
+	BranchDetailResponseOutputStatusRIGHTSIZING     BranchDetailResponseOutputStatus = "RIGHTSIZING"
 	BranchDetailResponseOutputStatusUNKNOWN         BranchDetailResponseOutputStatus = "UNKNOWN"
 	BranchDetailResponseOutputStatusUPGRADING       BranchDetailResponseOutputStatus = "UPGRADING"
 )
@@ -406,6 +408,8 @@ func (e BranchDetailResponseOutputStatus) Valid() bool {
 		return true
 	case BranchDetailResponseOutputStatusPAUSING:
 		return true
+	case BranchDetailResponseOutputStatusPROMOTING:
+		return true
 	case BranchDetailResponseOutputStatusREMOVED:
 		return true
 	case BranchDetailResponseOutputStatusRESIZING:
@@ -415,6 +419,8 @@ func (e BranchDetailResponseOutputStatus) Valid() bool {
 	case BranchDetailResponseOutputStatusRESTOREFAILED:
 		return true
 	case BranchDetailResponseOutputStatusRESTORING:
+		return true
+	case BranchDetailResponseOutputStatusRIGHTSIZING:
 		return true
 	case BranchDetailResponseOutputStatusUNKNOWN:
 		return true
@@ -435,11 +441,13 @@ const (
 	BranchResponseOutputPreviewProjectStatusINITFAILED      BranchResponseOutputPreviewProjectStatus = "INIT_FAILED"
 	BranchResponseOutputPreviewProjectStatusPAUSEFAILED     BranchResponseOutputPreviewProjectStatus = "PAUSE_FAILED"
 	BranchResponseOutputPreviewProjectStatusPAUSING         BranchResponseOutputPreviewProjectStatus = "PAUSING"
+	BranchResponseOutputPreviewProjectStatusPROMOTING       BranchResponseOutputPreviewProjectStatus = "PROMOTING"
 	BranchResponseOutputPreviewProjectStatusREMOVED         BranchResponseOutputPreviewProjectStatus = "REMOVED"
 	BranchResponseOutputPreviewProjectStatusRESIZING        BranchResponseOutputPreviewProjectStatus = "RESIZING"
 	BranchResponseOutputPreviewProjectStatusRESTARTING      BranchResponseOutputPreviewProjectStatus = "RESTARTING"
 	BranchResponseOutputPreviewProjectStatusRESTOREFAILED   BranchResponseOutputPreviewProjectStatus = "RESTORE_FAILED"
 	BranchResponseOutputPreviewProjectStatusRESTORING       BranchResponseOutputPreviewProjectStatus = "RESTORING"
+	BranchResponseOutputPreviewProjectStatusRIGHTSIZING     BranchResponseOutputPreviewProjectStatus = "RIGHTSIZING"
 	BranchResponseOutputPreviewProjectStatusUNKNOWN         BranchResponseOutputPreviewProjectStatus = "UNKNOWN"
 	BranchResponseOutputPreviewProjectStatusUPGRADING       BranchResponseOutputPreviewProjectStatus = "UPGRADING"
 )
@@ -463,6 +471,8 @@ func (e BranchResponseOutputPreviewProjectStatus) Valid() bool {
 		return true
 	case BranchResponseOutputPreviewProjectStatusPAUSING:
 		return true
+	case BranchResponseOutputPreviewProjectStatusPROMOTING:
+		return true
 	case BranchResponseOutputPreviewProjectStatusREMOVED:
 		return true
 	case BranchResponseOutputPreviewProjectStatusRESIZING:
@@ -472,6 +482,8 @@ func (e BranchResponseOutputPreviewProjectStatus) Valid() bool {
 	case BranchResponseOutputPreviewProjectStatusRESTOREFAILED:
 		return true
 	case BranchResponseOutputPreviewProjectStatusRESTORING:
+		return true
+	case BranchResponseOutputPreviewProjectStatusRIGHTSIZING:
 		return true
 	case BranchResponseOutputPreviewProjectStatusUNKNOWN:
 		return true
@@ -2156,6 +2168,24 @@ func (e NetworkRestrictionsResponseOutputStatus) Valid() bool {
 	}
 }
 
+// Defines values for NetworkRestrictionsReviewRequestAction.
+const (
+	Apply  NetworkRestrictionsReviewRequestAction = "apply"
+	Reject NetworkRestrictionsReviewRequestAction = "reject"
+)
+
+// Valid indicates whether the value is a known member of the NetworkRestrictionsReviewRequestAction enum.
+func (e NetworkRestrictionsReviewRequestAction) Valid() bool {
+	switch e {
+	case Apply:
+		return true
+	case Reject:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for NetworkRestrictionsV2ResponseOutputConfigDbAllowedCidrsType.
 const (
 	NetworkRestrictionsV2ResponseOutputConfigDbAllowedCidrsTypeV4 NetworkRestrictionsV2ResponseOutputConfigDbAllowedCidrsType = "v4"
@@ -2487,11 +2517,13 @@ const (
 	OrganizationProjectsResponseOutputProjectsStatusINITFAILED      OrganizationProjectsResponseOutputProjectsStatus = "INIT_FAILED"
 	OrganizationProjectsResponseOutputProjectsStatusPAUSEFAILED     OrganizationProjectsResponseOutputProjectsStatus = "PAUSE_FAILED"
 	OrganizationProjectsResponseOutputProjectsStatusPAUSING         OrganizationProjectsResponseOutputProjectsStatus = "PAUSING"
+	OrganizationProjectsResponseOutputProjectsStatusPROMOTING       OrganizationProjectsResponseOutputProjectsStatus = "PROMOTING"
 	OrganizationProjectsResponseOutputProjectsStatusREMOVED         OrganizationProjectsResponseOutputProjectsStatus = "REMOVED"
 	OrganizationProjectsResponseOutputProjectsStatusRESIZING        OrganizationProjectsResponseOutputProjectsStatus = "RESIZING"
 	OrganizationProjectsResponseOutputProjectsStatusRESTARTING      OrganizationProjectsResponseOutputProjectsStatus = "RESTARTING"
 	OrganizationProjectsResponseOutputProjectsStatusRESTOREFAILED   OrganizationProjectsResponseOutputProjectsStatus = "RESTORE_FAILED"
 	OrganizationProjectsResponseOutputProjectsStatusRESTORING       OrganizationProjectsResponseOutputProjectsStatus = "RESTORING"
+	OrganizationProjectsResponseOutputProjectsStatusRIGHTSIZING     OrganizationProjectsResponseOutputProjectsStatus = "RIGHTSIZING"
 	OrganizationProjectsResponseOutputProjectsStatusUNKNOWN         OrganizationProjectsResponseOutputProjectsStatus = "UNKNOWN"
 	OrganizationProjectsResponseOutputProjectsStatusUPGRADING       OrganizationProjectsResponseOutputProjectsStatus = "UPGRADING"
 )
@@ -2515,6 +2547,8 @@ func (e OrganizationProjectsResponseOutputProjectsStatus) Valid() bool {
 		return true
 	case OrganizationProjectsResponseOutputProjectsStatusPAUSING:
 		return true
+	case OrganizationProjectsResponseOutputProjectsStatusPROMOTING:
+		return true
 	case OrganizationProjectsResponseOutputProjectsStatusREMOVED:
 		return true
 	case OrganizationProjectsResponseOutputProjectsStatusRESIZING:
@@ -2524,6 +2558,8 @@ func (e OrganizationProjectsResponseOutputProjectsStatus) Valid() bool {
 	case OrganizationProjectsResponseOutputProjectsStatusRESTOREFAILED:
 		return true
 	case OrganizationProjectsResponseOutputProjectsStatusRESTORING:
+		return true
+	case OrganizationProjectsResponseOutputProjectsStatusRIGHTSIZING:
 		return true
 	case OrganizationProjectsResponseOutputProjectsStatusUNKNOWN:
 		return true
@@ -2809,13 +2845,13 @@ func (e ProjectUpgradeEligibilityResponseOutputValidationErrors7Type) Valid() bo
 
 // Defines values for ProjectUpgradeEligibilityResponseOutputValidationErrors8Type.
 const (
-	X86Architecture ProjectUpgradeEligibilityResponseOutputValidationErrors8Type = "x86_architecture"
+	TableUsingRegType ProjectUpgradeEligibilityResponseOutputValidationErrors8Type = "table_using_reg_type"
 )
 
 // Valid indicates whether the value is a known member of the ProjectUpgradeEligibilityResponseOutputValidationErrors8Type enum.
 func (e ProjectUpgradeEligibilityResponseOutputValidationErrors8Type) Valid() bool {
 	switch e {
-	case X86Architecture:
+	case TableUsingRegType:
 		return true
 	default:
 		return false
@@ -2824,11 +2860,26 @@ func (e ProjectUpgradeEligibilityResponseOutputValidationErrors8Type) Valid() bo
 
 // Defines values for ProjectUpgradeEligibilityResponseOutputValidationErrors9Type.
 const (
-	ProjectHibernating ProjectUpgradeEligibilityResponseOutputValidationErrors9Type = "project_hibernating"
+	X86Architecture ProjectUpgradeEligibilityResponseOutputValidationErrors9Type = "x86_architecture"
 )
 
 // Valid indicates whether the value is a known member of the ProjectUpgradeEligibilityResponseOutputValidationErrors9Type enum.
 func (e ProjectUpgradeEligibilityResponseOutputValidationErrors9Type) Valid() bool {
+	switch e {
+	case X86Architecture:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProjectUpgradeEligibilityResponseOutputValidationErrors10Type.
+const (
+	ProjectHibernating ProjectUpgradeEligibilityResponseOutputValidationErrors10Type = "project_hibernating"
+)
+
+// Valid indicates whether the value is a known member of the ProjectUpgradeEligibilityResponseOutputValidationErrors10Type enum.
+func (e ProjectUpgradeEligibilityResponseOutputValidationErrors10Type) Valid() bool {
 	switch e {
 	case ProjectHibernating:
 		return true
@@ -2897,312 +2948,327 @@ func (e ProjectUpgradeEligibilityResponseOutputWarnings3Type) Valid() bool {
 	}
 }
 
-// Defines values for RegionsInfoOutputAllSmartGroupCode.
+// Defines values for ProjectUpgradeEligibilityResponseOutputWarnings4Type.
 const (
-	RegionsInfoOutputAllSmartGroupCodeAmericas RegionsInfoOutputAllSmartGroupCode = "americas"
-	RegionsInfoOutputAllSmartGroupCodeApac     RegionsInfoOutputAllSmartGroupCode = "apac"
-	RegionsInfoOutputAllSmartGroupCodeEmea     RegionsInfoOutputAllSmartGroupCode = "emea"
+	CollationReindexRequired ProjectUpgradeEligibilityResponseOutputWarnings4Type = "collation_reindex_required"
 )
 
-// Valid indicates whether the value is a known member of the RegionsInfoOutputAllSmartGroupCode enum.
-func (e RegionsInfoOutputAllSmartGroupCode) Valid() bool {
+// Valid indicates whether the value is a known member of the ProjectUpgradeEligibilityResponseOutputWarnings4Type enum.
+func (e ProjectUpgradeEligibilityResponseOutputWarnings4Type) Valid() bool {
 	switch e {
-	case RegionsInfoOutputAllSmartGroupCodeAmericas:
-		return true
-	case RegionsInfoOutputAllSmartGroupCodeApac:
-		return true
-	case RegionsInfoOutputAllSmartGroupCodeEmea:
+	case CollationReindexRequired:
 		return true
 	default:
 		return false
 	}
 }
 
-// Defines values for RegionsInfoOutputAllSmartGroupType.
+// Defines values for RegionsInfoV1OutputAllSmartGroupCode.
 const (
-	RegionsInfoOutputAllSmartGroupTypeSmartGroup RegionsInfoOutputAllSmartGroupType = "smartGroup"
+	RegionsInfoV1OutputAllSmartGroupCodeAmericas RegionsInfoV1OutputAllSmartGroupCode = "americas"
+	RegionsInfoV1OutputAllSmartGroupCodeApac     RegionsInfoV1OutputAllSmartGroupCode = "apac"
+	RegionsInfoV1OutputAllSmartGroupCodeEmea     RegionsInfoV1OutputAllSmartGroupCode = "emea"
 )
 
-// Valid indicates whether the value is a known member of the RegionsInfoOutputAllSmartGroupType enum.
-func (e RegionsInfoOutputAllSmartGroupType) Valid() bool {
+// Valid indicates whether the value is a known member of the RegionsInfoV1OutputAllSmartGroupCode enum.
+func (e RegionsInfoV1OutputAllSmartGroupCode) Valid() bool {
 	switch e {
-	case RegionsInfoOutputAllSmartGroupTypeSmartGroup:
+	case RegionsInfoV1OutputAllSmartGroupCodeAmericas:
+		return true
+	case RegionsInfoV1OutputAllSmartGroupCodeApac:
+		return true
+	case RegionsInfoV1OutputAllSmartGroupCodeEmea:
 		return true
 	default:
 		return false
 	}
 }
 
-// Defines values for RegionsInfoOutputAllSpecificCode.
+// Defines values for RegionsInfoV1OutputAllSmartGroupType.
 const (
-	RegionsInfoOutputAllSpecificCodeApEast1      RegionsInfoOutputAllSpecificCode = "ap-east-1"
-	RegionsInfoOutputAllSpecificCodeApNortheast1 RegionsInfoOutputAllSpecificCode = "ap-northeast-1"
-	RegionsInfoOutputAllSpecificCodeApNortheast2 RegionsInfoOutputAllSpecificCode = "ap-northeast-2"
-	RegionsInfoOutputAllSpecificCodeApSouth1     RegionsInfoOutputAllSpecificCode = "ap-south-1"
-	RegionsInfoOutputAllSpecificCodeApSoutheast1 RegionsInfoOutputAllSpecificCode = "ap-southeast-1"
-	RegionsInfoOutputAllSpecificCodeApSoutheast2 RegionsInfoOutputAllSpecificCode = "ap-southeast-2"
-	RegionsInfoOutputAllSpecificCodeCaCentral1   RegionsInfoOutputAllSpecificCode = "ca-central-1"
-	RegionsInfoOutputAllSpecificCodeEuCentral1   RegionsInfoOutputAllSpecificCode = "eu-central-1"
-	RegionsInfoOutputAllSpecificCodeEuCentral2   RegionsInfoOutputAllSpecificCode = "eu-central-2"
-	RegionsInfoOutputAllSpecificCodeEuNorth1     RegionsInfoOutputAllSpecificCode = "eu-north-1"
-	RegionsInfoOutputAllSpecificCodeEuWest1      RegionsInfoOutputAllSpecificCode = "eu-west-1"
-	RegionsInfoOutputAllSpecificCodeEuWest2      RegionsInfoOutputAllSpecificCode = "eu-west-2"
-	RegionsInfoOutputAllSpecificCodeEuWest3      RegionsInfoOutputAllSpecificCode = "eu-west-3"
-	RegionsInfoOutputAllSpecificCodeSaEast1      RegionsInfoOutputAllSpecificCode = "sa-east-1"
-	RegionsInfoOutputAllSpecificCodeUsEast1      RegionsInfoOutputAllSpecificCode = "us-east-1"
-	RegionsInfoOutputAllSpecificCodeUsEast2      RegionsInfoOutputAllSpecificCode = "us-east-2"
-	RegionsInfoOutputAllSpecificCodeUsWest1      RegionsInfoOutputAllSpecificCode = "us-west-1"
-	RegionsInfoOutputAllSpecificCodeUsWest2      RegionsInfoOutputAllSpecificCode = "us-west-2"
+	RegionsInfoV1OutputAllSmartGroupTypeSmartGroup RegionsInfoV1OutputAllSmartGroupType = "smartGroup"
 )
 
-// Valid indicates whether the value is a known member of the RegionsInfoOutputAllSpecificCode enum.
-func (e RegionsInfoOutputAllSpecificCode) Valid() bool {
+// Valid indicates whether the value is a known member of the RegionsInfoV1OutputAllSmartGroupType enum.
+func (e RegionsInfoV1OutputAllSmartGroupType) Valid() bool {
 	switch e {
-	case RegionsInfoOutputAllSpecificCodeApEast1:
-		return true
-	case RegionsInfoOutputAllSpecificCodeApNortheast1:
-		return true
-	case RegionsInfoOutputAllSpecificCodeApNortheast2:
-		return true
-	case RegionsInfoOutputAllSpecificCodeApSouth1:
-		return true
-	case RegionsInfoOutputAllSpecificCodeApSoutheast1:
-		return true
-	case RegionsInfoOutputAllSpecificCodeApSoutheast2:
-		return true
-	case RegionsInfoOutputAllSpecificCodeCaCentral1:
-		return true
-	case RegionsInfoOutputAllSpecificCodeEuCentral1:
-		return true
-	case RegionsInfoOutputAllSpecificCodeEuCentral2:
-		return true
-	case RegionsInfoOutputAllSpecificCodeEuNorth1:
-		return true
-	case RegionsInfoOutputAllSpecificCodeEuWest1:
-		return true
-	case RegionsInfoOutputAllSpecificCodeEuWest2:
-		return true
-	case RegionsInfoOutputAllSpecificCodeEuWest3:
-		return true
-	case RegionsInfoOutputAllSpecificCodeSaEast1:
-		return true
-	case RegionsInfoOutputAllSpecificCodeUsEast1:
-		return true
-	case RegionsInfoOutputAllSpecificCodeUsEast2:
-		return true
-	case RegionsInfoOutputAllSpecificCodeUsWest1:
-		return true
-	case RegionsInfoOutputAllSpecificCodeUsWest2:
+	case RegionsInfoV1OutputAllSmartGroupTypeSmartGroup:
 		return true
 	default:
 		return false
 	}
 }
 
-// Defines values for RegionsInfoOutputAllSpecificProvider.
+// Defines values for RegionsInfoV1OutputAllSpecificCode.
 const (
-	RegionsInfoOutputAllSpecificProviderAWS       RegionsInfoOutputAllSpecificProvider = "AWS"
-	RegionsInfoOutputAllSpecificProviderAWSK8S    RegionsInfoOutputAllSpecificProvider = "AWS_K8S"
-	RegionsInfoOutputAllSpecificProviderAWSNIMBUS RegionsInfoOutputAllSpecificProvider = "AWS_NIMBUS"
+	RegionsInfoV1OutputAllSpecificCodeApEast1      RegionsInfoV1OutputAllSpecificCode = "ap-east-1"
+	RegionsInfoV1OutputAllSpecificCodeApNortheast1 RegionsInfoV1OutputAllSpecificCode = "ap-northeast-1"
+	RegionsInfoV1OutputAllSpecificCodeApNortheast2 RegionsInfoV1OutputAllSpecificCode = "ap-northeast-2"
+	RegionsInfoV1OutputAllSpecificCodeApSouth1     RegionsInfoV1OutputAllSpecificCode = "ap-south-1"
+	RegionsInfoV1OutputAllSpecificCodeApSoutheast1 RegionsInfoV1OutputAllSpecificCode = "ap-southeast-1"
+	RegionsInfoV1OutputAllSpecificCodeApSoutheast2 RegionsInfoV1OutputAllSpecificCode = "ap-southeast-2"
+	RegionsInfoV1OutputAllSpecificCodeCaCentral1   RegionsInfoV1OutputAllSpecificCode = "ca-central-1"
+	RegionsInfoV1OutputAllSpecificCodeEuCentral1   RegionsInfoV1OutputAllSpecificCode = "eu-central-1"
+	RegionsInfoV1OutputAllSpecificCodeEuCentral2   RegionsInfoV1OutputAllSpecificCode = "eu-central-2"
+	RegionsInfoV1OutputAllSpecificCodeEuNorth1     RegionsInfoV1OutputAllSpecificCode = "eu-north-1"
+	RegionsInfoV1OutputAllSpecificCodeEuWest1      RegionsInfoV1OutputAllSpecificCode = "eu-west-1"
+	RegionsInfoV1OutputAllSpecificCodeEuWest2      RegionsInfoV1OutputAllSpecificCode = "eu-west-2"
+	RegionsInfoV1OutputAllSpecificCodeEuWest3      RegionsInfoV1OutputAllSpecificCode = "eu-west-3"
+	RegionsInfoV1OutputAllSpecificCodeSaEast1      RegionsInfoV1OutputAllSpecificCode = "sa-east-1"
+	RegionsInfoV1OutputAllSpecificCodeUsEast1      RegionsInfoV1OutputAllSpecificCode = "us-east-1"
+	RegionsInfoV1OutputAllSpecificCodeUsEast2      RegionsInfoV1OutputAllSpecificCode = "us-east-2"
+	RegionsInfoV1OutputAllSpecificCodeUsWest1      RegionsInfoV1OutputAllSpecificCode = "us-west-1"
+	RegionsInfoV1OutputAllSpecificCodeUsWest2      RegionsInfoV1OutputAllSpecificCode = "us-west-2"
 )
 
-// Valid indicates whether the value is a known member of the RegionsInfoOutputAllSpecificProvider enum.
-func (e RegionsInfoOutputAllSpecificProvider) Valid() bool {
+// Valid indicates whether the value is a known member of the RegionsInfoV1OutputAllSpecificCode enum.
+func (e RegionsInfoV1OutputAllSpecificCode) Valid() bool {
 	switch e {
-	case RegionsInfoOutputAllSpecificProviderAWS:
+	case RegionsInfoV1OutputAllSpecificCodeApEast1:
 		return true
-	case RegionsInfoOutputAllSpecificProviderAWSK8S:
+	case RegionsInfoV1OutputAllSpecificCodeApNortheast1:
 		return true
-	case RegionsInfoOutputAllSpecificProviderAWSNIMBUS:
+	case RegionsInfoV1OutputAllSpecificCodeApNortheast2:
+		return true
+	case RegionsInfoV1OutputAllSpecificCodeApSouth1:
+		return true
+	case RegionsInfoV1OutputAllSpecificCodeApSoutheast1:
+		return true
+	case RegionsInfoV1OutputAllSpecificCodeApSoutheast2:
+		return true
+	case RegionsInfoV1OutputAllSpecificCodeCaCentral1:
+		return true
+	case RegionsInfoV1OutputAllSpecificCodeEuCentral1:
+		return true
+	case RegionsInfoV1OutputAllSpecificCodeEuCentral2:
+		return true
+	case RegionsInfoV1OutputAllSpecificCodeEuNorth1:
+		return true
+	case RegionsInfoV1OutputAllSpecificCodeEuWest1:
+		return true
+	case RegionsInfoV1OutputAllSpecificCodeEuWest2:
+		return true
+	case RegionsInfoV1OutputAllSpecificCodeEuWest3:
+		return true
+	case RegionsInfoV1OutputAllSpecificCodeSaEast1:
+		return true
+	case RegionsInfoV1OutputAllSpecificCodeUsEast1:
+		return true
+	case RegionsInfoV1OutputAllSpecificCodeUsEast2:
+		return true
+	case RegionsInfoV1OutputAllSpecificCodeUsWest1:
+		return true
+	case RegionsInfoV1OutputAllSpecificCodeUsWest2:
 		return true
 	default:
 		return false
 	}
 }
 
-// Defines values for RegionsInfoOutputAllSpecificStatus.
+// Defines values for RegionsInfoV1OutputAllSpecificProvider.
 const (
-	RegionsInfoOutputAllSpecificStatusCapacity RegionsInfoOutputAllSpecificStatus = "capacity"
-	RegionsInfoOutputAllSpecificStatusOther    RegionsInfoOutputAllSpecificStatus = "other"
+	RegionsInfoV1OutputAllSpecificProviderAWS       RegionsInfoV1OutputAllSpecificProvider = "AWS"
+	RegionsInfoV1OutputAllSpecificProviderAWSK8S    RegionsInfoV1OutputAllSpecificProvider = "AWS_K8S"
+	RegionsInfoV1OutputAllSpecificProviderAWSNIMBUS RegionsInfoV1OutputAllSpecificProvider = "AWS_NIMBUS"
 )
 
-// Valid indicates whether the value is a known member of the RegionsInfoOutputAllSpecificStatus enum.
-func (e RegionsInfoOutputAllSpecificStatus) Valid() bool {
+// Valid indicates whether the value is a known member of the RegionsInfoV1OutputAllSpecificProvider enum.
+func (e RegionsInfoV1OutputAllSpecificProvider) Valid() bool {
 	switch e {
-	case RegionsInfoOutputAllSpecificStatusCapacity:
+	case RegionsInfoV1OutputAllSpecificProviderAWS:
 		return true
-	case RegionsInfoOutputAllSpecificStatusOther:
+	case RegionsInfoV1OutputAllSpecificProviderAWSK8S:
+		return true
+	case RegionsInfoV1OutputAllSpecificProviderAWSNIMBUS:
 		return true
 	default:
 		return false
 	}
 }
 
-// Defines values for RegionsInfoOutputAllSpecificType.
+// Defines values for RegionsInfoV1OutputAllSpecificStatus.
 const (
-	RegionsInfoOutputAllSpecificTypeSpecific RegionsInfoOutputAllSpecificType = "specific"
+	RegionsInfoV1OutputAllSpecificStatusCapacity RegionsInfoV1OutputAllSpecificStatus = "capacity"
+	RegionsInfoV1OutputAllSpecificStatusOther    RegionsInfoV1OutputAllSpecificStatus = "other"
 )
 
-// Valid indicates whether the value is a known member of the RegionsInfoOutputAllSpecificType enum.
-func (e RegionsInfoOutputAllSpecificType) Valid() bool {
+// Valid indicates whether the value is a known member of the RegionsInfoV1OutputAllSpecificStatus enum.
+func (e RegionsInfoV1OutputAllSpecificStatus) Valid() bool {
 	switch e {
-	case RegionsInfoOutputAllSpecificTypeSpecific:
+	case RegionsInfoV1OutputAllSpecificStatusCapacity:
+		return true
+	case RegionsInfoV1OutputAllSpecificStatusOther:
 		return true
 	default:
 		return false
 	}
 }
 
-// Defines values for RegionsInfoOutputRecommendationsSmartGroupCode.
+// Defines values for RegionsInfoV1OutputAllSpecificType.
 const (
-	RegionsInfoOutputRecommendationsSmartGroupCodeAmericas RegionsInfoOutputRecommendationsSmartGroupCode = "americas"
-	RegionsInfoOutputRecommendationsSmartGroupCodeApac     RegionsInfoOutputRecommendationsSmartGroupCode = "apac"
-	RegionsInfoOutputRecommendationsSmartGroupCodeEmea     RegionsInfoOutputRecommendationsSmartGroupCode = "emea"
+	RegionsInfoV1OutputAllSpecificTypeSpecific RegionsInfoV1OutputAllSpecificType = "specific"
 )
 
-// Valid indicates whether the value is a known member of the RegionsInfoOutputRecommendationsSmartGroupCode enum.
-func (e RegionsInfoOutputRecommendationsSmartGroupCode) Valid() bool {
+// Valid indicates whether the value is a known member of the RegionsInfoV1OutputAllSpecificType enum.
+func (e RegionsInfoV1OutputAllSpecificType) Valid() bool {
 	switch e {
-	case RegionsInfoOutputRecommendationsSmartGroupCodeAmericas:
-		return true
-	case RegionsInfoOutputRecommendationsSmartGroupCodeApac:
-		return true
-	case RegionsInfoOutputRecommendationsSmartGroupCodeEmea:
+	case RegionsInfoV1OutputAllSpecificTypeSpecific:
 		return true
 	default:
 		return false
 	}
 }
 
-// Defines values for RegionsInfoOutputRecommendationsSmartGroupType.
+// Defines values for RegionsInfoV1OutputRecommendationsSmartGroupCode.
 const (
-	RegionsInfoOutputRecommendationsSmartGroupTypeSmartGroup RegionsInfoOutputRecommendationsSmartGroupType = "smartGroup"
+	RegionsInfoV1OutputRecommendationsSmartGroupCodeAmericas RegionsInfoV1OutputRecommendationsSmartGroupCode = "americas"
+	RegionsInfoV1OutputRecommendationsSmartGroupCodeApac     RegionsInfoV1OutputRecommendationsSmartGroupCode = "apac"
+	RegionsInfoV1OutputRecommendationsSmartGroupCodeEmea     RegionsInfoV1OutputRecommendationsSmartGroupCode = "emea"
 )
 
-// Valid indicates whether the value is a known member of the RegionsInfoOutputRecommendationsSmartGroupType enum.
-func (e RegionsInfoOutputRecommendationsSmartGroupType) Valid() bool {
+// Valid indicates whether the value is a known member of the RegionsInfoV1OutputRecommendationsSmartGroupCode enum.
+func (e RegionsInfoV1OutputRecommendationsSmartGroupCode) Valid() bool {
 	switch e {
-	case RegionsInfoOutputRecommendationsSmartGroupTypeSmartGroup:
+	case RegionsInfoV1OutputRecommendationsSmartGroupCodeAmericas:
+		return true
+	case RegionsInfoV1OutputRecommendationsSmartGroupCodeApac:
+		return true
+	case RegionsInfoV1OutputRecommendationsSmartGroupCodeEmea:
 		return true
 	default:
 		return false
 	}
 }
 
-// Defines values for RegionsInfoOutputRecommendationsSpecificCode.
+// Defines values for RegionsInfoV1OutputRecommendationsSmartGroupType.
 const (
-	RegionsInfoOutputRecommendationsSpecificCodeApEast1      RegionsInfoOutputRecommendationsSpecificCode = "ap-east-1"
-	RegionsInfoOutputRecommendationsSpecificCodeApNortheast1 RegionsInfoOutputRecommendationsSpecificCode = "ap-northeast-1"
-	RegionsInfoOutputRecommendationsSpecificCodeApNortheast2 RegionsInfoOutputRecommendationsSpecificCode = "ap-northeast-2"
-	RegionsInfoOutputRecommendationsSpecificCodeApSouth1     RegionsInfoOutputRecommendationsSpecificCode = "ap-south-1"
-	RegionsInfoOutputRecommendationsSpecificCodeApSoutheast1 RegionsInfoOutputRecommendationsSpecificCode = "ap-southeast-1"
-	RegionsInfoOutputRecommendationsSpecificCodeApSoutheast2 RegionsInfoOutputRecommendationsSpecificCode = "ap-southeast-2"
-	RegionsInfoOutputRecommendationsSpecificCodeCaCentral1   RegionsInfoOutputRecommendationsSpecificCode = "ca-central-1"
-	RegionsInfoOutputRecommendationsSpecificCodeEuCentral1   RegionsInfoOutputRecommendationsSpecificCode = "eu-central-1"
-	RegionsInfoOutputRecommendationsSpecificCodeEuCentral2   RegionsInfoOutputRecommendationsSpecificCode = "eu-central-2"
-	RegionsInfoOutputRecommendationsSpecificCodeEuNorth1     RegionsInfoOutputRecommendationsSpecificCode = "eu-north-1"
-	RegionsInfoOutputRecommendationsSpecificCodeEuWest1      RegionsInfoOutputRecommendationsSpecificCode = "eu-west-1"
-	RegionsInfoOutputRecommendationsSpecificCodeEuWest2      RegionsInfoOutputRecommendationsSpecificCode = "eu-west-2"
-	RegionsInfoOutputRecommendationsSpecificCodeEuWest3      RegionsInfoOutputRecommendationsSpecificCode = "eu-west-3"
-	RegionsInfoOutputRecommendationsSpecificCodeSaEast1      RegionsInfoOutputRecommendationsSpecificCode = "sa-east-1"
-	RegionsInfoOutputRecommendationsSpecificCodeUsEast1      RegionsInfoOutputRecommendationsSpecificCode = "us-east-1"
-	RegionsInfoOutputRecommendationsSpecificCodeUsEast2      RegionsInfoOutputRecommendationsSpecificCode = "us-east-2"
-	RegionsInfoOutputRecommendationsSpecificCodeUsWest1      RegionsInfoOutputRecommendationsSpecificCode = "us-west-1"
-	RegionsInfoOutputRecommendationsSpecificCodeUsWest2      RegionsInfoOutputRecommendationsSpecificCode = "us-west-2"
+	RegionsInfoV1OutputRecommendationsSmartGroupTypeSmartGroup RegionsInfoV1OutputRecommendationsSmartGroupType = "smartGroup"
 )
 
-// Valid indicates whether the value is a known member of the RegionsInfoOutputRecommendationsSpecificCode enum.
-func (e RegionsInfoOutputRecommendationsSpecificCode) Valid() bool {
+// Valid indicates whether the value is a known member of the RegionsInfoV1OutputRecommendationsSmartGroupType enum.
+func (e RegionsInfoV1OutputRecommendationsSmartGroupType) Valid() bool {
 	switch e {
-	case RegionsInfoOutputRecommendationsSpecificCodeApEast1:
-		return true
-	case RegionsInfoOutputRecommendationsSpecificCodeApNortheast1:
-		return true
-	case RegionsInfoOutputRecommendationsSpecificCodeApNortheast2:
-		return true
-	case RegionsInfoOutputRecommendationsSpecificCodeApSouth1:
-		return true
-	case RegionsInfoOutputRecommendationsSpecificCodeApSoutheast1:
-		return true
-	case RegionsInfoOutputRecommendationsSpecificCodeApSoutheast2:
-		return true
-	case RegionsInfoOutputRecommendationsSpecificCodeCaCentral1:
-		return true
-	case RegionsInfoOutputRecommendationsSpecificCodeEuCentral1:
-		return true
-	case RegionsInfoOutputRecommendationsSpecificCodeEuCentral2:
-		return true
-	case RegionsInfoOutputRecommendationsSpecificCodeEuNorth1:
-		return true
-	case RegionsInfoOutputRecommendationsSpecificCodeEuWest1:
-		return true
-	case RegionsInfoOutputRecommendationsSpecificCodeEuWest2:
-		return true
-	case RegionsInfoOutputRecommendationsSpecificCodeEuWest3:
-		return true
-	case RegionsInfoOutputRecommendationsSpecificCodeSaEast1:
-		return true
-	case RegionsInfoOutputRecommendationsSpecificCodeUsEast1:
-		return true
-	case RegionsInfoOutputRecommendationsSpecificCodeUsEast2:
-		return true
-	case RegionsInfoOutputRecommendationsSpecificCodeUsWest1:
-		return true
-	case RegionsInfoOutputRecommendationsSpecificCodeUsWest2:
+	case RegionsInfoV1OutputRecommendationsSmartGroupTypeSmartGroup:
 		return true
 	default:
 		return false
 	}
 }
 
-// Defines values for RegionsInfoOutputRecommendationsSpecificProvider.
+// Defines values for RegionsInfoV1OutputRecommendationsSpecificCode.
 const (
-	RegionsInfoOutputRecommendationsSpecificProviderAWS       RegionsInfoOutputRecommendationsSpecificProvider = "AWS"
-	RegionsInfoOutputRecommendationsSpecificProviderAWSK8S    RegionsInfoOutputRecommendationsSpecificProvider = "AWS_K8S"
-	RegionsInfoOutputRecommendationsSpecificProviderAWSNIMBUS RegionsInfoOutputRecommendationsSpecificProvider = "AWS_NIMBUS"
+	RegionsInfoV1OutputRecommendationsSpecificCodeApEast1      RegionsInfoV1OutputRecommendationsSpecificCode = "ap-east-1"
+	RegionsInfoV1OutputRecommendationsSpecificCodeApNortheast1 RegionsInfoV1OutputRecommendationsSpecificCode = "ap-northeast-1"
+	RegionsInfoV1OutputRecommendationsSpecificCodeApNortheast2 RegionsInfoV1OutputRecommendationsSpecificCode = "ap-northeast-2"
+	RegionsInfoV1OutputRecommendationsSpecificCodeApSouth1     RegionsInfoV1OutputRecommendationsSpecificCode = "ap-south-1"
+	RegionsInfoV1OutputRecommendationsSpecificCodeApSoutheast1 RegionsInfoV1OutputRecommendationsSpecificCode = "ap-southeast-1"
+	RegionsInfoV1OutputRecommendationsSpecificCodeApSoutheast2 RegionsInfoV1OutputRecommendationsSpecificCode = "ap-southeast-2"
+	RegionsInfoV1OutputRecommendationsSpecificCodeCaCentral1   RegionsInfoV1OutputRecommendationsSpecificCode = "ca-central-1"
+	RegionsInfoV1OutputRecommendationsSpecificCodeEuCentral1   RegionsInfoV1OutputRecommendationsSpecificCode = "eu-central-1"
+	RegionsInfoV1OutputRecommendationsSpecificCodeEuCentral2   RegionsInfoV1OutputRecommendationsSpecificCode = "eu-central-2"
+	RegionsInfoV1OutputRecommendationsSpecificCodeEuNorth1     RegionsInfoV1OutputRecommendationsSpecificCode = "eu-north-1"
+	RegionsInfoV1OutputRecommendationsSpecificCodeEuWest1      RegionsInfoV1OutputRecommendationsSpecificCode = "eu-west-1"
+	RegionsInfoV1OutputRecommendationsSpecificCodeEuWest2      RegionsInfoV1OutputRecommendationsSpecificCode = "eu-west-2"
+	RegionsInfoV1OutputRecommendationsSpecificCodeEuWest3      RegionsInfoV1OutputRecommendationsSpecificCode = "eu-west-3"
+	RegionsInfoV1OutputRecommendationsSpecificCodeSaEast1      RegionsInfoV1OutputRecommendationsSpecificCode = "sa-east-1"
+	RegionsInfoV1OutputRecommendationsSpecificCodeUsEast1      RegionsInfoV1OutputRecommendationsSpecificCode = "us-east-1"
+	RegionsInfoV1OutputRecommendationsSpecificCodeUsEast2      RegionsInfoV1OutputRecommendationsSpecificCode = "us-east-2"
+	RegionsInfoV1OutputRecommendationsSpecificCodeUsWest1      RegionsInfoV1OutputRecommendationsSpecificCode = "us-west-1"
+	RegionsInfoV1OutputRecommendationsSpecificCodeUsWest2      RegionsInfoV1OutputRecommendationsSpecificCode = "us-west-2"
 )
 
-// Valid indicates whether the value is a known member of the RegionsInfoOutputRecommendationsSpecificProvider enum.
-func (e RegionsInfoOutputRecommendationsSpecificProvider) Valid() bool {
+// Valid indicates whether the value is a known member of the RegionsInfoV1OutputRecommendationsSpecificCode enum.
+func (e RegionsInfoV1OutputRecommendationsSpecificCode) Valid() bool {
 	switch e {
-	case RegionsInfoOutputRecommendationsSpecificProviderAWS:
+	case RegionsInfoV1OutputRecommendationsSpecificCodeApEast1:
 		return true
-	case RegionsInfoOutputRecommendationsSpecificProviderAWSK8S:
+	case RegionsInfoV1OutputRecommendationsSpecificCodeApNortheast1:
 		return true
-	case RegionsInfoOutputRecommendationsSpecificProviderAWSNIMBUS:
+	case RegionsInfoV1OutputRecommendationsSpecificCodeApNortheast2:
+		return true
+	case RegionsInfoV1OutputRecommendationsSpecificCodeApSouth1:
+		return true
+	case RegionsInfoV1OutputRecommendationsSpecificCodeApSoutheast1:
+		return true
+	case RegionsInfoV1OutputRecommendationsSpecificCodeApSoutheast2:
+		return true
+	case RegionsInfoV1OutputRecommendationsSpecificCodeCaCentral1:
+		return true
+	case RegionsInfoV1OutputRecommendationsSpecificCodeEuCentral1:
+		return true
+	case RegionsInfoV1OutputRecommendationsSpecificCodeEuCentral2:
+		return true
+	case RegionsInfoV1OutputRecommendationsSpecificCodeEuNorth1:
+		return true
+	case RegionsInfoV1OutputRecommendationsSpecificCodeEuWest1:
+		return true
+	case RegionsInfoV1OutputRecommendationsSpecificCodeEuWest2:
+		return true
+	case RegionsInfoV1OutputRecommendationsSpecificCodeEuWest3:
+		return true
+	case RegionsInfoV1OutputRecommendationsSpecificCodeSaEast1:
+		return true
+	case RegionsInfoV1OutputRecommendationsSpecificCodeUsEast1:
+		return true
+	case RegionsInfoV1OutputRecommendationsSpecificCodeUsEast2:
+		return true
+	case RegionsInfoV1OutputRecommendationsSpecificCodeUsWest1:
+		return true
+	case RegionsInfoV1OutputRecommendationsSpecificCodeUsWest2:
 		return true
 	default:
 		return false
 	}
 }
 
-// Defines values for RegionsInfoOutputRecommendationsSpecificStatus.
+// Defines values for RegionsInfoV1OutputRecommendationsSpecificProvider.
 const (
-	RegionsInfoOutputRecommendationsSpecificStatusCapacity RegionsInfoOutputRecommendationsSpecificStatus = "capacity"
-	RegionsInfoOutputRecommendationsSpecificStatusOther    RegionsInfoOutputRecommendationsSpecificStatus = "other"
+	RegionsInfoV1OutputRecommendationsSpecificProviderAWS       RegionsInfoV1OutputRecommendationsSpecificProvider = "AWS"
+	RegionsInfoV1OutputRecommendationsSpecificProviderAWSK8S    RegionsInfoV1OutputRecommendationsSpecificProvider = "AWS_K8S"
+	RegionsInfoV1OutputRecommendationsSpecificProviderAWSNIMBUS RegionsInfoV1OutputRecommendationsSpecificProvider = "AWS_NIMBUS"
 )
 
-// Valid indicates whether the value is a known member of the RegionsInfoOutputRecommendationsSpecificStatus enum.
-func (e RegionsInfoOutputRecommendationsSpecificStatus) Valid() bool {
+// Valid indicates whether the value is a known member of the RegionsInfoV1OutputRecommendationsSpecificProvider enum.
+func (e RegionsInfoV1OutputRecommendationsSpecificProvider) Valid() bool {
 	switch e {
-	case RegionsInfoOutputRecommendationsSpecificStatusCapacity:
+	case RegionsInfoV1OutputRecommendationsSpecificProviderAWS:
 		return true
-	case RegionsInfoOutputRecommendationsSpecificStatusOther:
+	case RegionsInfoV1OutputRecommendationsSpecificProviderAWSK8S:
+		return true
+	case RegionsInfoV1OutputRecommendationsSpecificProviderAWSNIMBUS:
 		return true
 	default:
 		return false
 	}
 }
 
-// Defines values for RegionsInfoOutputRecommendationsSpecificType.
+// Defines values for RegionsInfoV1OutputRecommendationsSpecificStatus.
 const (
-	RegionsInfoOutputRecommendationsSpecificTypeSpecific RegionsInfoOutputRecommendationsSpecificType = "specific"
+	RegionsInfoV1OutputRecommendationsSpecificStatusCapacity RegionsInfoV1OutputRecommendationsSpecificStatus = "capacity"
+	RegionsInfoV1OutputRecommendationsSpecificStatusOther    RegionsInfoV1OutputRecommendationsSpecificStatus = "other"
 )
 
-// Valid indicates whether the value is a known member of the RegionsInfoOutputRecommendationsSpecificType enum.
-func (e RegionsInfoOutputRecommendationsSpecificType) Valid() bool {
+// Valid indicates whether the value is a known member of the RegionsInfoV1OutputRecommendationsSpecificStatus enum.
+func (e RegionsInfoV1OutputRecommendationsSpecificStatus) Valid() bool {
 	switch e {
-	case RegionsInfoOutputRecommendationsSpecificTypeSpecific:
+	case RegionsInfoV1OutputRecommendationsSpecificStatusCapacity:
+		return true
+	case RegionsInfoV1OutputRecommendationsSpecificStatusOther:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RegionsInfoV1OutputRecommendationsSpecificType.
+const (
+	RegionsInfoV1OutputRecommendationsSpecificTypeSpecific RegionsInfoV1OutputRecommendationsSpecificType = "specific"
+)
+
+// Valid indicates whether the value is a known member of the RegionsInfoV1OutputRecommendationsSpecificType enum.
+func (e RegionsInfoV1OutputRecommendationsSpecificType) Valid() bool {
+	switch e {
+	case RegionsInfoV1OutputRecommendationsSpecificTypeSpecific:
 		return true
 	default:
 		return false
@@ -3722,6 +3788,39 @@ func (e UpdateProviderResponseOutputSamlNameIdFormat) Valid() bool {
 	case UpdateProviderResponseOutputSamlNameIdFormatUrnOasisNamesTcSAML20NameidFormatPersistent:
 		return true
 	case UpdateProviderResponseOutputSamlNameIdFormatUrnOasisNamesTcSAML20NameidFormatTransient:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UpdateRunStatusBodyApiErrorsStep.
+const (
+	UpdateRunStatusBodyApiErrorsStepClone     UpdateRunStatusBodyApiErrorsStep = "clone"
+	UpdateRunStatusBodyApiErrorsStepConfigure UpdateRunStatusBodyApiErrorsStep = "configure"
+	UpdateRunStatusBodyApiErrorsStepDeploy    UpdateRunStatusBodyApiErrorsStep = "deploy"
+	UpdateRunStatusBodyApiErrorsStepHealth    UpdateRunStatusBodyApiErrorsStep = "health"
+	UpdateRunStatusBodyApiErrorsStepMigrate   UpdateRunStatusBodyApiErrorsStep = "migrate"
+	UpdateRunStatusBodyApiErrorsStepPull      UpdateRunStatusBodyApiErrorsStep = "pull"
+	UpdateRunStatusBodyApiErrorsStepSeed      UpdateRunStatusBodyApiErrorsStep = "seed"
+)
+
+// Valid indicates whether the value is a known member of the UpdateRunStatusBodyApiErrorsStep enum.
+func (e UpdateRunStatusBodyApiErrorsStep) Valid() bool {
+	switch e {
+	case UpdateRunStatusBodyApiErrorsStepClone:
+		return true
+	case UpdateRunStatusBodyApiErrorsStepConfigure:
+		return true
+	case UpdateRunStatusBodyApiErrorsStepDeploy:
+		return true
+	case UpdateRunStatusBodyApiErrorsStepHealth:
+		return true
+	case UpdateRunStatusBodyApiErrorsStepMigrate:
+		return true
+	case UpdateRunStatusBodyApiErrorsStepPull:
+		return true
+	case UpdateRunStatusBodyApiErrorsStepSeed:
 		return true
 	default:
 		return false
@@ -4786,48 +4885,51 @@ func (e V1ProjectAdvisorsResponseOutputLintsMetadataType) Valid() bool {
 
 // Defines values for V1ProjectAdvisorsResponseOutputLintsName.
 const (
-	V1ProjectAdvisorsResponseOutputLintsNameAdvisorCheckUnavailable       V1ProjectAdvisorsResponseOutputLintsName = "advisor_check_unavailable"
-	V1ProjectAdvisorsResponseOutputLintsNameAuthInsufficientMfaOptions    V1ProjectAdvisorsResponseOutputLintsName = "auth_insufficient_mfa_options"
-	V1ProjectAdvisorsResponseOutputLintsNameAuthLeakedPasswordProtection  V1ProjectAdvisorsResponseOutputLintsName = "auth_leaked_password_protection"
-	V1ProjectAdvisorsResponseOutputLintsNameAuthOtpLongExpiry             V1ProjectAdvisorsResponseOutputLintsName = "auth_otp_long_expiry"
-	V1ProjectAdvisorsResponseOutputLintsNameAuthOtpShortLength            V1ProjectAdvisorsResponseOutputLintsName = "auth_otp_short_length"
-	V1ProjectAdvisorsResponseOutputLintsNameAuthPasswordPolicyMissing     V1ProjectAdvisorsResponseOutputLintsName = "auth_password_policy_missing"
-	V1ProjectAdvisorsResponseOutputLintsNameAuthRlsInitplan               V1ProjectAdvisorsResponseOutputLintsName = "auth_rls_initplan"
-	V1ProjectAdvisorsResponseOutputLintsNameAuthUsersExposed              V1ProjectAdvisorsResponseOutputLintsName = "auth_users_exposed"
-	V1ProjectAdvisorsResponseOutputLintsNameDbConnectionFailing           V1ProjectAdvisorsResponseOutputLintsName = "db_connection_failing"
-	V1ProjectAdvisorsResponseOutputLintsNameDbConnectionLimitReached      V1ProjectAdvisorsResponseOutputLintsName = "db_connection_limit_reached"
-	V1ProjectAdvisorsResponseOutputLintsNameDbNotReachable                V1ProjectAdvisorsResponseOutputLintsName = "db_not_reachable"
-	V1ProjectAdvisorsResponseOutputLintsNameDuplicateIndex                V1ProjectAdvisorsResponseOutputLintsName = "duplicate_index"
-	V1ProjectAdvisorsResponseOutputLintsNameExtensionInPublic             V1ProjectAdvisorsResponseOutputLintsName = "extension_in_public"
-	V1ProjectAdvisorsResponseOutputLintsNameForeignTableInApi             V1ProjectAdvisorsResponseOutputLintsName = "foreign_table_in_api"
-	V1ProjectAdvisorsResponseOutputLintsNameFunctionSearchPathMutable     V1ProjectAdvisorsResponseOutputLintsName = "function_search_path_mutable"
-	V1ProjectAdvisorsResponseOutputLintsNameInstanceAlertFiring           V1ProjectAdvisorsResponseOutputLintsName = "instance_alert_firing"
-	V1ProjectAdvisorsResponseOutputLintsNameInstanceDbDown                V1ProjectAdvisorsResponseOutputLintsName = "instance_db_down"
-	V1ProjectAdvisorsResponseOutputLintsNameInstanceTelemetryLost         V1ProjectAdvisorsResponseOutputLintsName = "instance_telemetry_lost"
-	V1ProjectAdvisorsResponseOutputLintsNameLeakedServiceKey              V1ProjectAdvisorsResponseOutputLintsName = "leaked_service_key"
-	V1ProjectAdvisorsResponseOutputLintsNameLogAuthErrorRateHigh          V1ProjectAdvisorsResponseOutputLintsName = "log_auth_error_rate_high"
-	V1ProjectAdvisorsResponseOutputLintsNameLogConnectionsNotEnabled      V1ProjectAdvisorsResponseOutputLintsName = "log_connections_not_enabled"
-	V1ProjectAdvisorsResponseOutputLintsNameLogDataApiErrorRateHigh       V1ProjectAdvisorsResponseOutputLintsName = "log_data_api_error_rate_high"
-	V1ProjectAdvisorsResponseOutputLintsNameLogEdgeFunctionErrorRateHigh  V1ProjectAdvisorsResponseOutputLintsName = "log_edge_function_error_rate_high"
-	V1ProjectAdvisorsResponseOutputLintsNameLogStorageErrorRateHigh       V1ProjectAdvisorsResponseOutputLintsName = "log_storage_error_rate_high"
-	V1ProjectAdvisorsResponseOutputLintsNameMaterializedViewInApi         V1ProjectAdvisorsResponseOutputLintsName = "materialized_view_in_api"
-	V1ProjectAdvisorsResponseOutputLintsNameMultiplePermissivePolicies    V1ProjectAdvisorsResponseOutputLintsName = "multiple_permissive_policies"
-	V1ProjectAdvisorsResponseOutputLintsNameNetworkRestrictionsNotSet     V1ProjectAdvisorsResponseOutputLintsName = "network_restrictions_not_set"
-	V1ProjectAdvisorsResponseOutputLintsNameNoBackupAdmin                 V1ProjectAdvisorsResponseOutputLintsName = "no_backup_admin"
-	V1ProjectAdvisorsResponseOutputLintsNameNoPrimaryKey                  V1ProjectAdvisorsResponseOutputLintsName = "no_primary_key"
-	V1ProjectAdvisorsResponseOutputLintsNamePasswordRequirementsMinLength V1ProjectAdvisorsResponseOutputLintsName = "password_requirements_min_length"
-	V1ProjectAdvisorsResponseOutputLintsNamePitrNotEnabled                V1ProjectAdvisorsResponseOutputLintsName = "pitr_not_enabled"
-	V1ProjectAdvisorsResponseOutputLintsNamePolicyExistsRlsDisabled       V1ProjectAdvisorsResponseOutputLintsName = "policy_exists_rls_disabled"
-	V1ProjectAdvisorsResponseOutputLintsNameProjectNotActive              V1ProjectAdvisorsResponseOutputLintsName = "project_not_active"
-	V1ProjectAdvisorsResponseOutputLintsNameRlsDisabledInPublic           V1ProjectAdvisorsResponseOutputLintsName = "rls_disabled_in_public"
-	V1ProjectAdvisorsResponseOutputLintsNameRlsEnabledNoPolicy            V1ProjectAdvisorsResponseOutputLintsName = "rls_enabled_no_policy"
-	V1ProjectAdvisorsResponseOutputLintsNameRlsReferencesUserMetadata     V1ProjectAdvisorsResponseOutputLintsName = "rls_references_user_metadata"
-	V1ProjectAdvisorsResponseOutputLintsNameSecurityDefinerView           V1ProjectAdvisorsResponseOutputLintsName = "security_definer_view"
-	V1ProjectAdvisorsResponseOutputLintsNameSslNotEnforced                V1ProjectAdvisorsResponseOutputLintsName = "ssl_not_enforced"
-	V1ProjectAdvisorsResponseOutputLintsNameUnindexedForeignKeys          V1ProjectAdvisorsResponseOutputLintsName = "unindexed_foreign_keys"
-	V1ProjectAdvisorsResponseOutputLintsNameUnsupportedRegTypes           V1ProjectAdvisorsResponseOutputLintsName = "unsupported_reg_types"
-	V1ProjectAdvisorsResponseOutputLintsNameUnusedIndex                   V1ProjectAdvisorsResponseOutputLintsName = "unused_index"
-	V1ProjectAdvisorsResponseOutputLintsNameVulnerablePostgresVersion     V1ProjectAdvisorsResponseOutputLintsName = "vulnerable_postgres_version"
+	V1ProjectAdvisorsResponseOutputLintsNameAdvisorCheckUnavailable          V1ProjectAdvisorsResponseOutputLintsName = "advisor_check_unavailable"
+	V1ProjectAdvisorsResponseOutputLintsNameAuthInsufficientMfaOptions       V1ProjectAdvisorsResponseOutputLintsName = "auth_insufficient_mfa_options"
+	V1ProjectAdvisorsResponseOutputLintsNameAuthLeakedPasswordProtection     V1ProjectAdvisorsResponseOutputLintsName = "auth_leaked_password_protection"
+	V1ProjectAdvisorsResponseOutputLintsNameAuthOtpLongExpiry                V1ProjectAdvisorsResponseOutputLintsName = "auth_otp_long_expiry"
+	V1ProjectAdvisorsResponseOutputLintsNameAuthOtpShortLength               V1ProjectAdvisorsResponseOutputLintsName = "auth_otp_short_length"
+	V1ProjectAdvisorsResponseOutputLintsNameAuthPasswordPolicyMissing        V1ProjectAdvisorsResponseOutputLintsName = "auth_password_policy_missing"
+	V1ProjectAdvisorsResponseOutputLintsNameAuthRlsInitplan                  V1ProjectAdvisorsResponseOutputLintsName = "auth_rls_initplan"
+	V1ProjectAdvisorsResponseOutputLintsNameAuthUsersExposed                 V1ProjectAdvisorsResponseOutputLintsName = "auth_users_exposed"
+	V1ProjectAdvisorsResponseOutputLintsNameDbConnectionFailing              V1ProjectAdvisorsResponseOutputLintsName = "db_connection_failing"
+	V1ProjectAdvisorsResponseOutputLintsNameDbConnectionLimitReached         V1ProjectAdvisorsResponseOutputLintsName = "db_connection_limit_reached"
+	V1ProjectAdvisorsResponseOutputLintsNameDbNotReachable                   V1ProjectAdvisorsResponseOutputLintsName = "db_not_reachable"
+	V1ProjectAdvisorsResponseOutputLintsNameDuplicateIndex                   V1ProjectAdvisorsResponseOutputLintsName = "duplicate_index"
+	V1ProjectAdvisorsResponseOutputLintsNameExtensionInPublic                V1ProjectAdvisorsResponseOutputLintsName = "extension_in_public"
+	V1ProjectAdvisorsResponseOutputLintsNameForeignTableInApi                V1ProjectAdvisorsResponseOutputLintsName = "foreign_table_in_api"
+	V1ProjectAdvisorsResponseOutputLintsNameFunctionSearchPathMutable        V1ProjectAdvisorsResponseOutputLintsName = "function_search_path_mutable"
+	V1ProjectAdvisorsResponseOutputLintsNameInstanceAlertFiring              V1ProjectAdvisorsResponseOutputLintsName = "instance_alert_firing"
+	V1ProjectAdvisorsResponseOutputLintsNameInstanceDbDown                   V1ProjectAdvisorsResponseOutputLintsName = "instance_db_down"
+	V1ProjectAdvisorsResponseOutputLintsNameInstanceTelemetryLost            V1ProjectAdvisorsResponseOutputLintsName = "instance_telemetry_lost"
+	V1ProjectAdvisorsResponseOutputLintsNameLeakedServiceKey                 V1ProjectAdvisorsResponseOutputLintsName = "leaked_service_key"
+	V1ProjectAdvisorsResponseOutputLintsNameLogAuthErrorRateHigh             V1ProjectAdvisorsResponseOutputLintsName = "log_auth_error_rate_high"
+	V1ProjectAdvisorsResponseOutputLintsNameLogConnectionsNotEnabled         V1ProjectAdvisorsResponseOutputLintsName = "log_connections_not_enabled"
+	V1ProjectAdvisorsResponseOutputLintsNameLogDataApiErrorRateHigh          V1ProjectAdvisorsResponseOutputLintsName = "log_data_api_error_rate_high"
+	V1ProjectAdvisorsResponseOutputLintsNameLogEdgeFunctionErrorRateHigh     V1ProjectAdvisorsResponseOutputLintsName = "log_edge_function_error_rate_high"
+	V1ProjectAdvisorsResponseOutputLintsNameLogStorageErrorRateHigh          V1ProjectAdvisorsResponseOutputLintsName = "log_storage_error_rate_high"
+	V1ProjectAdvisorsResponseOutputLintsNameMaterializedViewInApi            V1ProjectAdvisorsResponseOutputLintsName = "materialized_view_in_api"
+	V1ProjectAdvisorsResponseOutputLintsNameMultiplePermissivePolicies       V1ProjectAdvisorsResponseOutputLintsName = "multiple_permissive_policies"
+	V1ProjectAdvisorsResponseOutputLintsNameNetworkRestrictionsNotSet        V1ProjectAdvisorsResponseOutputLintsName = "network_restrictions_not_set"
+	V1ProjectAdvisorsResponseOutputLintsNameNoBackupAdmin                    V1ProjectAdvisorsResponseOutputLintsName = "no_backup_admin"
+	V1ProjectAdvisorsResponseOutputLintsNameNoPrimaryKey                     V1ProjectAdvisorsResponseOutputLintsName = "no_primary_key"
+	V1ProjectAdvisorsResponseOutputLintsNamePasswordRequirementsMinLength    V1ProjectAdvisorsResponseOutputLintsName = "password_requirements_min_length"
+	V1ProjectAdvisorsResponseOutputLintsNamePitrNotEnabled                   V1ProjectAdvisorsResponseOutputLintsName = "pitr_not_enabled"
+	V1ProjectAdvisorsResponseOutputLintsNamePolicyExistsRlsDisabled          V1ProjectAdvisorsResponseOutputLintsName = "policy_exists_rls_disabled"
+	V1ProjectAdvisorsResponseOutputLintsNameProjectNotActive                 V1ProjectAdvisorsResponseOutputLintsName = "project_not_active"
+	V1ProjectAdvisorsResponseOutputLintsNameRealtimeAuthorizationTimeouts    V1ProjectAdvisorsResponseOutputLintsName = "realtime_authorization_timeouts"
+	V1ProjectAdvisorsResponseOutputLintsNameRealtimeConcurrentUsersNearLimit V1ProjectAdvisorsResponseOutputLintsName = "realtime_concurrent_users_near_limit"
+	V1ProjectAdvisorsResponseOutputLintsNameRealtimePostgresChangesSpike     V1ProjectAdvisorsResponseOutputLintsName = "realtime_postgres_changes_spike"
+	V1ProjectAdvisorsResponseOutputLintsNameRlsDisabledInPublic              V1ProjectAdvisorsResponseOutputLintsName = "rls_disabled_in_public"
+	V1ProjectAdvisorsResponseOutputLintsNameRlsEnabledNoPolicy               V1ProjectAdvisorsResponseOutputLintsName = "rls_enabled_no_policy"
+	V1ProjectAdvisorsResponseOutputLintsNameRlsReferencesUserMetadata        V1ProjectAdvisorsResponseOutputLintsName = "rls_references_user_metadata"
+	V1ProjectAdvisorsResponseOutputLintsNameSecurityDefinerView              V1ProjectAdvisorsResponseOutputLintsName = "security_definer_view"
+	V1ProjectAdvisorsResponseOutputLintsNameSslNotEnforced                   V1ProjectAdvisorsResponseOutputLintsName = "ssl_not_enforced"
+	V1ProjectAdvisorsResponseOutputLintsNameUnindexedForeignKeys             V1ProjectAdvisorsResponseOutputLintsName = "unindexed_foreign_keys"
+	V1ProjectAdvisorsResponseOutputLintsNameUnsupportedRegTypes              V1ProjectAdvisorsResponseOutputLintsName = "unsupported_reg_types"
+	V1ProjectAdvisorsResponseOutputLintsNameUnusedIndex                      V1ProjectAdvisorsResponseOutputLintsName = "unused_index"
+	V1ProjectAdvisorsResponseOutputLintsNameVulnerablePostgresVersion        V1ProjectAdvisorsResponseOutputLintsName = "vulnerable_postgres_version"
 )
 
 // Valid indicates whether the value is a known member of the V1ProjectAdvisorsResponseOutputLintsName enum.
@@ -4899,6 +5001,12 @@ func (e V1ProjectAdvisorsResponseOutputLintsName) Valid() bool {
 		return true
 	case V1ProjectAdvisorsResponseOutputLintsNameProjectNotActive:
 		return true
+	case V1ProjectAdvisorsResponseOutputLintsNameRealtimeAuthorizationTimeouts:
+		return true
+	case V1ProjectAdvisorsResponseOutputLintsNameRealtimeConcurrentUsersNearLimit:
+		return true
+	case V1ProjectAdvisorsResponseOutputLintsNameRealtimePostgresChangesSpike:
+		return true
 	case V1ProjectAdvisorsResponseOutputLintsNameRlsDisabledInPublic:
 		return true
 	case V1ProjectAdvisorsResponseOutputLintsNameRlsEnabledNoPolicy:
@@ -4932,11 +5040,13 @@ const (
 	V1ProjectResponseOutputStatusINITFAILED      V1ProjectResponseOutputStatus = "INIT_FAILED"
 	V1ProjectResponseOutputStatusPAUSEFAILED     V1ProjectResponseOutputStatus = "PAUSE_FAILED"
 	V1ProjectResponseOutputStatusPAUSING         V1ProjectResponseOutputStatus = "PAUSING"
+	V1ProjectResponseOutputStatusPROMOTING       V1ProjectResponseOutputStatus = "PROMOTING"
 	V1ProjectResponseOutputStatusREMOVED         V1ProjectResponseOutputStatus = "REMOVED"
 	V1ProjectResponseOutputStatusRESIZING        V1ProjectResponseOutputStatus = "RESIZING"
 	V1ProjectResponseOutputStatusRESTARTING      V1ProjectResponseOutputStatus = "RESTARTING"
 	V1ProjectResponseOutputStatusRESTOREFAILED   V1ProjectResponseOutputStatus = "RESTORE_FAILED"
 	V1ProjectResponseOutputStatusRESTORING       V1ProjectResponseOutputStatus = "RESTORING"
+	V1ProjectResponseOutputStatusRIGHTSIZING     V1ProjectResponseOutputStatus = "RIGHTSIZING"
 	V1ProjectResponseOutputStatusUNKNOWN         V1ProjectResponseOutputStatus = "UNKNOWN"
 	V1ProjectResponseOutputStatusUPGRADING       V1ProjectResponseOutputStatus = "UPGRADING"
 )
@@ -4960,6 +5070,8 @@ func (e V1ProjectResponseOutputStatus) Valid() bool {
 		return true
 	case V1ProjectResponseOutputStatusPAUSING:
 		return true
+	case V1ProjectResponseOutputStatusPROMOTING:
+		return true
 	case V1ProjectResponseOutputStatusREMOVED:
 		return true
 	case V1ProjectResponseOutputStatusRESIZING:
@@ -4969,6 +5081,8 @@ func (e V1ProjectResponseOutputStatus) Valid() bool {
 	case V1ProjectResponseOutputStatusRESTOREFAILED:
 		return true
 	case V1ProjectResponseOutputStatusRESTORING:
+		return true
+	case V1ProjectResponseOutputStatusRIGHTSIZING:
 		return true
 	case V1ProjectResponseOutputStatusUNKNOWN:
 		return true
@@ -4989,11 +5103,13 @@ const (
 	V1ProjectWithDatabaseResponseOutputStatusINITFAILED      V1ProjectWithDatabaseResponseOutputStatus = "INIT_FAILED"
 	V1ProjectWithDatabaseResponseOutputStatusPAUSEFAILED     V1ProjectWithDatabaseResponseOutputStatus = "PAUSE_FAILED"
 	V1ProjectWithDatabaseResponseOutputStatusPAUSING         V1ProjectWithDatabaseResponseOutputStatus = "PAUSING"
+	V1ProjectWithDatabaseResponseOutputStatusPROMOTING       V1ProjectWithDatabaseResponseOutputStatus = "PROMOTING"
 	V1ProjectWithDatabaseResponseOutputStatusREMOVED         V1ProjectWithDatabaseResponseOutputStatus = "REMOVED"
 	V1ProjectWithDatabaseResponseOutputStatusRESIZING        V1ProjectWithDatabaseResponseOutputStatus = "RESIZING"
 	V1ProjectWithDatabaseResponseOutputStatusRESTARTING      V1ProjectWithDatabaseResponseOutputStatus = "RESTARTING"
 	V1ProjectWithDatabaseResponseOutputStatusRESTOREFAILED   V1ProjectWithDatabaseResponseOutputStatus = "RESTORE_FAILED"
 	V1ProjectWithDatabaseResponseOutputStatusRESTORING       V1ProjectWithDatabaseResponseOutputStatus = "RESTORING"
+	V1ProjectWithDatabaseResponseOutputStatusRIGHTSIZING     V1ProjectWithDatabaseResponseOutputStatus = "RIGHTSIZING"
 	V1ProjectWithDatabaseResponseOutputStatusUNKNOWN         V1ProjectWithDatabaseResponseOutputStatus = "UNKNOWN"
 	V1ProjectWithDatabaseResponseOutputStatusUPGRADING       V1ProjectWithDatabaseResponseOutputStatus = "UPGRADING"
 )
@@ -5017,6 +5133,8 @@ func (e V1ProjectWithDatabaseResponseOutputStatus) Valid() bool {
 		return true
 	case V1ProjectWithDatabaseResponseOutputStatusPAUSING:
 		return true
+	case V1ProjectWithDatabaseResponseOutputStatusPROMOTING:
+		return true
 	case V1ProjectWithDatabaseResponseOutputStatusREMOVED:
 		return true
 	case V1ProjectWithDatabaseResponseOutputStatusRESIZING:
@@ -5026,6 +5144,8 @@ func (e V1ProjectWithDatabaseResponseOutputStatus) Valid() bool {
 	case V1ProjectWithDatabaseResponseOutputStatusRESTOREFAILED:
 		return true
 	case V1ProjectWithDatabaseResponseOutputStatusRESTORING:
+		return true
+	case V1ProjectWithDatabaseResponseOutputStatusRIGHTSIZING:
 		return true
 	case V1ProjectWithDatabaseResponseOutputStatusUNKNOWN:
 		return true
@@ -5286,6 +5406,7 @@ type AuthConfigResponseOutput struct {
 	ExternalDiscordEnabled                                *bool                                               `json:"external_discord_enabled"`
 	ExternalDiscordSecret                                 *string                                             `json:"external_discord_secret"`
 	ExternalEmailEnabled                                  *bool                                               `json:"external_email_enabled"`
+	ExternalEmailMagicLinkDisabled                        *bool                                               `json:"external_email_magic_link_disabled"`
 	ExternalFacebookClientId                              *string                                             `json:"external_facebook_client_id"`
 	ExternalFacebookEmailOptional                         *bool                                               `json:"external_facebook_email_optional"`
 	ExternalFacebookEnabled                               *bool                                               `json:"external_facebook_enabled"`
@@ -5715,10 +5836,13 @@ type CreateProviderBody struct {
 			Names   *[]string                                         `json:"names,omitempty"`
 		} `json:"keys"`
 	} `json:"attribute_mapping,omitempty"`
-	Domains      *[]string                       `json:"domains,omitempty"`
-	MetadataUrl  *string                         `json:"metadata_url,omitempty"`
-	MetadataXml  *string                         `json:"metadata_xml,omitempty"`
-	NameIdFormat *CreateProviderBodyNameIdFormat `json:"name_id_format,omitempty"`
+
+	// DedicatedScope When `true`, the provider's SAML ACS URL and entity ID are scoped to its own provider ID instead of the ones shared by all SAML providers in the project. The same signing key is still used. This cannot be changed once the provider is created.
+	DedicatedScope *bool                           `json:"dedicated_scope,omitempty"`
+	Domains        *[]string                       `json:"domains,omitempty"`
+	MetadataUrl    *string                         `json:"metadata_url,omitempty"`
+	MetadataXml    *string                         `json:"metadata_xml,omitempty"`
+	NameIdFormat   *CreateProviderBodyNameIdFormat `json:"name_id_format,omitempty"`
 
 	// Type What type of provider will be created
 	Type CreateProviderBodyType `json:"type"`
@@ -5765,10 +5889,11 @@ type CreateProviderResponseOutput struct {
 				Names   *[]string                                                        `json:"names,omitempty"`
 			} `json:"keys"`
 		} `json:"attribute_mapping,omitempty"`
-		EntityId     string                                        `json:"entity_id"`
-		MetadataUrl  *string                                       `json:"metadata_url,omitempty"`
-		MetadataXml  *string                                       `json:"metadata_xml,omitempty"`
-		NameIdFormat *CreateProviderResponseOutputSamlNameIdFormat `json:"name_id_format,omitempty"`
+		DedicatedScope *bool                                         `json:"dedicated_scope,omitempty"`
+		EntityId       string                                        `json:"entity_id"`
+		MetadataUrl    *string                                       `json:"metadata_url,omitempty"`
+		MetadataXml    *string                                       `json:"metadata_xml,omitempty"`
+		NameIdFormat   *CreateProviderResponseOutputSamlNameIdFormat `json:"name_id_format,omitempty"`
 	} `json:"saml,omitempty"`
 	UpdatedAt *string `json:"updated_at,omitempty"`
 }
@@ -5998,10 +6123,11 @@ type DeleteProviderResponseOutput struct {
 				Names   *[]string                                                        `json:"names,omitempty"`
 			} `json:"keys"`
 		} `json:"attribute_mapping,omitempty"`
-		EntityId     string                                        `json:"entity_id"`
-		MetadataUrl  *string                                       `json:"metadata_url,omitempty"`
-		MetadataXml  *string                                       `json:"metadata_xml,omitempty"`
-		NameIdFormat *DeleteProviderResponseOutputSamlNameIdFormat `json:"name_id_format,omitempty"`
+		DedicatedScope *bool                                         `json:"dedicated_scope,omitempty"`
+		EntityId       string                                        `json:"entity_id"`
+		MetadataUrl    *string                                       `json:"metadata_url,omitempty"`
+		MetadataXml    *string                                       `json:"metadata_xml,omitempty"`
+		NameIdFormat   *DeleteProviderResponseOutputSamlNameIdFormat `json:"name_id_format,omitempty"`
 	} `json:"saml,omitempty"`
 	UpdatedAt *string `json:"updated_at,omitempty"`
 }
@@ -6234,10 +6360,11 @@ type GetProviderResponseOutput struct {
 				Names   *[]string                                                     `json:"names,omitempty"`
 			} `json:"keys"`
 		} `json:"attribute_mapping,omitempty"`
-		EntityId     string                                     `json:"entity_id"`
-		MetadataUrl  *string                                    `json:"metadata_url,omitempty"`
-		MetadataXml  *string                                    `json:"metadata_xml,omitempty"`
-		NameIdFormat *GetProviderResponseOutputSamlNameIdFormat `json:"name_id_format,omitempty"`
+		DedicatedScope *bool                                      `json:"dedicated_scope,omitempty"`
+		EntityId       string                                     `json:"entity_id"`
+		MetadataUrl    *string                                    `json:"metadata_url,omitempty"`
+		MetadataXml    *string                                    `json:"metadata_xml,omitempty"`
+		NameIdFormat   *GetProviderResponseOutputSamlNameIdFormat `json:"name_id_format,omitempty"`
 	} `json:"saml,omitempty"`
 	UpdatedAt *string `json:"updated_at,omitempty"`
 }
@@ -6581,10 +6708,11 @@ type ListProvidersResponseOutput struct {
 					Names   *[]string                                                             `json:"names,omitempty"`
 				} `json:"keys"`
 			} `json:"attribute_mapping,omitempty"`
-			EntityId     string                                            `json:"entity_id"`
-			MetadataUrl  *string                                           `json:"metadata_url,omitempty"`
-			MetadataXml  *string                                           `json:"metadata_xml,omitempty"`
-			NameIdFormat *ListProvidersResponseOutputItemsSamlNameIdFormat `json:"name_id_format,omitempty"`
+			DedicatedScope *bool                                             `json:"dedicated_scope,omitempty"`
+			EntityId       string                                            `json:"entity_id"`
+			MetadataUrl    *string                                           `json:"metadata_url,omitempty"`
+			MetadataXml    *string                                           `json:"metadata_xml,omitempty"`
+			NameIdFormat   *ListProvidersResponseOutputItemsSamlNameIdFormat `json:"name_id_format,omitempty"`
 		} `json:"saml,omitempty"`
 		UpdatedAt *string `json:"updated_at,omitempty"`
 	} `json:"items"`
@@ -6662,8 +6790,19 @@ type NetworkRestrictionsResponseOutput struct {
 		DbAllowedCidrs   *[]string `json:"dbAllowedCidrs,omitempty"`
 		DbAllowedCidrsV6 *[]string `json:"dbAllowedCidrsV6,omitempty"`
 	} `json:"old_config,omitempty"`
-	Status    NetworkRestrictionsResponseOutputStatus `json:"status"`
-	UpdatedAt *time.Time                              `json:"updated_at,omitempty"`
+
+	// PendingConfig Present when a change that was never applied is waiting for review. `config` is the list the project enforces. Apply or reject the change with `POST /v1/projects/{ref}/network-restrictions/review`; submitting a new config also replaces it.
+	//
+	// Example: {"dbAllowedCidrs":["203.0.113.0/24"],"dbAllowedCidrsV6":["2001:db8::/32"]}
+	PendingConfig *struct {
+		DbAllowedCidrs   *[]string `json:"dbAllowedCidrs,omitempty"`
+		DbAllowedCidrsV6 *[]string `json:"dbAllowedCidrsV6,omitempty"`
+	} `json:"pending_config,omitempty"`
+
+	// PendingRequestedAt When the change in `pending_config` was requested. Send it as `requested_at` to the review endpoint.
+	PendingRequestedAt *time.Time                              `json:"pending_requested_at,omitempty"`
+	Status             NetworkRestrictionsResponseOutputStatus `json:"status"`
+	UpdatedAt          *time.Time                              `json:"updated_at,omitempty"`
 }
 
 // NetworkRestrictionsResponseOutputEntitlement defines model for NetworkRestrictionsResponseOutput.Entitlement.
@@ -6671,6 +6810,18 @@ type NetworkRestrictionsResponseOutputEntitlement string
 
 // NetworkRestrictionsResponseOutputStatus defines model for NetworkRestrictionsResponseOutput.Status.
 type NetworkRestrictionsResponseOutputStatus string
+
+// NetworkRestrictionsReviewRequest Example: {"action":"apply","requested_at":"2026-10-21T20:31:51.116+00:00"}
+type NetworkRestrictionsReviewRequest struct {
+	// Action `apply` replaces the enforced list with the pending one and applies it. `reject` discards the pending one and keeps the enforced list.
+	Action NetworkRestrictionsReviewRequestAction `json:"action"`
+
+	// RequestedAt The `pending_requested_at` of the change being reviewed. Only that change is resolved: if another one has replaced it, the request gets a 409.
+	RequestedAt time.Time `json:"requested_at"`
+}
+
+// NetworkRestrictionsReviewRequestAction `apply` replaces the enforced list with the pending one and applies it. `reject` discards the pending one and keeps the enforced list.
+type NetworkRestrictionsReviewRequestAction string
 
 // NetworkRestrictionsV2ResponseOutput defines model for NetworkRestrictionsV2Response_Output.
 type NetworkRestrictionsV2ResponseOutput struct {
@@ -6740,9 +6891,17 @@ type OAuthTokenResponseOutput struct {
 	AccessToken string `json:"access_token"`
 	ExpiresIn   int    `json:"expires_in"`
 
+	// ProjectRefs Project refs the token is limited to. `null` means all projects.
+	ProjectRefs *[]string `json:"project_refs"`
+
 	// RefreshToken The `urn:ietf:params:oauth:grant-type:jwt-bearer` grant type issues access tokens only, no refresh token is returned and the token cannot be revoked via `/v1/oauth/revoke`.
-	RefreshToken *string                           `json:"refresh_token,omitempty"`
-	TokenType    OAuthTokenResponseOutputTokenType `json:"token_type"`
+	RefreshToken *string `json:"refresh_token,omitempty"`
+
+	// Scope Space-delimited scopes granted to the token. Omitted when no scopes were granted.
+	//
+	// Example: projects:read projects:write
+	Scope     *string                           `json:"scope,omitempty"`
+	TokenType OAuthTokenResponseOutputTokenType `json:"token_type"`
 }
 
 // OAuthTokenResponseOutputTokenType defines model for OAuthTokenResponseOutput.TokenType.
@@ -6865,7 +7024,7 @@ type PlanGateErrorBody struct {
 		// Feature Entitlement feature key that failed the check
 		Feature string `json:"feature"`
 
-		// UpgradeUrl Billing page URL for the organization, present when the org is resolvable
+		// UpgradeUrl Dashboard URL where the feature can be unlocked: the organization billing page, or the project add-ons page when a per-project add-on is missing. Present when the organization or project is resolvable
 		UpgradeUrl *string `json:"upgrade_url,omitempty"`
 	} `json:"error,omitempty"`
 
@@ -6943,10 +7102,16 @@ type PostgrestConfigWithJWTSecretResponseOutput struct {
 	DbPool *int `json:"db_pool"`
 
 	// DbPoolAcquisitionTimeout If `null`, the value is automatically configured to 10.
-	DbPoolAcquisitionTimeout *int    `json:"db_pool_acquisition_timeout"`
-	DbSchema                 string  `json:"db_schema"`
-	JwtSecret                *string `json:"jwt_secret,omitempty"`
-	MaxRows                  int     `json:"max_rows"`
+	DbPoolAcquisitionTimeout *int `json:"db_pool_acquisition_timeout"`
+
+	// DbPoolMaxIdletime If `null`, the value is automatically configured to 30.
+	DbPoolMaxIdletime *int `json:"db_pool_max_idletime"`
+
+	// DbPoolMaxLifetime If `null`, the value is automatically configured to 1800.
+	DbPoolMaxLifetime *int    `json:"db_pool_max_lifetime"`
+	DbSchema          string  `json:"db_schema"`
+	JwtSecret         *string `json:"jwt_secret,omitempty"`
+	MaxRows           int     `json:"max_rows"`
 }
 
 // ProjectClaimTokenResponseOutput defines model for ProjectClaimTokenResponse_Output.
@@ -7089,7 +7254,11 @@ type ProjectUpgradeEligibilityResponseOutputValidationErrors7Type string
 
 // ProjectUpgradeEligibilityResponseOutputValidationErrors8 defines model for ProjectUpgradeEligibilityResponseOutput.ValidationErrors.8.
 type ProjectUpgradeEligibilityResponseOutputValidationErrors8 struct {
-	Type ProjectUpgradeEligibilityResponseOutputValidationErrors8Type `json:"type"`
+	ColumnName string                                                       `json:"column_name"`
+	SchemaName string                                                       `json:"schema_name"`
+	TableName  string                                                       `json:"table_name"`
+	Type       ProjectUpgradeEligibilityResponseOutputValidationErrors8Type `json:"type"`
+	TypeName   string                                                       `json:"type_name"`
 }
 
 // ProjectUpgradeEligibilityResponseOutputValidationErrors8Type defines model for ProjectUpgradeEligibilityResponseOutput.ValidationErrors.8.Type.
@@ -7102,6 +7271,14 @@ type ProjectUpgradeEligibilityResponseOutputValidationErrors9 struct {
 
 // ProjectUpgradeEligibilityResponseOutputValidationErrors9Type defines model for ProjectUpgradeEligibilityResponseOutput.ValidationErrors.9.Type.
 type ProjectUpgradeEligibilityResponseOutputValidationErrors9Type string
+
+// ProjectUpgradeEligibilityResponseOutputValidationErrors10 defines model for ProjectUpgradeEligibilityResponseOutput.ValidationErrors.10.
+type ProjectUpgradeEligibilityResponseOutputValidationErrors10 struct {
+	Type ProjectUpgradeEligibilityResponseOutputValidationErrors10Type `json:"type"`
+}
+
+// ProjectUpgradeEligibilityResponseOutputValidationErrors10Type defines model for ProjectUpgradeEligibilityResponseOutput.ValidationErrors.10.Type.
+type ProjectUpgradeEligibilityResponseOutputValidationErrors10Type string
 
 // ProjectUpgradeEligibilityResponseOutput_ValidationErrors_Item defines model for ProjectUpgradeEligibilityResponse_Output.validation_errors.Item.
 type ProjectUpgradeEligibilityResponseOutput_ValidationErrors_Item struct {
@@ -7139,6 +7316,14 @@ type ProjectUpgradeEligibilityResponseOutputWarnings3 struct {
 
 // ProjectUpgradeEligibilityResponseOutputWarnings3Type defines model for ProjectUpgradeEligibilityResponseOutput.Warnings.3.Type.
 type ProjectUpgradeEligibilityResponseOutputWarnings3Type string
+
+// ProjectUpgradeEligibilityResponseOutputWarnings4 defines model for ProjectUpgradeEligibilityResponseOutput.Warnings.4.
+type ProjectUpgradeEligibilityResponseOutputWarnings4 struct {
+	Type ProjectUpgradeEligibilityResponseOutputWarnings4Type `json:"type"`
+}
+
+// ProjectUpgradeEligibilityResponseOutputWarnings4Type defines model for ProjectUpgradeEligibilityResponseOutput.Warnings.4.Type.
+type ProjectUpgradeEligibilityResponseOutputWarnings4Type string
 
 // ProjectUpgradeEligibilityResponseOutput_Warnings_Item defines model for ProjectUpgradeEligibilityResponse_Output.warnings.Item.
 type ProjectUpgradeEligibilityResponseOutput_Warnings_Item struct {
@@ -7199,73 +7384,73 @@ type RealtimeConfigResponseOutput struct {
 	Suspend *bool `json:"suspend"`
 }
 
-// RegionsInfoOutput defines model for RegionsInfo_Output.
-type RegionsInfoOutput struct {
+// RegionsInfoV1Output defines model for RegionsInfoV1_Output.
+type RegionsInfoV1Output struct {
 	All struct {
 		SmartGroup []struct {
-			Code RegionsInfoOutputAllSmartGroupCode `json:"code"`
-			Name string                             `json:"name"`
-			Type RegionsInfoOutputAllSmartGroupType `json:"type"`
+			Code RegionsInfoV1OutputAllSmartGroupCode `json:"code"`
+			Name string                               `json:"name"`
+			Type RegionsInfoV1OutputAllSmartGroupType `json:"type"`
 		} `json:"smartGroup"`
 		Specific []struct {
-			Code     RegionsInfoOutputAllSpecificCode     `json:"code"`
-			Name     string                               `json:"name"`
-			Provider RegionsInfoOutputAllSpecificProvider `json:"provider"`
-			Status   *RegionsInfoOutputAllSpecificStatus  `json:"status,omitempty"`
-			Type     RegionsInfoOutputAllSpecificType     `json:"type"`
+			Code     RegionsInfoV1OutputAllSpecificCode     `json:"code"`
+			Name     string                                 `json:"name"`
+			Provider RegionsInfoV1OutputAllSpecificProvider `json:"provider"`
+			Status   *RegionsInfoV1OutputAllSpecificStatus  `json:"status,omitempty"`
+			Type     RegionsInfoV1OutputAllSpecificType     `json:"type"`
 		} `json:"specific"`
 	} `json:"all"`
 	Recommendations struct {
 		SmartGroup struct {
-			Code RegionsInfoOutputRecommendationsSmartGroupCode `json:"code"`
-			Name string                                         `json:"name"`
-			Type RegionsInfoOutputRecommendationsSmartGroupType `json:"type"`
+			Code RegionsInfoV1OutputRecommendationsSmartGroupCode `json:"code"`
+			Name string                                           `json:"name"`
+			Type RegionsInfoV1OutputRecommendationsSmartGroupType `json:"type"`
 		} `json:"smartGroup"`
 		Specific []struct {
-			Code     RegionsInfoOutputRecommendationsSpecificCode     `json:"code"`
-			Name     string                                           `json:"name"`
-			Provider RegionsInfoOutputRecommendationsSpecificProvider `json:"provider"`
-			Status   *RegionsInfoOutputRecommendationsSpecificStatus  `json:"status,omitempty"`
-			Type     RegionsInfoOutputRecommendationsSpecificType     `json:"type"`
+			Code     RegionsInfoV1OutputRecommendationsSpecificCode     `json:"code"`
+			Name     string                                             `json:"name"`
+			Provider RegionsInfoV1OutputRecommendationsSpecificProvider `json:"provider"`
+			Status   *RegionsInfoV1OutputRecommendationsSpecificStatus  `json:"status,omitempty"`
+			Type     RegionsInfoV1OutputRecommendationsSpecificType     `json:"type"`
 		} `json:"specific"`
 	} `json:"recommendations"`
 }
 
-// RegionsInfoOutputAllSmartGroupCode defines model for RegionsInfoOutput.All.SmartGroup.Code.
-type RegionsInfoOutputAllSmartGroupCode string
+// RegionsInfoV1OutputAllSmartGroupCode defines model for RegionsInfoV1Output.All.SmartGroup.Code.
+type RegionsInfoV1OutputAllSmartGroupCode string
 
-// RegionsInfoOutputAllSmartGroupType defines model for RegionsInfoOutput.All.SmartGroup.Type.
-type RegionsInfoOutputAllSmartGroupType string
+// RegionsInfoV1OutputAllSmartGroupType defines model for RegionsInfoV1Output.All.SmartGroup.Type.
+type RegionsInfoV1OutputAllSmartGroupType string
 
-// RegionsInfoOutputAllSpecificCode defines model for RegionsInfoOutput.All.Specific.Code.
-type RegionsInfoOutputAllSpecificCode string
+// RegionsInfoV1OutputAllSpecificCode defines model for RegionsInfoV1Output.All.Specific.Code.
+type RegionsInfoV1OutputAllSpecificCode string
 
-// RegionsInfoOutputAllSpecificProvider defines model for RegionsInfoOutput.All.Specific.Provider.
-type RegionsInfoOutputAllSpecificProvider string
+// RegionsInfoV1OutputAllSpecificProvider defines model for RegionsInfoV1Output.All.Specific.Provider.
+type RegionsInfoV1OutputAllSpecificProvider string
 
-// RegionsInfoOutputAllSpecificStatus defines model for RegionsInfoOutput.All.Specific.Status.
-type RegionsInfoOutputAllSpecificStatus string
+// RegionsInfoV1OutputAllSpecificStatus defines model for RegionsInfoV1Output.All.Specific.Status.
+type RegionsInfoV1OutputAllSpecificStatus string
 
-// RegionsInfoOutputAllSpecificType defines model for RegionsInfoOutput.All.Specific.Type.
-type RegionsInfoOutputAllSpecificType string
+// RegionsInfoV1OutputAllSpecificType defines model for RegionsInfoV1Output.All.Specific.Type.
+type RegionsInfoV1OutputAllSpecificType string
 
-// RegionsInfoOutputRecommendationsSmartGroupCode defines model for RegionsInfoOutput.Recommendations.SmartGroup.Code.
-type RegionsInfoOutputRecommendationsSmartGroupCode string
+// RegionsInfoV1OutputRecommendationsSmartGroupCode defines model for RegionsInfoV1Output.Recommendations.SmartGroup.Code.
+type RegionsInfoV1OutputRecommendationsSmartGroupCode string
 
-// RegionsInfoOutputRecommendationsSmartGroupType defines model for RegionsInfoOutput.Recommendations.SmartGroup.Type.
-type RegionsInfoOutputRecommendationsSmartGroupType string
+// RegionsInfoV1OutputRecommendationsSmartGroupType defines model for RegionsInfoV1Output.Recommendations.SmartGroup.Type.
+type RegionsInfoV1OutputRecommendationsSmartGroupType string
 
-// RegionsInfoOutputRecommendationsSpecificCode defines model for RegionsInfoOutput.Recommendations.Specific.Code.
-type RegionsInfoOutputRecommendationsSpecificCode string
+// RegionsInfoV1OutputRecommendationsSpecificCode defines model for RegionsInfoV1Output.Recommendations.Specific.Code.
+type RegionsInfoV1OutputRecommendationsSpecificCode string
 
-// RegionsInfoOutputRecommendationsSpecificProvider defines model for RegionsInfoOutput.Recommendations.Specific.Provider.
-type RegionsInfoOutputRecommendationsSpecificProvider string
+// RegionsInfoV1OutputRecommendationsSpecificProvider defines model for RegionsInfoV1Output.Recommendations.Specific.Provider.
+type RegionsInfoV1OutputRecommendationsSpecificProvider string
 
-// RegionsInfoOutputRecommendationsSpecificStatus defines model for RegionsInfoOutput.Recommendations.Specific.Status.
-type RegionsInfoOutputRecommendationsSpecificStatus string
+// RegionsInfoV1OutputRecommendationsSpecificStatus defines model for RegionsInfoV1Output.Recommendations.Specific.Status.
+type RegionsInfoV1OutputRecommendationsSpecificStatus string
 
-// RegionsInfoOutputRecommendationsSpecificType defines model for RegionsInfoOutput.Recommendations.Specific.Type.
-type RegionsInfoOutputRecommendationsSpecificType string
+// RegionsInfoV1OutputRecommendationsSpecificType defines model for RegionsInfoV1Output.Recommendations.Specific.Type.
+type RegionsInfoV1OutputRecommendationsSpecificType string
 
 // RemoveNetworkBanRequest Example: {"ipv4_addresses":["203.0.113.10"],"requester_ip":false}
 type RemoveNetworkBanRequest struct {
@@ -7540,6 +7725,7 @@ type UpdateAuthConfigBody struct {
 	ExternalDiscordEnabled                                *bool                                           `json:"external_discord_enabled,omitempty"`
 	ExternalDiscordSecret                                 *string                                         `json:"external_discord_secret,omitempty"`
 	ExternalEmailEnabled                                  *bool                                           `json:"external_email_enabled,omitempty"`
+	ExternalEmailMagicLinkDisabled                        *bool                                           `json:"external_email_magic_link_disabled,omitempty"`
 	ExternalFacebookClientId                              *string                                         `json:"external_facebook_client_id,omitempty"`
 	ExternalFacebookEmailOptional                         *bool                                           `json:"external_facebook_email_optional,omitempty"`
 	ExternalFacebookEnabled                               *bool                                           `json:"external_facebook_enabled,omitempty"`
@@ -8037,8 +8223,17 @@ type UpdateRealtimeConfigBody struct {
 	Suspend *bool `json:"suspend,omitempty"`
 }
 
-// UpdateRunStatusBody Example: {"clone":"RUNNING","configure":"RUNNING","deploy":"CREATED","migrate":"RUNNING"}
+// UpdateRunStatusBody Example: {"api_errors":[{"method":"PUT","path":"/v1/projects/abcdefghijklmnopqrst/config/auth","status_code":503,"step":"configure"}],"clone":"RUNNING","configure":"RUNNING","deploy":"CREATED","migrate":"RUNNING"}
 type UpdateRunStatusBody struct {
+	// ApiErrors Management API errors of the run so far. For each step whose status is in the request, these replace its stored errors, or clear them if none are listed. Errors of a step without a status in the request are ignored.
+	ApiErrors *[]struct {
+		Method string `json:"method"`
+		Path   string `json:"path"`
+
+		// StatusCode HTTP status code of the response, or 0 if the request timed out
+		StatusCode int                              `json:"status_code"`
+		Step       UpdateRunStatusBodyApiErrorsStep `json:"step"`
+	} `json:"api_errors,omitempty"`
 	Clone     *UpdateRunStatusBodyClone     `json:"clone,omitempty"`
 	Configure *UpdateRunStatusBodyConfigure `json:"configure,omitempty"`
 	Deploy    *UpdateRunStatusBodyDeploy    `json:"deploy,omitempty"`
@@ -8047,6 +8242,9 @@ type UpdateRunStatusBody struct {
 	Pull      *UpdateRunStatusBodyPull      `json:"pull,omitempty"`
 	Seed      *UpdateRunStatusBodySeed      `json:"seed,omitempty"`
 }
+
+// UpdateRunStatusBodyApiErrorsStep defines model for UpdateRunStatusBody.ApiErrors.Step.
+type UpdateRunStatusBodyApiErrorsStep string
 
 // UpdateRunStatusBodyClone defines model for UpdateRunStatusBody.Clone.
 type UpdateRunStatusBodyClone string
@@ -8194,11 +8392,32 @@ type V1CreateMigrationBody struct {
 
 // V1CreateProjectBody Example: {"db_pass":"correct-horse-battery-staple","name":"acme-prod","organization_slug":"tsrqponmlkjihgfedcba","region":"us-east-1"}
 type V1CreateProjectBody struct {
+	// AuthSiteUrl URL of the authentication site.
+	AuthSiteUrl *string `json:"auth_site_url,omitempty"`
+
+	// DataApiExposedSchemas Schemas exposed by the data API.
+	DataApiExposedSchemas *[]string `json:"data_api_exposed_schemas,omitempty"`
+
+	// DataApiRevokeDefaultPrivileges Force revoke default privileges for the data API. This flag will be ignored if the organization enforces `true` by default, and cannot be overridden.
+	DataApiRevokeDefaultPrivileges *bool `json:"data_api_revoke_default_privileges,omitempty"`
+
+	// DataApiUseApiSchema Whether to use the API schema for the data API.
+	DataApiUseApiSchema *bool `json:"data_api_use_api_schema,omitempty"`
+
 	// DbPass Database password
 	DbPass string `json:"db_pass"`
 
+	// DbSql Initial SQL to run on the database. Limited to 1024 characters (1 KiB). For complex database changes, please use migrations https://supabase.com/docs/guides/deployment/database-migrations
+	DbSql *string `json:"db_sql,omitempty"`
+
 	// DesiredInstanceSize Desired instance size. Omit this field to always default to the smallest possible size.
 	DesiredInstanceSize *V1CreateProjectBodyDesiredInstanceSize `json:"desired_instance_size,omitempty"`
+
+	// GithubInstallationId GitHub installation ID for linkage. Must first grant access to the repository on the Dashboard.
+	GithubInstallationId *int `json:"github_installation_id,omitempty"`
+
+	// GithubRepositoryId GitHub repository ID for linkage. Must first grant access to the repository on the Dashboard.
+	GithubRepositoryId *int `json:"github_repository_id,omitempty"`
 
 	// HighAvailability [Experimental] Whether to enable high availability for the project.
 	HighAvailability *bool `json:"high_availability,omitempty"`
@@ -8296,11 +8515,11 @@ type V1GetMigrationResponseOutput struct {
 type V1GetUsageApiCountResponseOutput struct {
 	Error  *V1GetUsageApiCountResponseOutput_Error `json:"error,omitempty"`
 	Result *[]struct {
-		Timestamp             time.Time `json:"timestamp"`
-		TotalAuthRequests     float32   `json:"total_auth_requests"`
-		TotalRealtimeRequests float32   `json:"total_realtime_requests"`
-		TotalRestRequests     float32   `json:"total_rest_requests"`
-		TotalStorageRequests  float32   `json:"total_storage_requests"`
+		Timestamp             string  `json:"timestamp"`
+		TotalAuthRequests     float32 `json:"total_auth_requests"`
+		TotalRealtimeRequests float32 `json:"total_realtime_requests"`
+		TotalRestRequests     float32 `json:"total_rest_requests"`
+		TotalStorageRequests  float32 `json:"total_storage_requests"`
 	} `json:"result,omitempty"`
 }
 
@@ -8455,6 +8674,27 @@ type V1PgbouncerConfigResponseOutput struct {
 // V1PgbouncerConfigResponseOutputPoolMode defines model for V1PgbouncerConfigResponseOutput.PoolMode.
 type V1PgbouncerConfigResponseOutputPoolMode string
 
+// V1PostProjectLogsBody Request body for searching project logs with POST body
+//
+// Example: {"iso_timestamp_end":"2025-03-01T23:59:59Z","iso_timestamp_start":"2025-03-01T00:00:00Z","sql":"select event_message from edge_logs limit 10"}
+type V1PostProjectLogsBody struct {
+	// IsoTimestampEnd Example: 2025-03-01T23:59:59Z
+	IsoTimestampEnd *time.Time `json:"iso_timestamp_end,omitempty"`
+
+	// IsoTimestampStart Example: 2025-03-01T00:00:00Z
+	IsoTimestampStart *time.Time `json:"iso_timestamp_start,omitempty"`
+
+	// Lql Custom LQL query to execute on the logs. See [querying logs](https://supabase.com/docs/guides/monitoring-and-debugging/logs#querying-with-the-logs-explorer) for more details.
+	//
+	// Example: s:event_message
+	Lql *string `json:"lql,omitempty"`
+
+	// Sql Custom SQL query to execute on the logs. See [querying logs](https://supabase.com/docs/guides/monitoring-and-debugging/logs#querying-with-the-logs-explorer) for more details.
+	//
+	// Example: select event_message from edge_logs limit 10
+	Sql *string `json:"sql,omitempty"`
+}
+
 // V1PostgrestConfigResponseOutput defines model for V1PostgrestConfigResponse_Output.
 type V1PostgrestConfigResponseOutput struct {
 	DbExtraSearchPath string `json:"db_extra_search_path"`
@@ -8463,9 +8703,15 @@ type V1PostgrestConfigResponseOutput struct {
 	DbPool *int `json:"db_pool"`
 
 	// DbPoolAcquisitionTimeout If `null`, the value is automatically configured to 10.
-	DbPoolAcquisitionTimeout *int   `json:"db_pool_acquisition_timeout"`
-	DbSchema                 string `json:"db_schema"`
-	MaxRows                  int    `json:"max_rows"`
+	DbPoolAcquisitionTimeout *int `json:"db_pool_acquisition_timeout"`
+
+	// DbPoolMaxIdletime If `null`, the value is automatically configured to 30.
+	DbPoolMaxIdletime *int `json:"db_pool_max_idletime"`
+
+	// DbPoolMaxLifetime If `null`, the value is automatically configured to 1800.
+	DbPoolMaxLifetime *int   `json:"db_pool_max_lifetime"`
+	DbSchema          string `json:"db_schema"`
+	MaxRows           int    `json:"max_rows"`
 }
 
 // V1ProfileResponseOutput defines model for V1ProfileResponse_Output.
@@ -8602,10 +8848,13 @@ type V1ProjectWithDatabaseResponseOutput struct {
 // V1ProjectWithDatabaseResponseOutputStatus defines model for V1ProjectWithDatabaseResponseOutput.Status.
 type V1ProjectWithDatabaseResponseOutputStatus string
 
-// V1ReadOnlyQueryBody Example: {"query":"select * from pg_stat_activity limit 1;"}
+// V1ReadOnlyQueryBody Example: {"disable_statement_timeout":false,"query":"select * from pg_stat_activity limit 1;"}
 type V1ReadOnlyQueryBody struct {
-	Parameters *[]interface{} `json:"parameters,omitempty"`
-	Query      string         `json:"query"`
+	// DisableStatementTimeout Disable statement timeout for the query. Role-based or global timeout
+	//         still apply https://supabase.com/docs/guides/database/postgres/timeouts
+	DisableStatementTimeout *bool          `json:"disable_statement_timeout,omitempty"`
+	Parameters              *[]interface{} `json:"parameters,omitempty"`
+	Query                   string         `json:"query"`
 }
 
 // V1RestoreBackupBody Example: {"id":12345}
@@ -8633,11 +8882,14 @@ type V1RestorePointResponse struct {
 // V1RestorePointResponseStatus defines model for V1RestorePointResponse.Status.
 type V1RestorePointResponseStatus string
 
-// V1RunQueryBody Example: {"query":"select * from pg_stat_activity limit 1;","read_only":true}
+// V1RunQueryBody Example: {"disable_statement_timeout":false,"query":"select * from pg_stat_activity limit 1;","read_only":true}
 type V1RunQueryBody struct {
-	Parameters *[]interface{} `json:"parameters,omitempty"`
-	Query      string         `json:"query"`
-	ReadOnly   *bool          `json:"read_only,omitempty"`
+	// DisableStatementTimeout Disable statement timeout for the query. Role-based or global timeout
+	//         still apply https://supabase.com/docs/guides/database/postgres/timeouts
+	DisableStatementTimeout *bool          `json:"disable_statement_timeout,omitempty"`
+	Parameters              *[]interface{} `json:"parameters,omitempty"`
+	Query                   string         `json:"query"`
+	ReadOnly                *bool          `json:"read_only,omitempty"`
 }
 
 // V1ServiceHealthResponseOutput defines model for V1ServiceHealthResponse_Output.
@@ -8712,8 +8964,37 @@ type V1UpdateBackupScheduleBody struct {
 	ScheduleFor string `json:"schedule_for"`
 }
 
-// V1UpdateFunctionBody Example: {"body":"Deno.serve(() =\u003e new Response('Hello again!'))","name":"Hello World","verify_jwt":true}
-type V1UpdateFunctionBody struct {
+// V1UpdateFunctionBodyEszip Raw Brotli-compressed ESZIP binary file.
+//
+// **Validation requirements** - The file must start with the four magic bytes `EZBR` (hex: `45 5A 42 52`).
+// - The `ezbr_sha256` query parameter must contain the SHA-256 hash of the uploaded ESZIP payload.
+//
+// **Example**
+// ```javascript
+// import { readFile } from 'node:fs/promises';
+// import { brotliCompress } from 'node:zlib';
+// import { promisify } from 'node:util';
+// import { createHash } from 'node:crypto';
+//
+// const compress = promisify(brotliCompress);
+// const marker = Buffer.from('EZBR', 'ascii');
+//
+// const file = await readFile('./function.eszip');
+// const compressed = await compress(file);
+//
+// const payload = Buffer.concat([marker, compressed]);
+//
+// const ezbr_sha256 = createHash('sha256')
+//
+//	.update(payload)
+//	.digest('hex');
+//
+// console.log(ezbr_sha256);
+// ```
+type V1UpdateFunctionBodyEszip = openapi_types.File
+
+// V1UpdateFunctionBodyJson Example: {"body":"Deno.serve(() =\u003e new Response('Hello again!'))","name":"Hello World","verify_jwt":true}
+type V1UpdateFunctionBodyJson struct {
 	Body      *string `json:"body,omitempty"`
 	Name      *string `json:"name,omitempty"`
 	VerifyJwt *bool   `json:"verify_jwt,omitempty"`
@@ -8734,6 +9015,8 @@ type V1UpdatePostgrestConfigBody struct {
 	DbExtraSearchPath        *string `json:"db_extra_search_path,omitempty"`
 	DbPool                   *int    `json:"db_pool,omitempty"`
 	DbPoolAcquisitionTimeout *int    `json:"db_pool_acquisition_timeout,omitempty"`
+	DbPoolMaxIdletime        *int    `json:"db_pool_max_idletime,omitempty"`
+	DbPoolMaxLifetime        *int    `json:"db_pool_max_lifetime,omitempty"`
 	DbSchema                 *string `json:"db_schema,omitempty"`
 	MaxRows                  *int    `json:"max_rows,omitempty"`
 }
@@ -10806,6 +11089,32 @@ func (t *ProjectUpgradeEligibilityResponseOutput_ValidationErrors_Item) MergePro
 	return err
 }
 
+// AsProjectUpgradeEligibilityResponseOutputValidationErrors10 returns the union data inside the ProjectUpgradeEligibilityResponseOutput_ValidationErrors_Item as a ProjectUpgradeEligibilityResponseOutputValidationErrors10
+func (t ProjectUpgradeEligibilityResponseOutput_ValidationErrors_Item) AsProjectUpgradeEligibilityResponseOutputValidationErrors10() (ProjectUpgradeEligibilityResponseOutputValidationErrors10, error) {
+	var body ProjectUpgradeEligibilityResponseOutputValidationErrors10
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromProjectUpgradeEligibilityResponseOutputValidationErrors10 overwrites any union data inside the ProjectUpgradeEligibilityResponseOutput_ValidationErrors_Item as the provided ProjectUpgradeEligibilityResponseOutputValidationErrors10
+func (t *ProjectUpgradeEligibilityResponseOutput_ValidationErrors_Item) FromProjectUpgradeEligibilityResponseOutputValidationErrors10(v ProjectUpgradeEligibilityResponseOutputValidationErrors10) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeProjectUpgradeEligibilityResponseOutputValidationErrors10 performs a merge with any union data inside the ProjectUpgradeEligibilityResponseOutput_ValidationErrors_Item, using the provided ProjectUpgradeEligibilityResponseOutputValidationErrors10
+func (t *ProjectUpgradeEligibilityResponseOutput_ValidationErrors_Item) MergeProjectUpgradeEligibilityResponseOutputValidationErrors10(v ProjectUpgradeEligibilityResponseOutputValidationErrors10) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 func (t ProjectUpgradeEligibilityResponseOutput_ValidationErrors_Item) MarshalJSON() ([]byte, error) {
 	b, err := t.union.MarshalJSON()
 	return b, err
@@ -10910,6 +11219,32 @@ func (t *ProjectUpgradeEligibilityResponseOutput_Warnings_Item) FromProjectUpgra
 
 // MergeProjectUpgradeEligibilityResponseOutputWarnings3 performs a merge with any union data inside the ProjectUpgradeEligibilityResponseOutput_Warnings_Item, using the provided ProjectUpgradeEligibilityResponseOutputWarnings3
 func (t *ProjectUpgradeEligibilityResponseOutput_Warnings_Item) MergeProjectUpgradeEligibilityResponseOutputWarnings3(v ProjectUpgradeEligibilityResponseOutputWarnings3) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsProjectUpgradeEligibilityResponseOutputWarnings4 returns the union data inside the ProjectUpgradeEligibilityResponseOutput_Warnings_Item as a ProjectUpgradeEligibilityResponseOutputWarnings4
+func (t ProjectUpgradeEligibilityResponseOutput_Warnings_Item) AsProjectUpgradeEligibilityResponseOutputWarnings4() (ProjectUpgradeEligibilityResponseOutputWarnings4, error) {
+	var body ProjectUpgradeEligibilityResponseOutputWarnings4
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromProjectUpgradeEligibilityResponseOutputWarnings4 overwrites any union data inside the ProjectUpgradeEligibilityResponseOutput_Warnings_Item as the provided ProjectUpgradeEligibilityResponseOutputWarnings4
+func (t *ProjectUpgradeEligibilityResponseOutput_Warnings_Item) FromProjectUpgradeEligibilityResponseOutputWarnings4(v ProjectUpgradeEligibilityResponseOutputWarnings4) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeProjectUpgradeEligibilityResponseOutputWarnings4 performs a merge with any union data inside the ProjectUpgradeEligibilityResponseOutput_Warnings_Item, using the provided ProjectUpgradeEligibilityResponseOutputWarnings4
+func (t *ProjectUpgradeEligibilityResponseOutput_Warnings_Item) MergeProjectUpgradeEligibilityResponseOutputWarnings4(v ProjectUpgradeEligibilityResponseOutputWarnings4) error {
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err

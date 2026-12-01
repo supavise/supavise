@@ -153,7 +153,6 @@ var routeRules = []routeRule{
 	rule("", "/platform/telemetry/**", nAny),
 	rule("", "/platform/feedback/**", nAny),
 	rule("", "/platform/support/**", nAny),
-	rule("", "/platform/status", nAny),
 	rule("", "/platform/reset-password", nAny),
 	rule("", "/platform/update-email", nAny),
 	rule("", "/platform/signup", nAny),
@@ -363,6 +362,7 @@ var routeRules = []routeRule{
 	// ---- projects: functions ----
 	rule("R", "/v1/projects/{ref}/functions/**", chk(members.ActFunctionsRead, members.ResAny)),
 	rule("W", "/v1/projects/{ref}/functions/**", chk(members.ActFunctionsWrite, members.ResAny)),
+	rule("W", "/v2/projects/{ref}/functions/**", chk(members.ActFunctionsWrite, members.ResAny)),
 
 	// ---- projects: saved content (SQL snippets, reports, notebooks): a Developer or Read-only member may change only their own; the handlers check the item ----
 	rule("R", "/platform/projects/{ref}/content/**", chk(members.ActRead, UC)),
@@ -376,6 +376,8 @@ var routeRules = []routeRule{
 
 	// ---- projects: logs, branches ----
 	rule("POST", "/platform/projects/{ref}/analytics/endpoints/**", chk(members.ActAnalyticsRead, "logflare")),
+	// POST /v1/projects/{ref}/analytics/endpoints/logs carries the query in its body but only reads.
+	rule("POST", "/v1/projects/{ref}/analytics/endpoints/**", chk(members.ActAnalyticsRead, "logflare")),
 	rule("R", "/platform/projects/{ref}/analytics/**", chk(members.ActAnalyticsRead, "logflare")),
 	rule("W", "/platform/projects/{ref}/analytics/**", chk(members.ActAnalyticsAdminWrite, "logflare")),
 	rule("W", "/v2/projects/{ref}/analytics/**", chk(members.ActAnalyticsAdminWrite, "logflare")),

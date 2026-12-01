@@ -133,7 +133,7 @@ func (s *Service) Describe(ctx context.Context, authID string) (*AuthorizationVi
 		return nil, err
 	}
 	v := &AuthorizationView{
-		Name: app.Name, Website: app.Website, Icon: app.Icon, Domain: redirectHost(a.RedirectURI),
+		AppID: app.ID, Name: app.Name, Website: app.Website, Icon: app.Icon, Domain: redirectHost(a.RedirectURI),
 		RedirectURI: a.RedirectURI, ExpiresAt: a.ExpiresAt,
 		Scopes: NormalizeScopes(IntersectScopes(a.Scopes, app.Scopes)), RegistrationType: app.RegistrationType,
 	}

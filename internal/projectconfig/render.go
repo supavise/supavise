@@ -49,6 +49,9 @@ func RenderAuth(ref string, set Values, version int64, templateBase, externalURL
 			if h > 0 { // GoTrue refuses a zero timebox; hosted treats 0 as off
 				env[f.Env] = strconv.FormatFloat(h, 'f', -1, 64) + "h"
 			}
+		case f.Name == "external_email_magic_link_disabled":
+			// Hosted names the switch off, GoTrue names it on.
+			env[f.Env] = strconv.FormatBool(!set.Bool(f.Name))
 		case f.Name == "sms_test_otp":
 			s, _ := v.(string)
 			env[f.Env] = strings.ReplaceAll(strings.TrimRight(s, ","), "=", ":") // envconfig maps are key:value
@@ -112,7 +115,7 @@ func RenderPostgREST(set Values, jwtExp int64) map[string]string {
 			continue
 		}
 		switch f.Name {
-		case "db_pool", "db_pool_acquisition_timeout":
+		case "db_pool", "db_pool_acquisition_timeout", "db_pool_max_lifetime", "db_pool_max_idletime":
 			if n, _ := set.Int(f.Name); n == 0 {
 				continue // 0 means "default" in the API; PostgREST needs at least 1
 			}

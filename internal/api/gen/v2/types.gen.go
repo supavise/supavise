@@ -15,6 +15,7 @@ import (
 // Defines values for APIErrorObjectCode.
 const (
 	APIErrorObjectCodeAgenticCredentialNotFound                 APIErrorObjectCode = "agentic_credential_not_found"
+	APIErrorObjectCodeBackupUnsupported                         APIErrorObjectCode = "backup_unsupported"
 	APIErrorObjectCodeBadRequest                                APIErrorObjectCode = "bad_request"
 	APIErrorObjectCodeBranchAdminRequired                       APIErrorObjectCode = "branch_admin_required"
 	APIErrorObjectCodeComputeBuildContextTooLarge               APIErrorObjectCode = "compute_build_context_too_large"
@@ -25,11 +26,19 @@ const (
 	APIErrorObjectCodeComputeNotEnabled                         APIErrorObjectCode = "compute_not_enabled"
 	APIErrorObjectCodeComputeRequestRejected                    APIErrorObjectCode = "compute_request_rejected"
 	APIErrorObjectCodeComputeUnavailable                        APIErrorObjectCode = "compute_unavailable"
+	APIErrorObjectCodeConflict                                  APIErrorObjectCode = "conflict"
 	APIErrorObjectCodeDeliveryNotFound                          APIErrorObjectCode = "delivery_not_found"
 	APIErrorObjectCodeEndpointDisabled                          APIErrorObjectCode = "endpoint_disabled"
 	APIErrorObjectCodeEndpointEventTypeNotSubscribed            APIErrorObjectCode = "endpoint_event_type_not_subscribed"
 	APIErrorObjectCodeEndpointNotFound                          APIErrorObjectCode = "endpoint_not_found"
 	APIErrorObjectCodeEndpointUrlUnresolvable                   APIErrorObjectCode = "endpoint_url_unresolvable"
+	APIErrorObjectCodeEnvironmentDeployLaunchFailed             APIErrorObjectCode = "environment_deploy_launch_failed"
+	APIErrorObjectCodeEnvironmentDeployPartiallyFailed          APIErrorObjectCode = "environment_deploy_partially_failed"
+	APIErrorObjectCodeEnvironmentRootProjectRequired            APIErrorObjectCode = "environment_root_project_required"
+	APIErrorObjectCodeEnvironmentSecretNotFound                 APIErrorObjectCode = "environment_secret_not_found"
+	APIErrorObjectCodeEnvironmentVariableAlreadyExists          APIErrorObjectCode = "environment_variable_already_exists"
+	APIErrorObjectCodeEnvironmentVariableLimitReached           APIErrorObjectCode = "environment_variable_limit_reached"
+	APIErrorObjectCodeEnvironmentVariableNotFound               APIErrorObjectCode = "environment_variable_not_found"
 	APIErrorObjectCodeForbidden                                 APIErrorObjectCode = "forbidden"
 	APIErrorObjectCodeInternalServerError                       APIErrorObjectCode = "internal_server_error"
 	APIErrorObjectCodeNotFound                                  APIErrorObjectCode = "not_found"
@@ -40,6 +49,7 @@ const (
 	APIErrorObjectCodeNotebookSortInvalid                       APIErrorObjectCode = "notebook_sort_invalid"
 	APIErrorObjectCodeOrganizationInvitationEmailDeliveryFailed APIErrorObjectCode = "organization_invitation_email_delivery_failed"
 	APIErrorObjectCodeOrganizationInvitationsPartiallyFailed    APIErrorObjectCode = "organization_invitations_partially_failed"
+	APIErrorObjectCodeOrganizationInviterEmailMissing           APIErrorObjectCode = "organization_inviter_email_missing"
 	APIErrorObjectCodeOrganizationRoleNameInvalid               APIErrorObjectCode = "organization_role_name_invalid"
 	APIErrorObjectCodeOrganizationRoleNotEntitled               APIErrorObjectCode = "organization_role_not_entitled"
 	APIErrorObjectCodePaginationCursorInvalid                   APIErrorObjectCode = "pagination_cursor_invalid"
@@ -53,6 +63,14 @@ const (
 	APIErrorObjectCodeRequestTooLarge                           APIErrorObjectCode = "request_too_large"
 	APIErrorObjectCodeUnauthorized                              APIErrorObjectCode = "unauthorized"
 	APIErrorObjectCodeValidationFailed                          APIErrorObjectCode = "validation_failed"
+	APIErrorObjectCodeWarehouseLifecycleConflict                APIErrorObjectCode = "warehouse_lifecycle_conflict"
+	APIErrorObjectCodeWarehouseMetricsUnavailable               APIErrorObjectCode = "warehouse_metrics_unavailable"
+	APIErrorObjectCodeWarehouseNotFound                         APIErrorObjectCode = "warehouse_not_found"
+	APIErrorObjectCodeWarehouseSelectionChanged                 APIErrorObjectCode = "warehouse_selection_changed"
+	APIErrorObjectCodeWarehouseSelectionConflict                APIErrorObjectCode = "warehouse_selection_conflict"
+	APIErrorObjectCodeWarehouseSelectionEmpty                   APIErrorObjectCode = "warehouse_selection_empty"
+	APIErrorObjectCodeWarehouseSetupInvalid                     APIErrorObjectCode = "warehouse_setup_invalid"
+	APIErrorObjectCodeWarehouseSetupUnavailable                 APIErrorObjectCode = "warehouse_setup_unavailable"
 	APIErrorObjectCodeWebhooksAccessDisabled                    APIErrorObjectCode = "webhooks_access_disabled"
 )
 
@@ -60,6 +78,8 @@ const (
 func (e APIErrorObjectCode) Valid() bool {
 	switch e {
 	case APIErrorObjectCodeAgenticCredentialNotFound:
+		return true
+	case APIErrorObjectCodeBackupUnsupported:
 		return true
 	case APIErrorObjectCodeBadRequest:
 		return true
@@ -81,6 +101,8 @@ func (e APIErrorObjectCode) Valid() bool {
 		return true
 	case APIErrorObjectCodeComputeUnavailable:
 		return true
+	case APIErrorObjectCodeConflict:
+		return true
 	case APIErrorObjectCodeDeliveryNotFound:
 		return true
 	case APIErrorObjectCodeEndpointDisabled:
@@ -90,6 +112,20 @@ func (e APIErrorObjectCode) Valid() bool {
 	case APIErrorObjectCodeEndpointNotFound:
 		return true
 	case APIErrorObjectCodeEndpointUrlUnresolvable:
+		return true
+	case APIErrorObjectCodeEnvironmentDeployLaunchFailed:
+		return true
+	case APIErrorObjectCodeEnvironmentDeployPartiallyFailed:
+		return true
+	case APIErrorObjectCodeEnvironmentRootProjectRequired:
+		return true
+	case APIErrorObjectCodeEnvironmentSecretNotFound:
+		return true
+	case APIErrorObjectCodeEnvironmentVariableAlreadyExists:
+		return true
+	case APIErrorObjectCodeEnvironmentVariableLimitReached:
+		return true
+	case APIErrorObjectCodeEnvironmentVariableNotFound:
 		return true
 	case APIErrorObjectCodeForbidden:
 		return true
@@ -110,6 +146,8 @@ func (e APIErrorObjectCode) Valid() bool {
 	case APIErrorObjectCodeOrganizationInvitationEmailDeliveryFailed:
 		return true
 	case APIErrorObjectCodeOrganizationInvitationsPartiallyFailed:
+		return true
+	case APIErrorObjectCodeOrganizationInviterEmailMissing:
 		return true
 	case APIErrorObjectCodeOrganizationRoleNameInvalid:
 		return true
@@ -137,7 +175,107 @@ func (e APIErrorObjectCode) Valid() bool {
 		return true
 	case APIErrorObjectCodeValidationFailed:
 		return true
+	case APIErrorObjectCodeWarehouseLifecycleConflict:
+		return true
+	case APIErrorObjectCodeWarehouseMetricsUnavailable:
+		return true
+	case APIErrorObjectCodeWarehouseNotFound:
+		return true
+	case APIErrorObjectCodeWarehouseSelectionChanged:
+		return true
+	case APIErrorObjectCodeWarehouseSelectionConflict:
+		return true
+	case APIErrorObjectCodeWarehouseSelectionEmpty:
+		return true
+	case APIErrorObjectCodeWarehouseSetupInvalid:
+		return true
+	case APIErrorObjectCodeWarehouseSetupUnavailable:
+		return true
 	case APIErrorObjectCodeWebhooksAccessDisabled:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CloneStatusResponseOutputDataAttributesStatus.
+const (
+	CloneStatusResponseOutputDataAttributesStatusCOMPLETED  CloneStatusResponseOutputDataAttributesStatus = "COMPLETED"
+	CloneStatusResponseOutputDataAttributesStatusFAILED     CloneStatusResponseOutputDataAttributesStatus = "FAILED"
+	CloneStatusResponseOutputDataAttributesStatusINPROGRESS CloneStatusResponseOutputDataAttributesStatus = "IN_PROGRESS"
+	CloneStatusResponseOutputDataAttributesStatusREMOVED    CloneStatusResponseOutputDataAttributesStatus = "REMOVED"
+)
+
+// Valid indicates whether the value is a known member of the CloneStatusResponseOutputDataAttributesStatus enum.
+func (e CloneStatusResponseOutputDataAttributesStatus) Valid() bool {
+	switch e {
+	case CloneStatusResponseOutputDataAttributesStatusCOMPLETED:
+		return true
+	case CloneStatusResponseOutputDataAttributesStatusFAILED:
+		return true
+	case CloneStatusResponseOutputDataAttributesStatusINPROGRESS:
+		return true
+	case CloneStatusResponseOutputDataAttributesStatusREMOVED:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CloneStatusResponseOutputDataType.
+const (
+	ProjectCloneStatus CloneStatusResponseOutputDataType = "project_clone_status"
+)
+
+// Valid indicates whether the value is a known member of the CloneStatusResponseOutputDataType enum.
+func (e CloneStatusResponseOutputDataType) Valid() bool {
+	switch e {
+	case ProjectCloneStatus:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CloneableBackupsResponseOutputDataAttributesStatus.
+const (
+	CloneableBackupsResponseOutputDataAttributesStatusARCHIVED  CloneableBackupsResponseOutputDataAttributesStatus = "ARCHIVED"
+	CloneableBackupsResponseOutputDataAttributesStatusCANCELLED CloneableBackupsResponseOutputDataAttributesStatus = "CANCELLED"
+	CloneableBackupsResponseOutputDataAttributesStatusCOMPLETED CloneableBackupsResponseOutputDataAttributesStatus = "COMPLETED"
+	CloneableBackupsResponseOutputDataAttributesStatusFAILED    CloneableBackupsResponseOutputDataAttributesStatus = "FAILED"
+	CloneableBackupsResponseOutputDataAttributesStatusPENDING   CloneableBackupsResponseOutputDataAttributesStatus = "PENDING"
+	CloneableBackupsResponseOutputDataAttributesStatusREMOVED   CloneableBackupsResponseOutputDataAttributesStatus = "REMOVED"
+)
+
+// Valid indicates whether the value is a known member of the CloneableBackupsResponseOutputDataAttributesStatus enum.
+func (e CloneableBackupsResponseOutputDataAttributesStatus) Valid() bool {
+	switch e {
+	case CloneableBackupsResponseOutputDataAttributesStatusARCHIVED:
+		return true
+	case CloneableBackupsResponseOutputDataAttributesStatusCANCELLED:
+		return true
+	case CloneableBackupsResponseOutputDataAttributesStatusCOMPLETED:
+		return true
+	case CloneableBackupsResponseOutputDataAttributesStatusFAILED:
+		return true
+	case CloneableBackupsResponseOutputDataAttributesStatusPENDING:
+		return true
+	case CloneableBackupsResponseOutputDataAttributesStatusREMOVED:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CloneableBackupsResponseOutputDataType.
+const (
+	ProjectCloneableBackup CloneableBackupsResponseOutputDataType = "project_cloneable_backup"
+)
+
+// Valid indicates whether the value is a known member of the CloneableBackupsResponseOutputDataType enum.
+func (e CloneableBackupsResponseOutputDataType) Valid() bool {
+	switch e {
+	case ProjectCloneableBackup:
 		return true
 	default:
 		return false
@@ -225,132 +363,75 @@ func (e CreateLogDrainRequestOpenApiDataType) Valid() bool {
 	}
 }
 
-// Defines values for ErrorResponseBodyAPIErrorObjectCode.
+// Defines values for DownloadBackupBodyDataType.
 const (
-	ErrorResponseBodyAPIErrorObjectCodeAgenticCredentialNotFound                 ErrorResponseBodyAPIErrorObjectCode = "agentic_credential_not_found"
-	ErrorResponseBodyAPIErrorObjectCodeBadRequest                                ErrorResponseBodyAPIErrorObjectCode = "bad_request"
-	ErrorResponseBodyAPIErrorObjectCodeBranchAdminRequired                       ErrorResponseBodyAPIErrorObjectCode = "branch_admin_required"
-	ErrorResponseBodyAPIErrorObjectCodeComputeBuildContextTooLarge               ErrorResponseBodyAPIErrorObjectCode = "compute_build_context_too_large"
-	ErrorResponseBodyAPIErrorObjectCodeComputeBuildInProgress                    ErrorResponseBodyAPIErrorObjectCode = "compute_build_in_progress"
-	ErrorResponseBodyAPIErrorObjectCodeComputeDeployRateLimitExceeded            ErrorResponseBodyAPIErrorObjectCode = "compute_deploy_rate_limit_exceeded"
-	ErrorResponseBodyAPIErrorObjectCodeComputeInstanceLimitExceeded              ErrorResponseBodyAPIErrorObjectCode = "compute_instance_limit_exceeded"
-	ErrorResponseBodyAPIErrorObjectCodeComputeInstanceNotFound                   ErrorResponseBodyAPIErrorObjectCode = "compute_instance_not_found"
-	ErrorResponseBodyAPIErrorObjectCodeComputeNotEnabled                         ErrorResponseBodyAPIErrorObjectCode = "compute_not_enabled"
-	ErrorResponseBodyAPIErrorObjectCodeComputeRequestRejected                    ErrorResponseBodyAPIErrorObjectCode = "compute_request_rejected"
-	ErrorResponseBodyAPIErrorObjectCodeComputeUnavailable                        ErrorResponseBodyAPIErrorObjectCode = "compute_unavailable"
-	ErrorResponseBodyAPIErrorObjectCodeDeliveryNotFound                          ErrorResponseBodyAPIErrorObjectCode = "delivery_not_found"
-	ErrorResponseBodyAPIErrorObjectCodeEndpointDisabled                          ErrorResponseBodyAPIErrorObjectCode = "endpoint_disabled"
-	ErrorResponseBodyAPIErrorObjectCodeEndpointEventTypeNotSubscribed            ErrorResponseBodyAPIErrorObjectCode = "endpoint_event_type_not_subscribed"
-	ErrorResponseBodyAPIErrorObjectCodeEndpointNotFound                          ErrorResponseBodyAPIErrorObjectCode = "endpoint_not_found"
-	ErrorResponseBodyAPIErrorObjectCodeEndpointUrlUnresolvable                   ErrorResponseBodyAPIErrorObjectCode = "endpoint_url_unresolvable"
-	ErrorResponseBodyAPIErrorObjectCodeForbidden                                 ErrorResponseBodyAPIErrorObjectCode = "forbidden"
-	ErrorResponseBodyAPIErrorObjectCodeInternalServerError                       ErrorResponseBodyAPIErrorObjectCode = "internal_server_error"
-	ErrorResponseBodyAPIErrorObjectCodeNotFound                                  ErrorResponseBodyAPIErrorObjectCode = "not_found"
-	ErrorResponseBodyAPIErrorObjectCodeNotebookCellDuplicate                     ErrorResponseBodyAPIErrorObjectCode = "notebook_cell_duplicate"
-	ErrorResponseBodyAPIErrorObjectCodeNotebookCellUnknown                       ErrorResponseBodyAPIErrorObjectCode = "notebook_cell_unknown"
-	ErrorResponseBodyAPIErrorObjectCodeNotebookDisabled                          ErrorResponseBodyAPIErrorObjectCode = "notebook_disabled"
-	ErrorResponseBodyAPIErrorObjectCodeNotebookNotFound                          ErrorResponseBodyAPIErrorObjectCode = "notebook_not_found"
-	ErrorResponseBodyAPIErrorObjectCodeNotebookSortInvalid                       ErrorResponseBodyAPIErrorObjectCode = "notebook_sort_invalid"
-	ErrorResponseBodyAPIErrorObjectCodeOrganizationInvitationEmailDeliveryFailed ErrorResponseBodyAPIErrorObjectCode = "organization_invitation_email_delivery_failed"
-	ErrorResponseBodyAPIErrorObjectCodeOrganizationInvitationsPartiallyFailed    ErrorResponseBodyAPIErrorObjectCode = "organization_invitations_partially_failed"
-	ErrorResponseBodyAPIErrorObjectCodeOrganizationRoleNameInvalid               ErrorResponseBodyAPIErrorObjectCode = "organization_role_name_invalid"
-	ErrorResponseBodyAPIErrorObjectCodeOrganizationRoleNotEntitled               ErrorResponseBodyAPIErrorObjectCode = "organization_role_not_entitled"
-	ErrorResponseBodyAPIErrorObjectCodePaginationCursorInvalid                   ErrorResponseBodyAPIErrorObjectCode = "pagination_cursor_invalid"
-	ErrorResponseBodyAPIErrorObjectCodePaymentRequired                           ErrorResponseBodyAPIErrorObjectCode = "payment_required"
-	ErrorResponseBodyAPIErrorObjectCodeProjectBranchResyncUnsupported            ErrorResponseBodyAPIErrorObjectCode = "project_branch_resync_unsupported"
-	ErrorResponseBodyAPIErrorObjectCodeProjectNotFound                           ErrorResponseBodyAPIErrorObjectCode = "project_not_found"
-	ErrorResponseBodyAPIErrorObjectCodeProjectPrivatelinkDisabled                ErrorResponseBodyAPIErrorObjectCode = "project_privatelink_disabled"
-	ErrorResponseBodyAPIErrorObjectCodeProjectTransferDisabled                   ErrorResponseBodyAPIErrorObjectCode = "project_transfer_disabled"
-	ErrorResponseBodyAPIErrorObjectCodeRateLimitExceeded                         ErrorResponseBodyAPIErrorObjectCode = "rate_limit_exceeded"
-	ErrorResponseBodyAPIErrorObjectCodeRequestTimeout                            ErrorResponseBodyAPIErrorObjectCode = "request_timeout"
-	ErrorResponseBodyAPIErrorObjectCodeRequestTooLarge                           ErrorResponseBodyAPIErrorObjectCode = "request_too_large"
-	ErrorResponseBodyAPIErrorObjectCodeUnauthorized                              ErrorResponseBodyAPIErrorObjectCode = "unauthorized"
-	ErrorResponseBodyAPIErrorObjectCodeValidationFailed                          ErrorResponseBodyAPIErrorObjectCode = "validation_failed"
-	ErrorResponseBodyAPIErrorObjectCodeWebhooksAccessDisabled                    ErrorResponseBodyAPIErrorObjectCode = "webhooks_access_disabled"
+	DownloadBackupBodyDataTypeProjectBackupFileUrl DownloadBackupBodyDataType = "project_backup_file_url"
 )
 
-// Valid indicates whether the value is a known member of the ErrorResponseBodyAPIErrorObjectCode enum.
-func (e ErrorResponseBodyAPIErrorObjectCode) Valid() bool {
+// Valid indicates whether the value is a known member of the DownloadBackupBodyDataType enum.
+func (e DownloadBackupBodyDataType) Valid() bool {
 	switch e {
-	case ErrorResponseBodyAPIErrorObjectCodeAgenticCredentialNotFound:
+	case DownloadBackupBodyDataTypeProjectBackupFileUrl:
 		return true
-	case ErrorResponseBodyAPIErrorObjectCodeBadRequest:
+	default:
+		return false
+	}
+}
+
+// Defines values for DownloadBackupResponseOutputDataType.
+const (
+	DownloadBackupResponseOutputDataTypeProjectBackupFileUrl DownloadBackupResponseOutputDataType = "project_backup_file_url"
+)
+
+// Valid indicates whether the value is a known member of the DownloadBackupResponseOutputDataType enum.
+func (e DownloadBackupResponseOutputDataType) Valid() bool {
+	switch e {
+	case DownloadBackupResponseOutputDataTypeProjectBackupFileUrl:
 		return true
-	case ErrorResponseBodyAPIErrorObjectCodeBranchAdminRequired:
+	default:
+		return false
+	}
+}
+
+// Defines values for DownloadableBackupsResponseOutputDataAttributesStatus.
+const (
+	DownloadableBackupsResponseOutputDataAttributesStatusARCHIVED  DownloadableBackupsResponseOutputDataAttributesStatus = "ARCHIVED"
+	DownloadableBackupsResponseOutputDataAttributesStatusCANCELLED DownloadableBackupsResponseOutputDataAttributesStatus = "CANCELLED"
+	DownloadableBackupsResponseOutputDataAttributesStatusCOMPLETED DownloadableBackupsResponseOutputDataAttributesStatus = "COMPLETED"
+	DownloadableBackupsResponseOutputDataAttributesStatusFAILED    DownloadableBackupsResponseOutputDataAttributesStatus = "FAILED"
+	DownloadableBackupsResponseOutputDataAttributesStatusPENDING   DownloadableBackupsResponseOutputDataAttributesStatus = "PENDING"
+	DownloadableBackupsResponseOutputDataAttributesStatusREMOVED   DownloadableBackupsResponseOutputDataAttributesStatus = "REMOVED"
+)
+
+// Valid indicates whether the value is a known member of the DownloadableBackupsResponseOutputDataAttributesStatus enum.
+func (e DownloadableBackupsResponseOutputDataAttributesStatus) Valid() bool {
+	switch e {
+	case DownloadableBackupsResponseOutputDataAttributesStatusARCHIVED:
 		return true
-	case ErrorResponseBodyAPIErrorObjectCodeComputeBuildContextTooLarge:
+	case DownloadableBackupsResponseOutputDataAttributesStatusCANCELLED:
 		return true
-	case ErrorResponseBodyAPIErrorObjectCodeComputeBuildInProgress:
+	case DownloadableBackupsResponseOutputDataAttributesStatusCOMPLETED:
 		return true
-	case ErrorResponseBodyAPIErrorObjectCodeComputeDeployRateLimitExceeded:
+	case DownloadableBackupsResponseOutputDataAttributesStatusFAILED:
 		return true
-	case ErrorResponseBodyAPIErrorObjectCodeComputeInstanceLimitExceeded:
+	case DownloadableBackupsResponseOutputDataAttributesStatusPENDING:
 		return true
-	case ErrorResponseBodyAPIErrorObjectCodeComputeInstanceNotFound:
+	case DownloadableBackupsResponseOutputDataAttributesStatusREMOVED:
 		return true
-	case ErrorResponseBodyAPIErrorObjectCodeComputeNotEnabled:
-		return true
-	case ErrorResponseBodyAPIErrorObjectCodeComputeRequestRejected:
-		return true
-	case ErrorResponseBodyAPIErrorObjectCodeComputeUnavailable:
-		return true
-	case ErrorResponseBodyAPIErrorObjectCodeDeliveryNotFound:
-		return true
-	case ErrorResponseBodyAPIErrorObjectCodeEndpointDisabled:
-		return true
-	case ErrorResponseBodyAPIErrorObjectCodeEndpointEventTypeNotSubscribed:
-		return true
-	case ErrorResponseBodyAPIErrorObjectCodeEndpointNotFound:
-		return true
-	case ErrorResponseBodyAPIErrorObjectCodeEndpointUrlUnresolvable:
-		return true
-	case ErrorResponseBodyAPIErrorObjectCodeForbidden:
-		return true
-	case ErrorResponseBodyAPIErrorObjectCodeInternalServerError:
-		return true
-	case ErrorResponseBodyAPIErrorObjectCodeNotFound:
-		return true
-	case ErrorResponseBodyAPIErrorObjectCodeNotebookCellDuplicate:
-		return true
-	case ErrorResponseBodyAPIErrorObjectCodeNotebookCellUnknown:
-		return true
-	case ErrorResponseBodyAPIErrorObjectCodeNotebookDisabled:
-		return true
-	case ErrorResponseBodyAPIErrorObjectCodeNotebookNotFound:
-		return true
-	case ErrorResponseBodyAPIErrorObjectCodeNotebookSortInvalid:
-		return true
-	case ErrorResponseBodyAPIErrorObjectCodeOrganizationInvitationEmailDeliveryFailed:
-		return true
-	case ErrorResponseBodyAPIErrorObjectCodeOrganizationInvitationsPartiallyFailed:
-		return true
-	case ErrorResponseBodyAPIErrorObjectCodeOrganizationRoleNameInvalid:
-		return true
-	case ErrorResponseBodyAPIErrorObjectCodeOrganizationRoleNotEntitled:
-		return true
-	case ErrorResponseBodyAPIErrorObjectCodePaginationCursorInvalid:
-		return true
-	case ErrorResponseBodyAPIErrorObjectCodePaymentRequired:
-		return true
-	case ErrorResponseBodyAPIErrorObjectCodeProjectBranchResyncUnsupported:
-		return true
-	case ErrorResponseBodyAPIErrorObjectCodeProjectNotFound:
-		return true
-	case ErrorResponseBodyAPIErrorObjectCodeProjectPrivatelinkDisabled:
-		return true
-	case ErrorResponseBodyAPIErrorObjectCodeProjectTransferDisabled:
-		return true
-	case ErrorResponseBodyAPIErrorObjectCodeRateLimitExceeded:
-		return true
-	case ErrorResponseBodyAPIErrorObjectCodeRequestTimeout:
-		return true
-	case ErrorResponseBodyAPIErrorObjectCodeRequestTooLarge:
-		return true
-	case ErrorResponseBodyAPIErrorObjectCodeUnauthorized:
-		return true
-	case ErrorResponseBodyAPIErrorObjectCodeValidationFailed:
-		return true
-	case ErrorResponseBodyAPIErrorObjectCodeWebhooksAccessDisabled:
+	default:
+		return false
+	}
+}
+
+// Defines values for DownloadableBackupsResponseOutputDataType.
+const (
+	ProjectDownloadableBackup DownloadableBackupsResponseOutputDataType = "project_downloadable_backup"
+)
+
+// Valid indicates whether the value is a known member of the DownloadableBackupsResponseOutputDataType enum.
+func (e DownloadableBackupsResponseOutputDataType) Valid() bool {
+	switch e {
+	case ProjectDownloadableBackup:
 		return true
 	default:
 		return false
@@ -432,6 +513,36 @@ const (
 func (e ListLogDrainsResponseOutputDataType) Valid() bool {
 	switch e {
 	case ListLogDrainsResponseOutputDataTypeLogDrain:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListSpansResponseOutputDataType.
+const (
+	Span ListSpansResponseOutputDataType = "span"
+)
+
+// Valid indicates whether the value is a known member of the ListSpansResponseOutputDataType enum.
+func (e ListSpansResponseOutputDataType) Valid() bool {
+	switch e {
+	case Span:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListSpansResponseOutputMetaPartial.
+const (
+	ListSpansResponseOutputMetaPartialTrue ListSpansResponseOutputMetaPartial = true
+)
+
+// Valid indicates whether the value is a known member of the ListSpansResponseOutputMetaPartial enum.
+func (e ListSpansResponseOutputMetaPartial) Valid() bool {
+	switch e {
+	case ListSpansResponseOutputMetaPartialTrue:
 		return true
 	default:
 		return false
@@ -711,6 +822,27 @@ func (e V2ComputeInstanceResponseOutputDataAttributesBuildState) Valid() bool {
 	}
 }
 
+// Defines values for V2ComputeInstanceResponseOutputDataAttributesSpecSecretsScope0.
+const (
+	V2ComputeInstanceResponseOutputDataAttributesSpecSecretsScope0All      V2ComputeInstanceResponseOutputDataAttributesSpecSecretsScope0 = "all"
+	V2ComputeInstanceResponseOutputDataAttributesSpecSecretsScope0None     V2ComputeInstanceResponseOutputDataAttributesSpecSecretsScope0 = "none"
+	V2ComputeInstanceResponseOutputDataAttributesSpecSecretsScope0Supabase V2ComputeInstanceResponseOutputDataAttributesSpecSecretsScope0 = "supabase"
+)
+
+// Valid indicates whether the value is a known member of the V2ComputeInstanceResponseOutputDataAttributesSpecSecretsScope0 enum.
+func (e V2ComputeInstanceResponseOutputDataAttributesSpecSecretsScope0) Valid() bool {
+	switch e {
+	case V2ComputeInstanceResponseOutputDataAttributesSpecSecretsScope0All:
+		return true
+	case V2ComputeInstanceResponseOutputDataAttributesSpecSecretsScope0None:
+		return true
+	case V2ComputeInstanceResponseOutputDataAttributesSpecSecretsScope0Supabase:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for V2ComputeInstanceResponseOutputDataType.
 const (
 	V2ComputeInstanceResponseOutputDataTypeProjectComputeInstance V2ComputeInstanceResponseOutputDataType = "project_compute_instance"
@@ -885,6 +1017,7 @@ func (e V2CreateInvitationsResponseOutputDataType) Valid() bool {
 // Defines values for V2CreateInvitationsResponseOutputErrorCode.
 const (
 	V2CreateInvitationsResponseOutputErrorCodeAgenticCredentialNotFound                 V2CreateInvitationsResponseOutputErrorCode = "agentic_credential_not_found"
+	V2CreateInvitationsResponseOutputErrorCodeBackupUnsupported                         V2CreateInvitationsResponseOutputErrorCode = "backup_unsupported"
 	V2CreateInvitationsResponseOutputErrorCodeBadRequest                                V2CreateInvitationsResponseOutputErrorCode = "bad_request"
 	V2CreateInvitationsResponseOutputErrorCodeBranchAdminRequired                       V2CreateInvitationsResponseOutputErrorCode = "branch_admin_required"
 	V2CreateInvitationsResponseOutputErrorCodeComputeBuildContextTooLarge               V2CreateInvitationsResponseOutputErrorCode = "compute_build_context_too_large"
@@ -895,11 +1028,19 @@ const (
 	V2CreateInvitationsResponseOutputErrorCodeComputeNotEnabled                         V2CreateInvitationsResponseOutputErrorCode = "compute_not_enabled"
 	V2CreateInvitationsResponseOutputErrorCodeComputeRequestRejected                    V2CreateInvitationsResponseOutputErrorCode = "compute_request_rejected"
 	V2CreateInvitationsResponseOutputErrorCodeComputeUnavailable                        V2CreateInvitationsResponseOutputErrorCode = "compute_unavailable"
+	V2CreateInvitationsResponseOutputErrorCodeConflict                                  V2CreateInvitationsResponseOutputErrorCode = "conflict"
 	V2CreateInvitationsResponseOutputErrorCodeDeliveryNotFound                          V2CreateInvitationsResponseOutputErrorCode = "delivery_not_found"
 	V2CreateInvitationsResponseOutputErrorCodeEndpointDisabled                          V2CreateInvitationsResponseOutputErrorCode = "endpoint_disabled"
 	V2CreateInvitationsResponseOutputErrorCodeEndpointEventTypeNotSubscribed            V2CreateInvitationsResponseOutputErrorCode = "endpoint_event_type_not_subscribed"
 	V2CreateInvitationsResponseOutputErrorCodeEndpointNotFound                          V2CreateInvitationsResponseOutputErrorCode = "endpoint_not_found"
 	V2CreateInvitationsResponseOutputErrorCodeEndpointUrlUnresolvable                   V2CreateInvitationsResponseOutputErrorCode = "endpoint_url_unresolvable"
+	V2CreateInvitationsResponseOutputErrorCodeEnvironmentDeployLaunchFailed             V2CreateInvitationsResponseOutputErrorCode = "environment_deploy_launch_failed"
+	V2CreateInvitationsResponseOutputErrorCodeEnvironmentDeployPartiallyFailed          V2CreateInvitationsResponseOutputErrorCode = "environment_deploy_partially_failed"
+	V2CreateInvitationsResponseOutputErrorCodeEnvironmentRootProjectRequired            V2CreateInvitationsResponseOutputErrorCode = "environment_root_project_required"
+	V2CreateInvitationsResponseOutputErrorCodeEnvironmentSecretNotFound                 V2CreateInvitationsResponseOutputErrorCode = "environment_secret_not_found"
+	V2CreateInvitationsResponseOutputErrorCodeEnvironmentVariableAlreadyExists          V2CreateInvitationsResponseOutputErrorCode = "environment_variable_already_exists"
+	V2CreateInvitationsResponseOutputErrorCodeEnvironmentVariableLimitReached           V2CreateInvitationsResponseOutputErrorCode = "environment_variable_limit_reached"
+	V2CreateInvitationsResponseOutputErrorCodeEnvironmentVariableNotFound               V2CreateInvitationsResponseOutputErrorCode = "environment_variable_not_found"
 	V2CreateInvitationsResponseOutputErrorCodeForbidden                                 V2CreateInvitationsResponseOutputErrorCode = "forbidden"
 	V2CreateInvitationsResponseOutputErrorCodeInternalServerError                       V2CreateInvitationsResponseOutputErrorCode = "internal_server_error"
 	V2CreateInvitationsResponseOutputErrorCodeNotFound                                  V2CreateInvitationsResponseOutputErrorCode = "not_found"
@@ -910,6 +1051,7 @@ const (
 	V2CreateInvitationsResponseOutputErrorCodeNotebookSortInvalid                       V2CreateInvitationsResponseOutputErrorCode = "notebook_sort_invalid"
 	V2CreateInvitationsResponseOutputErrorCodeOrganizationInvitationEmailDeliveryFailed V2CreateInvitationsResponseOutputErrorCode = "organization_invitation_email_delivery_failed"
 	V2CreateInvitationsResponseOutputErrorCodeOrganizationInvitationsPartiallyFailed    V2CreateInvitationsResponseOutputErrorCode = "organization_invitations_partially_failed"
+	V2CreateInvitationsResponseOutputErrorCodeOrganizationInviterEmailMissing           V2CreateInvitationsResponseOutputErrorCode = "organization_inviter_email_missing"
 	V2CreateInvitationsResponseOutputErrorCodeOrganizationRoleNameInvalid               V2CreateInvitationsResponseOutputErrorCode = "organization_role_name_invalid"
 	V2CreateInvitationsResponseOutputErrorCodeOrganizationRoleNotEntitled               V2CreateInvitationsResponseOutputErrorCode = "organization_role_not_entitled"
 	V2CreateInvitationsResponseOutputErrorCodePaginationCursorInvalid                   V2CreateInvitationsResponseOutputErrorCode = "pagination_cursor_invalid"
@@ -923,6 +1065,14 @@ const (
 	V2CreateInvitationsResponseOutputErrorCodeRequestTooLarge                           V2CreateInvitationsResponseOutputErrorCode = "request_too_large"
 	V2CreateInvitationsResponseOutputErrorCodeUnauthorized                              V2CreateInvitationsResponseOutputErrorCode = "unauthorized"
 	V2CreateInvitationsResponseOutputErrorCodeValidationFailed                          V2CreateInvitationsResponseOutputErrorCode = "validation_failed"
+	V2CreateInvitationsResponseOutputErrorCodeWarehouseLifecycleConflict                V2CreateInvitationsResponseOutputErrorCode = "warehouse_lifecycle_conflict"
+	V2CreateInvitationsResponseOutputErrorCodeWarehouseMetricsUnavailable               V2CreateInvitationsResponseOutputErrorCode = "warehouse_metrics_unavailable"
+	V2CreateInvitationsResponseOutputErrorCodeWarehouseNotFound                         V2CreateInvitationsResponseOutputErrorCode = "warehouse_not_found"
+	V2CreateInvitationsResponseOutputErrorCodeWarehouseSelectionChanged                 V2CreateInvitationsResponseOutputErrorCode = "warehouse_selection_changed"
+	V2CreateInvitationsResponseOutputErrorCodeWarehouseSelectionConflict                V2CreateInvitationsResponseOutputErrorCode = "warehouse_selection_conflict"
+	V2CreateInvitationsResponseOutputErrorCodeWarehouseSelectionEmpty                   V2CreateInvitationsResponseOutputErrorCode = "warehouse_selection_empty"
+	V2CreateInvitationsResponseOutputErrorCodeWarehouseSetupInvalid                     V2CreateInvitationsResponseOutputErrorCode = "warehouse_setup_invalid"
+	V2CreateInvitationsResponseOutputErrorCodeWarehouseSetupUnavailable                 V2CreateInvitationsResponseOutputErrorCode = "warehouse_setup_unavailable"
 	V2CreateInvitationsResponseOutputErrorCodeWebhooksAccessDisabled                    V2CreateInvitationsResponseOutputErrorCode = "webhooks_access_disabled"
 )
 
@@ -930,6 +1080,8 @@ const (
 func (e V2CreateInvitationsResponseOutputErrorCode) Valid() bool {
 	switch e {
 	case V2CreateInvitationsResponseOutputErrorCodeAgenticCredentialNotFound:
+		return true
+	case V2CreateInvitationsResponseOutputErrorCodeBackupUnsupported:
 		return true
 	case V2CreateInvitationsResponseOutputErrorCodeBadRequest:
 		return true
@@ -951,6 +1103,8 @@ func (e V2CreateInvitationsResponseOutputErrorCode) Valid() bool {
 		return true
 	case V2CreateInvitationsResponseOutputErrorCodeComputeUnavailable:
 		return true
+	case V2CreateInvitationsResponseOutputErrorCodeConflict:
+		return true
 	case V2CreateInvitationsResponseOutputErrorCodeDeliveryNotFound:
 		return true
 	case V2CreateInvitationsResponseOutputErrorCodeEndpointDisabled:
@@ -960,6 +1114,20 @@ func (e V2CreateInvitationsResponseOutputErrorCode) Valid() bool {
 	case V2CreateInvitationsResponseOutputErrorCodeEndpointNotFound:
 		return true
 	case V2CreateInvitationsResponseOutputErrorCodeEndpointUrlUnresolvable:
+		return true
+	case V2CreateInvitationsResponseOutputErrorCodeEnvironmentDeployLaunchFailed:
+		return true
+	case V2CreateInvitationsResponseOutputErrorCodeEnvironmentDeployPartiallyFailed:
+		return true
+	case V2CreateInvitationsResponseOutputErrorCodeEnvironmentRootProjectRequired:
+		return true
+	case V2CreateInvitationsResponseOutputErrorCodeEnvironmentSecretNotFound:
+		return true
+	case V2CreateInvitationsResponseOutputErrorCodeEnvironmentVariableAlreadyExists:
+		return true
+	case V2CreateInvitationsResponseOutputErrorCodeEnvironmentVariableLimitReached:
+		return true
+	case V2CreateInvitationsResponseOutputErrorCodeEnvironmentVariableNotFound:
 		return true
 	case V2CreateInvitationsResponseOutputErrorCodeForbidden:
 		return true
@@ -980,6 +1148,8 @@ func (e V2CreateInvitationsResponseOutputErrorCode) Valid() bool {
 	case V2CreateInvitationsResponseOutputErrorCodeOrganizationInvitationEmailDeliveryFailed:
 		return true
 	case V2CreateInvitationsResponseOutputErrorCodeOrganizationInvitationsPartiallyFailed:
+		return true
+	case V2CreateInvitationsResponseOutputErrorCodeOrganizationInviterEmailMissing:
 		return true
 	case V2CreateInvitationsResponseOutputErrorCodeOrganizationRoleNameInvalid:
 		return true
@@ -1006,6 +1176,22 @@ func (e V2CreateInvitationsResponseOutputErrorCode) Valid() bool {
 	case V2CreateInvitationsResponseOutputErrorCodeUnauthorized:
 		return true
 	case V2CreateInvitationsResponseOutputErrorCodeValidationFailed:
+		return true
+	case V2CreateInvitationsResponseOutputErrorCodeWarehouseLifecycleConflict:
+		return true
+	case V2CreateInvitationsResponseOutputErrorCodeWarehouseMetricsUnavailable:
+		return true
+	case V2CreateInvitationsResponseOutputErrorCodeWarehouseNotFound:
+		return true
+	case V2CreateInvitationsResponseOutputErrorCodeWarehouseSelectionChanged:
+		return true
+	case V2CreateInvitationsResponseOutputErrorCodeWarehouseSelectionConflict:
+		return true
+	case V2CreateInvitationsResponseOutputErrorCodeWarehouseSelectionEmpty:
+		return true
+	case V2CreateInvitationsResponseOutputErrorCodeWarehouseSetupInvalid:
+		return true
+	case V2CreateInvitationsResponseOutputErrorCodeWarehouseSetupUnavailable:
 		return true
 	case V2CreateInvitationsResponseOutputErrorCodeWebhooksAccessDisabled:
 		return true
@@ -1287,6 +1473,27 @@ func (e V2DeleteInvitationsResponseOutputDataType) Valid() bool {
 	}
 }
 
+// Defines values for V2DeployComputeInstanceRequestDataAttributesSpecSecretsScope0.
+const (
+	V2DeployComputeInstanceRequestDataAttributesSpecSecretsScope0All      V2DeployComputeInstanceRequestDataAttributesSpecSecretsScope0 = "all"
+	V2DeployComputeInstanceRequestDataAttributesSpecSecretsScope0None     V2DeployComputeInstanceRequestDataAttributesSpecSecretsScope0 = "none"
+	V2DeployComputeInstanceRequestDataAttributesSpecSecretsScope0Supabase V2DeployComputeInstanceRequestDataAttributesSpecSecretsScope0 = "supabase"
+)
+
+// Valid indicates whether the value is a known member of the V2DeployComputeInstanceRequestDataAttributesSpecSecretsScope0 enum.
+func (e V2DeployComputeInstanceRequestDataAttributesSpecSecretsScope0) Valid() bool {
+	switch e {
+	case V2DeployComputeInstanceRequestDataAttributesSpecSecretsScope0All:
+		return true
+	case V2DeployComputeInstanceRequestDataAttributesSpecSecretsScope0None:
+		return true
+	case V2DeployComputeInstanceRequestDataAttributesSpecSecretsScope0Supabase:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for V2DeployComputeInstanceRequestDataType.
 const (
 	V2DeployComputeInstanceRequestDataTypeProjectComputeInstance V2DeployComputeInstanceRequestDataType = "project_compute_instance"
@@ -1296,6 +1503,258 @@ const (
 func (e V2DeployComputeInstanceRequestDataType) Valid() bool {
 	switch e {
 	case V2DeployComputeInstanceRequestDataTypeProjectComputeInstance:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2DeployEnvironmentResponseOutputDataAttributesSkippedReason.
+const (
+	DeletionScheduled V2DeployEnvironmentResponseOutputDataAttributesSkippedReason = "deletion_scheduled"
+	NoGitConnection   V2DeployEnvironmentResponseOutputDataAttributesSkippedReason = "no_git_connection"
+	ProjectNotHealthy V2DeployEnvironmentResponseOutputDataAttributesSkippedReason = "project_not_healthy"
+)
+
+// Valid indicates whether the value is a known member of the V2DeployEnvironmentResponseOutputDataAttributesSkippedReason enum.
+func (e V2DeployEnvironmentResponseOutputDataAttributesSkippedReason) Valid() bool {
+	switch e {
+	case DeletionScheduled:
+		return true
+	case NoGitConnection:
+		return true
+	case ProjectNotHealthy:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2DeployEnvironmentResponseOutputDataType.
+const (
+	EnvironmentDeployment V2DeployEnvironmentResponseOutputDataType = "environment_deployment"
+)
+
+// Valid indicates whether the value is a known member of the V2DeployEnvironmentResponseOutputDataType enum.
+func (e V2DeployEnvironmentResponseOutputDataType) Valid() bool {
+	switch e {
+	case EnvironmentDeployment:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2DeployEnvironmentResponseOutputErrorCode.
+const (
+	V2DeployEnvironmentResponseOutputErrorCodeAgenticCredentialNotFound                 V2DeployEnvironmentResponseOutputErrorCode = "agentic_credential_not_found"
+	V2DeployEnvironmentResponseOutputErrorCodeBackupUnsupported                         V2DeployEnvironmentResponseOutputErrorCode = "backup_unsupported"
+	V2DeployEnvironmentResponseOutputErrorCodeBadRequest                                V2DeployEnvironmentResponseOutputErrorCode = "bad_request"
+	V2DeployEnvironmentResponseOutputErrorCodeBranchAdminRequired                       V2DeployEnvironmentResponseOutputErrorCode = "branch_admin_required"
+	V2DeployEnvironmentResponseOutputErrorCodeComputeBuildContextTooLarge               V2DeployEnvironmentResponseOutputErrorCode = "compute_build_context_too_large"
+	V2DeployEnvironmentResponseOutputErrorCodeComputeBuildInProgress                    V2DeployEnvironmentResponseOutputErrorCode = "compute_build_in_progress"
+	V2DeployEnvironmentResponseOutputErrorCodeComputeDeployRateLimitExceeded            V2DeployEnvironmentResponseOutputErrorCode = "compute_deploy_rate_limit_exceeded"
+	V2DeployEnvironmentResponseOutputErrorCodeComputeInstanceLimitExceeded              V2DeployEnvironmentResponseOutputErrorCode = "compute_instance_limit_exceeded"
+	V2DeployEnvironmentResponseOutputErrorCodeComputeInstanceNotFound                   V2DeployEnvironmentResponseOutputErrorCode = "compute_instance_not_found"
+	V2DeployEnvironmentResponseOutputErrorCodeComputeNotEnabled                         V2DeployEnvironmentResponseOutputErrorCode = "compute_not_enabled"
+	V2DeployEnvironmentResponseOutputErrorCodeComputeRequestRejected                    V2DeployEnvironmentResponseOutputErrorCode = "compute_request_rejected"
+	V2DeployEnvironmentResponseOutputErrorCodeComputeUnavailable                        V2DeployEnvironmentResponseOutputErrorCode = "compute_unavailable"
+	V2DeployEnvironmentResponseOutputErrorCodeConflict                                  V2DeployEnvironmentResponseOutputErrorCode = "conflict"
+	V2DeployEnvironmentResponseOutputErrorCodeDeliveryNotFound                          V2DeployEnvironmentResponseOutputErrorCode = "delivery_not_found"
+	V2DeployEnvironmentResponseOutputErrorCodeEndpointDisabled                          V2DeployEnvironmentResponseOutputErrorCode = "endpoint_disabled"
+	V2DeployEnvironmentResponseOutputErrorCodeEndpointEventTypeNotSubscribed            V2DeployEnvironmentResponseOutputErrorCode = "endpoint_event_type_not_subscribed"
+	V2DeployEnvironmentResponseOutputErrorCodeEndpointNotFound                          V2DeployEnvironmentResponseOutputErrorCode = "endpoint_not_found"
+	V2DeployEnvironmentResponseOutputErrorCodeEndpointUrlUnresolvable                   V2DeployEnvironmentResponseOutputErrorCode = "endpoint_url_unresolvable"
+	V2DeployEnvironmentResponseOutputErrorCodeEnvironmentDeployLaunchFailed             V2DeployEnvironmentResponseOutputErrorCode = "environment_deploy_launch_failed"
+	V2DeployEnvironmentResponseOutputErrorCodeEnvironmentDeployPartiallyFailed          V2DeployEnvironmentResponseOutputErrorCode = "environment_deploy_partially_failed"
+	V2DeployEnvironmentResponseOutputErrorCodeEnvironmentRootProjectRequired            V2DeployEnvironmentResponseOutputErrorCode = "environment_root_project_required"
+	V2DeployEnvironmentResponseOutputErrorCodeEnvironmentSecretNotFound                 V2DeployEnvironmentResponseOutputErrorCode = "environment_secret_not_found"
+	V2DeployEnvironmentResponseOutputErrorCodeEnvironmentVariableAlreadyExists          V2DeployEnvironmentResponseOutputErrorCode = "environment_variable_already_exists"
+	V2DeployEnvironmentResponseOutputErrorCodeEnvironmentVariableLimitReached           V2DeployEnvironmentResponseOutputErrorCode = "environment_variable_limit_reached"
+	V2DeployEnvironmentResponseOutputErrorCodeEnvironmentVariableNotFound               V2DeployEnvironmentResponseOutputErrorCode = "environment_variable_not_found"
+	V2DeployEnvironmentResponseOutputErrorCodeForbidden                                 V2DeployEnvironmentResponseOutputErrorCode = "forbidden"
+	V2DeployEnvironmentResponseOutputErrorCodeInternalServerError                       V2DeployEnvironmentResponseOutputErrorCode = "internal_server_error"
+	V2DeployEnvironmentResponseOutputErrorCodeNotFound                                  V2DeployEnvironmentResponseOutputErrorCode = "not_found"
+	V2DeployEnvironmentResponseOutputErrorCodeNotebookCellDuplicate                     V2DeployEnvironmentResponseOutputErrorCode = "notebook_cell_duplicate"
+	V2DeployEnvironmentResponseOutputErrorCodeNotebookCellUnknown                       V2DeployEnvironmentResponseOutputErrorCode = "notebook_cell_unknown"
+	V2DeployEnvironmentResponseOutputErrorCodeNotebookDisabled                          V2DeployEnvironmentResponseOutputErrorCode = "notebook_disabled"
+	V2DeployEnvironmentResponseOutputErrorCodeNotebookNotFound                          V2DeployEnvironmentResponseOutputErrorCode = "notebook_not_found"
+	V2DeployEnvironmentResponseOutputErrorCodeNotebookSortInvalid                       V2DeployEnvironmentResponseOutputErrorCode = "notebook_sort_invalid"
+	V2DeployEnvironmentResponseOutputErrorCodeOrganizationInvitationEmailDeliveryFailed V2DeployEnvironmentResponseOutputErrorCode = "organization_invitation_email_delivery_failed"
+	V2DeployEnvironmentResponseOutputErrorCodeOrganizationInvitationsPartiallyFailed    V2DeployEnvironmentResponseOutputErrorCode = "organization_invitations_partially_failed"
+	V2DeployEnvironmentResponseOutputErrorCodeOrganizationInviterEmailMissing           V2DeployEnvironmentResponseOutputErrorCode = "organization_inviter_email_missing"
+	V2DeployEnvironmentResponseOutputErrorCodeOrganizationRoleNameInvalid               V2DeployEnvironmentResponseOutputErrorCode = "organization_role_name_invalid"
+	V2DeployEnvironmentResponseOutputErrorCodeOrganizationRoleNotEntitled               V2DeployEnvironmentResponseOutputErrorCode = "organization_role_not_entitled"
+	V2DeployEnvironmentResponseOutputErrorCodePaginationCursorInvalid                   V2DeployEnvironmentResponseOutputErrorCode = "pagination_cursor_invalid"
+	V2DeployEnvironmentResponseOutputErrorCodePaymentRequired                           V2DeployEnvironmentResponseOutputErrorCode = "payment_required"
+	V2DeployEnvironmentResponseOutputErrorCodeProjectBranchResyncUnsupported            V2DeployEnvironmentResponseOutputErrorCode = "project_branch_resync_unsupported"
+	V2DeployEnvironmentResponseOutputErrorCodeProjectNotFound                           V2DeployEnvironmentResponseOutputErrorCode = "project_not_found"
+	V2DeployEnvironmentResponseOutputErrorCodeProjectPrivatelinkDisabled                V2DeployEnvironmentResponseOutputErrorCode = "project_privatelink_disabled"
+	V2DeployEnvironmentResponseOutputErrorCodeProjectTransferDisabled                   V2DeployEnvironmentResponseOutputErrorCode = "project_transfer_disabled"
+	V2DeployEnvironmentResponseOutputErrorCodeRateLimitExceeded                         V2DeployEnvironmentResponseOutputErrorCode = "rate_limit_exceeded"
+	V2DeployEnvironmentResponseOutputErrorCodeRequestTimeout                            V2DeployEnvironmentResponseOutputErrorCode = "request_timeout"
+	V2DeployEnvironmentResponseOutputErrorCodeRequestTooLarge                           V2DeployEnvironmentResponseOutputErrorCode = "request_too_large"
+	V2DeployEnvironmentResponseOutputErrorCodeUnauthorized                              V2DeployEnvironmentResponseOutputErrorCode = "unauthorized"
+	V2DeployEnvironmentResponseOutputErrorCodeValidationFailed                          V2DeployEnvironmentResponseOutputErrorCode = "validation_failed"
+	V2DeployEnvironmentResponseOutputErrorCodeWarehouseLifecycleConflict                V2DeployEnvironmentResponseOutputErrorCode = "warehouse_lifecycle_conflict"
+	V2DeployEnvironmentResponseOutputErrorCodeWarehouseMetricsUnavailable               V2DeployEnvironmentResponseOutputErrorCode = "warehouse_metrics_unavailable"
+	V2DeployEnvironmentResponseOutputErrorCodeWarehouseNotFound                         V2DeployEnvironmentResponseOutputErrorCode = "warehouse_not_found"
+	V2DeployEnvironmentResponseOutputErrorCodeWarehouseSelectionChanged                 V2DeployEnvironmentResponseOutputErrorCode = "warehouse_selection_changed"
+	V2DeployEnvironmentResponseOutputErrorCodeWarehouseSelectionConflict                V2DeployEnvironmentResponseOutputErrorCode = "warehouse_selection_conflict"
+	V2DeployEnvironmentResponseOutputErrorCodeWarehouseSelectionEmpty                   V2DeployEnvironmentResponseOutputErrorCode = "warehouse_selection_empty"
+	V2DeployEnvironmentResponseOutputErrorCodeWarehouseSetupInvalid                     V2DeployEnvironmentResponseOutputErrorCode = "warehouse_setup_invalid"
+	V2DeployEnvironmentResponseOutputErrorCodeWarehouseSetupUnavailable                 V2DeployEnvironmentResponseOutputErrorCode = "warehouse_setup_unavailable"
+	V2DeployEnvironmentResponseOutputErrorCodeWebhooksAccessDisabled                    V2DeployEnvironmentResponseOutputErrorCode = "webhooks_access_disabled"
+)
+
+// Valid indicates whether the value is a known member of the V2DeployEnvironmentResponseOutputErrorCode enum.
+func (e V2DeployEnvironmentResponseOutputErrorCode) Valid() bool {
+	switch e {
+	case V2DeployEnvironmentResponseOutputErrorCodeAgenticCredentialNotFound:
+		return true
+	case V2DeployEnvironmentResponseOutputErrorCodeBackupUnsupported:
+		return true
+	case V2DeployEnvironmentResponseOutputErrorCodeBadRequest:
+		return true
+	case V2DeployEnvironmentResponseOutputErrorCodeBranchAdminRequired:
+		return true
+	case V2DeployEnvironmentResponseOutputErrorCodeComputeBuildContextTooLarge:
+		return true
+	case V2DeployEnvironmentResponseOutputErrorCodeComputeBuildInProgress:
+		return true
+	case V2DeployEnvironmentResponseOutputErrorCodeComputeDeployRateLimitExceeded:
+		return true
+	case V2DeployEnvironmentResponseOutputErrorCodeComputeInstanceLimitExceeded:
+		return true
+	case V2DeployEnvironmentResponseOutputErrorCodeComputeInstanceNotFound:
+		return true
+	case V2DeployEnvironmentResponseOutputErrorCodeComputeNotEnabled:
+		return true
+	case V2DeployEnvironmentResponseOutputErrorCodeComputeRequestRejected:
+		return true
+	case V2DeployEnvironmentResponseOutputErrorCodeComputeUnavailable:
+		return true
+	case V2DeployEnvironmentResponseOutputErrorCodeConflict:
+		return true
+	case V2DeployEnvironmentResponseOutputErrorCodeDeliveryNotFound:
+		return true
+	case V2DeployEnvironmentResponseOutputErrorCodeEndpointDisabled:
+		return true
+	case V2DeployEnvironmentResponseOutputErrorCodeEndpointEventTypeNotSubscribed:
+		return true
+	case V2DeployEnvironmentResponseOutputErrorCodeEndpointNotFound:
+		return true
+	case V2DeployEnvironmentResponseOutputErrorCodeEndpointUrlUnresolvable:
+		return true
+	case V2DeployEnvironmentResponseOutputErrorCodeEnvironmentDeployLaunchFailed:
+		return true
+	case V2DeployEnvironmentResponseOutputErrorCodeEnvironmentDeployPartiallyFailed:
+		return true
+	case V2DeployEnvironmentResponseOutputErrorCodeEnvironmentRootProjectRequired:
+		return true
+	case V2DeployEnvironmentResponseOutputErrorCodeEnvironmentSecretNotFound:
+		return true
+	case V2DeployEnvironmentResponseOutputErrorCodeEnvironmentVariableAlreadyExists:
+		return true
+	case V2DeployEnvironmentResponseOutputErrorCodeEnvironmentVariableLimitReached:
+		return true
+	case V2DeployEnvironmentResponseOutputErrorCodeEnvironmentVariableNotFound:
+		return true
+	case V2DeployEnvironmentResponseOutputErrorCodeForbidden:
+		return true
+	case V2DeployEnvironmentResponseOutputErrorCodeInternalServerError:
+		return true
+	case V2DeployEnvironmentResponseOutputErrorCodeNotFound:
+		return true
+	case V2DeployEnvironmentResponseOutputErrorCodeNotebookCellDuplicate:
+		return true
+	case V2DeployEnvironmentResponseOutputErrorCodeNotebookCellUnknown:
+		return true
+	case V2DeployEnvironmentResponseOutputErrorCodeNotebookDisabled:
+		return true
+	case V2DeployEnvironmentResponseOutputErrorCodeNotebookNotFound:
+		return true
+	case V2DeployEnvironmentResponseOutputErrorCodeNotebookSortInvalid:
+		return true
+	case V2DeployEnvironmentResponseOutputErrorCodeOrganizationInvitationEmailDeliveryFailed:
+		return true
+	case V2DeployEnvironmentResponseOutputErrorCodeOrganizationInvitationsPartiallyFailed:
+		return true
+	case V2DeployEnvironmentResponseOutputErrorCodeOrganizationInviterEmailMissing:
+		return true
+	case V2DeployEnvironmentResponseOutputErrorCodeOrganizationRoleNameInvalid:
+		return true
+	case V2DeployEnvironmentResponseOutputErrorCodeOrganizationRoleNotEntitled:
+		return true
+	case V2DeployEnvironmentResponseOutputErrorCodePaginationCursorInvalid:
+		return true
+	case V2DeployEnvironmentResponseOutputErrorCodePaymentRequired:
+		return true
+	case V2DeployEnvironmentResponseOutputErrorCodeProjectBranchResyncUnsupported:
+		return true
+	case V2DeployEnvironmentResponseOutputErrorCodeProjectNotFound:
+		return true
+	case V2DeployEnvironmentResponseOutputErrorCodeProjectPrivatelinkDisabled:
+		return true
+	case V2DeployEnvironmentResponseOutputErrorCodeProjectTransferDisabled:
+		return true
+	case V2DeployEnvironmentResponseOutputErrorCodeRateLimitExceeded:
+		return true
+	case V2DeployEnvironmentResponseOutputErrorCodeRequestTimeout:
+		return true
+	case V2DeployEnvironmentResponseOutputErrorCodeRequestTooLarge:
+		return true
+	case V2DeployEnvironmentResponseOutputErrorCodeUnauthorized:
+		return true
+	case V2DeployEnvironmentResponseOutputErrorCodeValidationFailed:
+		return true
+	case V2DeployEnvironmentResponseOutputErrorCodeWarehouseLifecycleConflict:
+		return true
+	case V2DeployEnvironmentResponseOutputErrorCodeWarehouseMetricsUnavailable:
+		return true
+	case V2DeployEnvironmentResponseOutputErrorCodeWarehouseNotFound:
+		return true
+	case V2DeployEnvironmentResponseOutputErrorCodeWarehouseSelectionChanged:
+		return true
+	case V2DeployEnvironmentResponseOutputErrorCodeWarehouseSelectionConflict:
+		return true
+	case V2DeployEnvironmentResponseOutputErrorCodeWarehouseSelectionEmpty:
+		return true
+	case V2DeployEnvironmentResponseOutputErrorCodeWarehouseSetupInvalid:
+		return true
+	case V2DeployEnvironmentResponseOutputErrorCodeWarehouseSetupUnavailable:
+		return true
+	case V2DeployEnvironmentResponseOutputErrorCodeWebhooksAccessDisabled:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2EnvironmentSecretResponseOutputDataType.
+const (
+	V2EnvironmentSecretResponseOutputDataTypeEnvironmentSecret V2EnvironmentSecretResponseOutputDataType = "environment_secret"
+)
+
+// Valid indicates whether the value is a known member of the V2EnvironmentSecretResponseOutputDataType enum.
+func (e V2EnvironmentSecretResponseOutputDataType) Valid() bool {
+	switch e {
+	case V2EnvironmentSecretResponseOutputDataTypeEnvironmentSecret:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2EnvironmentVariableResponseOutputDataType.
+const (
+	V2EnvironmentVariableResponseOutputDataTypeEnvironmentVariable V2EnvironmentVariableResponseOutputDataType = "environment_variable"
+)
+
+// Valid indicates whether the value is a known member of the V2EnvironmentVariableResponseOutputDataType enum.
+func (e V2EnvironmentVariableResponseOutputDataType) Valid() bool {
+	switch e {
+	case V2EnvironmentVariableResponseOutputDataTypeEnvironmentVariable:
 		return true
 	default:
 		return false
@@ -1323,6 +1782,27 @@ func (e V2ListComputeInstancesResponseOutputDataAttributesBuildState) Valid() bo
 	}
 }
 
+// Defines values for V2ListComputeInstancesResponseOutputDataAttributesSpecSecretsScope0.
+const (
+	V2ListComputeInstancesResponseOutputDataAttributesSpecSecretsScope0All      V2ListComputeInstancesResponseOutputDataAttributesSpecSecretsScope0 = "all"
+	V2ListComputeInstancesResponseOutputDataAttributesSpecSecretsScope0None     V2ListComputeInstancesResponseOutputDataAttributesSpecSecretsScope0 = "none"
+	V2ListComputeInstancesResponseOutputDataAttributesSpecSecretsScope0Supabase V2ListComputeInstancesResponseOutputDataAttributesSpecSecretsScope0 = "supabase"
+)
+
+// Valid indicates whether the value is a known member of the V2ListComputeInstancesResponseOutputDataAttributesSpecSecretsScope0 enum.
+func (e V2ListComputeInstancesResponseOutputDataAttributesSpecSecretsScope0) Valid() bool {
+	switch e {
+	case V2ListComputeInstancesResponseOutputDataAttributesSpecSecretsScope0All:
+		return true
+	case V2ListComputeInstancesResponseOutputDataAttributesSpecSecretsScope0None:
+		return true
+	case V2ListComputeInstancesResponseOutputDataAttributesSpecSecretsScope0Supabase:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for V2ListComputeInstancesResponseOutputDataType.
 const (
 	V2ListComputeInstancesResponseOutputDataTypeProjectComputeInstance V2ListComputeInstancesResponseOutputDataType = "project_compute_instance"
@@ -1338,6 +1818,36 @@ func (e V2ListComputeInstancesResponseOutputDataType) Valid() bool {
 	}
 }
 
+// Defines values for V2ListEnvironmentSecretsResponseOutputDataType.
+const (
+	V2ListEnvironmentSecretsResponseOutputDataTypeEnvironmentSecret V2ListEnvironmentSecretsResponseOutputDataType = "environment_secret"
+)
+
+// Valid indicates whether the value is a known member of the V2ListEnvironmentSecretsResponseOutputDataType enum.
+func (e V2ListEnvironmentSecretsResponseOutputDataType) Valid() bool {
+	switch e {
+	case V2ListEnvironmentSecretsResponseOutputDataTypeEnvironmentSecret:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2ListEnvironmentVariablesResponseOutputDataType.
+const (
+	V2ListEnvironmentVariablesResponseOutputDataTypeEnvironmentVariable V2ListEnvironmentVariablesResponseOutputDataType = "environment_variable"
+)
+
+// Valid indicates whether the value is a known member of the V2ListEnvironmentVariablesResponseOutputDataType enum.
+func (e V2ListEnvironmentVariablesResponseOutputDataType) Valid() bool {
+	switch e {
+	case V2ListEnvironmentVariablesResponseOutputDataTypeEnvironmentVariable:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for V2ListGitHubConnectionsResponseOutputDataType.
 const (
 	GithubConnection V2ListGitHubConnectionsResponseOutputDataType = "github_connection"
@@ -1347,6 +1857,99 @@ const (
 func (e V2ListGitHubConnectionsResponseOutputDataType) Valid() bool {
 	switch e {
 	case GithubConnection:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2ListInvitationsResponseOutputDataAttributesRole.
+const (
+	V2ListInvitationsResponseOutputDataAttributesRoleAdministrator V2ListInvitationsResponseOutputDataAttributesRole = "administrator"
+	V2ListInvitationsResponseOutputDataAttributesRoleDeveloper     V2ListInvitationsResponseOutputDataAttributesRole = "developer"
+	V2ListInvitationsResponseOutputDataAttributesRoleLessThannil   V2ListInvitationsResponseOutputDataAttributesRole = "<nil>"
+	V2ListInvitationsResponseOutputDataAttributesRoleNoAccess      V2ListInvitationsResponseOutputDataAttributesRole = "no-access"
+	V2ListInvitationsResponseOutputDataAttributesRoleOwner         V2ListInvitationsResponseOutputDataAttributesRole = "owner"
+	V2ListInvitationsResponseOutputDataAttributesRoleReadOnly      V2ListInvitationsResponseOutputDataAttributesRole = "read-only"
+)
+
+// Valid indicates whether the value is a known member of the V2ListInvitationsResponseOutputDataAttributesRole enum.
+func (e V2ListInvitationsResponseOutputDataAttributesRole) Valid() bool {
+	switch e {
+	case V2ListInvitationsResponseOutputDataAttributesRoleAdministrator:
+		return true
+	case V2ListInvitationsResponseOutputDataAttributesRoleDeveloper:
+		return true
+	case V2ListInvitationsResponseOutputDataAttributesRoleLessThannil:
+		return true
+	case V2ListInvitationsResponseOutputDataAttributesRoleNoAccess:
+		return true
+	case V2ListInvitationsResponseOutputDataAttributesRoleOwner:
+		return true
+	case V2ListInvitationsResponseOutputDataAttributesRoleReadOnly:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2ListInvitationsResponseOutputDataType.
+const (
+	V2ListInvitationsResponseOutputDataTypeOrganizationInvitation V2ListInvitationsResponseOutputDataType = "organization_invitation"
+)
+
+// Valid indicates whether the value is a known member of the V2ListInvitationsResponseOutputDataType enum.
+func (e V2ListInvitationsResponseOutputDataType) Valid() bool {
+	switch e {
+	case V2ListInvitationsResponseOutputDataTypeOrganizationInvitation:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2ListMaintenanceWindowsResponseOutputDataAttributesWindowDay.
+const (
+	Fri V2ListMaintenanceWindowsResponseOutputDataAttributesWindowDay = "fri"
+	Mon V2ListMaintenanceWindowsResponseOutputDataAttributesWindowDay = "mon"
+	Sat V2ListMaintenanceWindowsResponseOutputDataAttributesWindowDay = "sat"
+	Sun V2ListMaintenanceWindowsResponseOutputDataAttributesWindowDay = "sun"
+	Thu V2ListMaintenanceWindowsResponseOutputDataAttributesWindowDay = "thu"
+	Tue V2ListMaintenanceWindowsResponseOutputDataAttributesWindowDay = "tue"
+	Wed V2ListMaintenanceWindowsResponseOutputDataAttributesWindowDay = "wed"
+)
+
+// Valid indicates whether the value is a known member of the V2ListMaintenanceWindowsResponseOutputDataAttributesWindowDay enum.
+func (e V2ListMaintenanceWindowsResponseOutputDataAttributesWindowDay) Valid() bool {
+	switch e {
+	case Fri:
+		return true
+	case Mon:
+		return true
+	case Sat:
+		return true
+	case Sun:
+		return true
+	case Thu:
+		return true
+	case Tue:
+		return true
+	case Wed:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2ListMaintenanceWindowsResponseOutputDataType.
+const (
+	MaintenanceWindow V2ListMaintenanceWindowsResponseOutputDataType = "maintenance_window"
+)
+
+// Valid indicates whether the value is a known member of the V2ListMaintenanceWindowsResponseOutputDataType enum.
+func (e V2ListMaintenanceWindowsResponseOutputDataType) Valid() bool {
+	switch e {
+	case MaintenanceWindow:
 		return true
 	default:
 		return false
@@ -1630,11 +2233,13 @@ const (
 	V2ListProjectsResponseOutputDataAttributesStatusINITFAILED      V2ListProjectsResponseOutputDataAttributesStatus = "INIT_FAILED"
 	V2ListProjectsResponseOutputDataAttributesStatusPAUSEFAILED     V2ListProjectsResponseOutputDataAttributesStatus = "PAUSE_FAILED"
 	V2ListProjectsResponseOutputDataAttributesStatusPAUSING         V2ListProjectsResponseOutputDataAttributesStatus = "PAUSING"
+	V2ListProjectsResponseOutputDataAttributesStatusPROMOTING       V2ListProjectsResponseOutputDataAttributesStatus = "PROMOTING"
 	V2ListProjectsResponseOutputDataAttributesStatusREMOVED         V2ListProjectsResponseOutputDataAttributesStatus = "REMOVED"
 	V2ListProjectsResponseOutputDataAttributesStatusRESIZING        V2ListProjectsResponseOutputDataAttributesStatus = "RESIZING"
 	V2ListProjectsResponseOutputDataAttributesStatusRESTARTING      V2ListProjectsResponseOutputDataAttributesStatus = "RESTARTING"
 	V2ListProjectsResponseOutputDataAttributesStatusRESTOREFAILED   V2ListProjectsResponseOutputDataAttributesStatus = "RESTORE_FAILED"
 	V2ListProjectsResponseOutputDataAttributesStatusRESTORING       V2ListProjectsResponseOutputDataAttributesStatus = "RESTORING"
+	V2ListProjectsResponseOutputDataAttributesStatusRIGHTSIZING     V2ListProjectsResponseOutputDataAttributesStatus = "RIGHTSIZING"
 	V2ListProjectsResponseOutputDataAttributesStatusUNKNOWN         V2ListProjectsResponseOutputDataAttributesStatus = "UNKNOWN"
 	V2ListProjectsResponseOutputDataAttributesStatusUPGRADING       V2ListProjectsResponseOutputDataAttributesStatus = "UPGRADING"
 )
@@ -1658,6 +2263,8 @@ func (e V2ListProjectsResponseOutputDataAttributesStatus) Valid() bool {
 		return true
 	case V2ListProjectsResponseOutputDataAttributesStatusPAUSING:
 		return true
+	case V2ListProjectsResponseOutputDataAttributesStatusPROMOTING:
+		return true
 	case V2ListProjectsResponseOutputDataAttributesStatusREMOVED:
 		return true
 	case V2ListProjectsResponseOutputDataAttributesStatusRESIZING:
@@ -1667,6 +2274,8 @@ func (e V2ListProjectsResponseOutputDataAttributesStatus) Valid() bool {
 	case V2ListProjectsResponseOutputDataAttributesStatusRESTOREFAILED:
 		return true
 	case V2ListProjectsResponseOutputDataAttributesStatusRESTORING:
+		return true
+	case V2ListProjectsResponseOutputDataAttributesStatusRIGHTSIZING:
 		return true
 	case V2ListProjectsResponseOutputDataAttributesStatusUNKNOWN:
 		return true
@@ -2111,48 +2720,51 @@ func (e V2ProjectAdvisorsResponseOutputDataAttributesLintsMetadataType) Valid() 
 
 // Defines values for V2ProjectAdvisorsResponseOutputDataAttributesLintsName.
 const (
-	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameAdvisorCheckUnavailable       V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "advisor_check_unavailable"
-	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameAuthInsufficientMfaOptions    V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "auth_insufficient_mfa_options"
-	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameAuthLeakedPasswordProtection  V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "auth_leaked_password_protection"
-	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameAuthOtpLongExpiry             V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "auth_otp_long_expiry"
-	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameAuthOtpShortLength            V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "auth_otp_short_length"
-	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameAuthPasswordPolicyMissing     V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "auth_password_policy_missing"
-	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameAuthRlsInitplan               V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "auth_rls_initplan"
-	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameAuthUsersExposed              V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "auth_users_exposed"
-	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameDbConnectionFailing           V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "db_connection_failing"
-	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameDbConnectionLimitReached      V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "db_connection_limit_reached"
-	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameDbNotReachable                V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "db_not_reachable"
-	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameDuplicateIndex                V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "duplicate_index"
-	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameExtensionInPublic             V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "extension_in_public"
-	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameForeignTableInApi             V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "foreign_table_in_api"
-	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameFunctionSearchPathMutable     V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "function_search_path_mutable"
-	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameInstanceAlertFiring           V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "instance_alert_firing"
-	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameInstanceDbDown                V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "instance_db_down"
-	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameInstanceTelemetryLost         V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "instance_telemetry_lost"
-	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameLeakedServiceKey              V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "leaked_service_key"
-	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameLogAuthErrorRateHigh          V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "log_auth_error_rate_high"
-	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameLogConnectionsNotEnabled      V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "log_connections_not_enabled"
-	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameLogDataApiErrorRateHigh       V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "log_data_api_error_rate_high"
-	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameLogEdgeFunctionErrorRateHigh  V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "log_edge_function_error_rate_high"
-	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameLogStorageErrorRateHigh       V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "log_storage_error_rate_high"
-	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameMaterializedViewInApi         V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "materialized_view_in_api"
-	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameMultiplePermissivePolicies    V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "multiple_permissive_policies"
-	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameNetworkRestrictionsNotSet     V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "network_restrictions_not_set"
-	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameNoBackupAdmin                 V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "no_backup_admin"
-	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameNoPrimaryKey                  V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "no_primary_key"
-	V2ProjectAdvisorsResponseOutputDataAttributesLintsNamePasswordRequirementsMinLength V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "password_requirements_min_length"
-	V2ProjectAdvisorsResponseOutputDataAttributesLintsNamePitrNotEnabled                V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "pitr_not_enabled"
-	V2ProjectAdvisorsResponseOutputDataAttributesLintsNamePolicyExistsRlsDisabled       V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "policy_exists_rls_disabled"
-	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameProjectNotActive              V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "project_not_active"
-	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameRlsDisabledInPublic           V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "rls_disabled_in_public"
-	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameRlsEnabledNoPolicy            V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "rls_enabled_no_policy"
-	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameRlsReferencesUserMetadata     V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "rls_references_user_metadata"
-	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameSecurityDefinerView           V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "security_definer_view"
-	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameSslNotEnforced                V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "ssl_not_enforced"
-	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameUnindexedForeignKeys          V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "unindexed_foreign_keys"
-	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameUnsupportedRegTypes           V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "unsupported_reg_types"
-	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameUnusedIndex                   V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "unused_index"
-	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameVulnerablePostgresVersion     V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "vulnerable_postgres_version"
+	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameAdvisorCheckUnavailable          V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "advisor_check_unavailable"
+	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameAuthInsufficientMfaOptions       V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "auth_insufficient_mfa_options"
+	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameAuthLeakedPasswordProtection     V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "auth_leaked_password_protection"
+	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameAuthOtpLongExpiry                V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "auth_otp_long_expiry"
+	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameAuthOtpShortLength               V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "auth_otp_short_length"
+	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameAuthPasswordPolicyMissing        V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "auth_password_policy_missing"
+	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameAuthRlsInitplan                  V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "auth_rls_initplan"
+	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameAuthUsersExposed                 V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "auth_users_exposed"
+	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameDbConnectionFailing              V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "db_connection_failing"
+	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameDbConnectionLimitReached         V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "db_connection_limit_reached"
+	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameDbNotReachable                   V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "db_not_reachable"
+	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameDuplicateIndex                   V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "duplicate_index"
+	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameExtensionInPublic                V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "extension_in_public"
+	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameForeignTableInApi                V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "foreign_table_in_api"
+	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameFunctionSearchPathMutable        V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "function_search_path_mutable"
+	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameInstanceAlertFiring              V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "instance_alert_firing"
+	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameInstanceDbDown                   V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "instance_db_down"
+	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameInstanceTelemetryLost            V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "instance_telemetry_lost"
+	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameLeakedServiceKey                 V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "leaked_service_key"
+	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameLogAuthErrorRateHigh             V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "log_auth_error_rate_high"
+	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameLogConnectionsNotEnabled         V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "log_connections_not_enabled"
+	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameLogDataApiErrorRateHigh          V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "log_data_api_error_rate_high"
+	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameLogEdgeFunctionErrorRateHigh     V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "log_edge_function_error_rate_high"
+	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameLogStorageErrorRateHigh          V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "log_storage_error_rate_high"
+	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameMaterializedViewInApi            V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "materialized_view_in_api"
+	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameMultiplePermissivePolicies       V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "multiple_permissive_policies"
+	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameNetworkRestrictionsNotSet        V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "network_restrictions_not_set"
+	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameNoBackupAdmin                    V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "no_backup_admin"
+	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameNoPrimaryKey                     V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "no_primary_key"
+	V2ProjectAdvisorsResponseOutputDataAttributesLintsNamePasswordRequirementsMinLength    V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "password_requirements_min_length"
+	V2ProjectAdvisorsResponseOutputDataAttributesLintsNamePitrNotEnabled                   V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "pitr_not_enabled"
+	V2ProjectAdvisorsResponseOutputDataAttributesLintsNamePolicyExistsRlsDisabled          V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "policy_exists_rls_disabled"
+	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameProjectNotActive                 V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "project_not_active"
+	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameRealtimeAuthorizationTimeouts    V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "realtime_authorization_timeouts"
+	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameRealtimeConcurrentUsersNearLimit V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "realtime_concurrent_users_near_limit"
+	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameRealtimePostgresChangesSpike     V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "realtime_postgres_changes_spike"
+	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameRlsDisabledInPublic              V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "rls_disabled_in_public"
+	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameRlsEnabledNoPolicy               V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "rls_enabled_no_policy"
+	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameRlsReferencesUserMetadata        V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "rls_references_user_metadata"
+	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameSecurityDefinerView              V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "security_definer_view"
+	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameSslNotEnforced                   V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "ssl_not_enforced"
+	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameUnindexedForeignKeys             V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "unindexed_foreign_keys"
+	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameUnsupportedRegTypes              V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "unsupported_reg_types"
+	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameUnusedIndex                      V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "unused_index"
+	V2ProjectAdvisorsResponseOutputDataAttributesLintsNameVulnerablePostgresVersion        V2ProjectAdvisorsResponseOutputDataAttributesLintsName = "vulnerable_postgres_version"
 )
 
 // Valid indicates whether the value is a known member of the V2ProjectAdvisorsResponseOutputDataAttributesLintsName enum.
@@ -2224,6 +2836,12 @@ func (e V2ProjectAdvisorsResponseOutputDataAttributesLintsName) Valid() bool {
 		return true
 	case V2ProjectAdvisorsResponseOutputDataAttributesLintsNameProjectNotActive:
 		return true
+	case V2ProjectAdvisorsResponseOutputDataAttributesLintsNameRealtimeAuthorizationTimeouts:
+		return true
+	case V2ProjectAdvisorsResponseOutputDataAttributesLintsNameRealtimeConcurrentUsersNearLimit:
+		return true
+	case V2ProjectAdvisorsResponseOutputDataAttributesLintsNameRealtimePostgresChangesSpike:
+		return true
 	case V2ProjectAdvisorsResponseOutputDataAttributesLintsNameRlsDisabledInPublic:
 		return true
 	case V2ProjectAdvisorsResponseOutputDataAttributesLintsNameRlsEnabledNoPolicy:
@@ -2264,16 +2882,16 @@ func (e V2ProjectAdvisorsResponseOutputDataType) Valid() bool {
 
 // Defines values for V2ProjectConfigResponseOutputDataAttributesDatabaseNetworkRestrictionsAllowedCidrsType.
 const (
-	V4 V2ProjectConfigResponseOutputDataAttributesDatabaseNetworkRestrictionsAllowedCidrsType = "v4"
-	V6 V2ProjectConfigResponseOutputDataAttributesDatabaseNetworkRestrictionsAllowedCidrsType = "v6"
+	V2ProjectConfigResponseOutputDataAttributesDatabaseNetworkRestrictionsAllowedCidrsTypeV4 V2ProjectConfigResponseOutputDataAttributesDatabaseNetworkRestrictionsAllowedCidrsType = "v4"
+	V2ProjectConfigResponseOutputDataAttributesDatabaseNetworkRestrictionsAllowedCidrsTypeV6 V2ProjectConfigResponseOutputDataAttributesDatabaseNetworkRestrictionsAllowedCidrsType = "v6"
 )
 
 // Valid indicates whether the value is a known member of the V2ProjectConfigResponseOutputDataAttributesDatabaseNetworkRestrictionsAllowedCidrsType enum.
 func (e V2ProjectConfigResponseOutputDataAttributesDatabaseNetworkRestrictionsAllowedCidrsType) Valid() bool {
 	switch e {
-	case V4:
+	case V2ProjectConfigResponseOutputDataAttributesDatabaseNetworkRestrictionsAllowedCidrsTypeV4:
 		return true
-	case V6:
+	case V2ProjectConfigResponseOutputDataAttributesDatabaseNetworkRestrictionsAllowedCidrsTypeV6:
 		return true
 	default:
 		return false
@@ -2292,6 +2910,24 @@ func (e V2ProjectConfigResponseOutputDataAttributesDatabaseNetworkRestrictionsEn
 	case Allowed:
 		return true
 	case Disallowed:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2ProjectConfigResponseOutputDataAttributesDatabaseNetworkRestrictionsPendingAllowedCidrsType.
+const (
+	V2ProjectConfigResponseOutputDataAttributesDatabaseNetworkRestrictionsPendingAllowedCidrsTypeV4 V2ProjectConfigResponseOutputDataAttributesDatabaseNetworkRestrictionsPendingAllowedCidrsType = "v4"
+	V2ProjectConfigResponseOutputDataAttributesDatabaseNetworkRestrictionsPendingAllowedCidrsTypeV6 V2ProjectConfigResponseOutputDataAttributesDatabaseNetworkRestrictionsPendingAllowedCidrsType = "v6"
+)
+
+// Valid indicates whether the value is a known member of the V2ProjectConfigResponseOutputDataAttributesDatabaseNetworkRestrictionsPendingAllowedCidrsType enum.
+func (e V2ProjectConfigResponseOutputDataAttributesDatabaseNetworkRestrictionsPendingAllowedCidrsType) Valid() bool {
+	switch e {
+	case V2ProjectConfigResponseOutputDataAttributesDatabaseNetworkRestrictionsPendingAllowedCidrsTypeV4:
+		return true
+	case V2ProjectConfigResponseOutputDataAttributesDatabaseNetworkRestrictionsPendingAllowedCidrsTypeV6:
 		return true
 	default:
 		return false
@@ -2393,46 +3029,49 @@ func (e V2ProjectConfigResponseOutputDataType) Valid() bool {
 
 // Defines values for V2RunProjectAdvisorsBodyDataAttributesLintsName.
 const (
-	V2RunProjectAdvisorsBodyDataAttributesLintsNameAuthInsufficientMfaOptions    V2RunProjectAdvisorsBodyDataAttributesLintsName = "auth_insufficient_mfa_options"
-	V2RunProjectAdvisorsBodyDataAttributesLintsNameAuthLeakedPasswordProtection  V2RunProjectAdvisorsBodyDataAttributesLintsName = "auth_leaked_password_protection"
-	V2RunProjectAdvisorsBodyDataAttributesLintsNameAuthOtpLongExpiry             V2RunProjectAdvisorsBodyDataAttributesLintsName = "auth_otp_long_expiry"
-	V2RunProjectAdvisorsBodyDataAttributesLintsNameAuthOtpShortLength            V2RunProjectAdvisorsBodyDataAttributesLintsName = "auth_otp_short_length"
-	V2RunProjectAdvisorsBodyDataAttributesLintsNameAuthPasswordPolicyMissing     V2RunProjectAdvisorsBodyDataAttributesLintsName = "auth_password_policy_missing"
-	V2RunProjectAdvisorsBodyDataAttributesLintsNameAuthRlsInitplan               V2RunProjectAdvisorsBodyDataAttributesLintsName = "auth_rls_initplan"
-	V2RunProjectAdvisorsBodyDataAttributesLintsNameAuthUsersExposed              V2RunProjectAdvisorsBodyDataAttributesLintsName = "auth_users_exposed"
-	V2RunProjectAdvisorsBodyDataAttributesLintsNameDbConnectionFailing           V2RunProjectAdvisorsBodyDataAttributesLintsName = "db_connection_failing"
-	V2RunProjectAdvisorsBodyDataAttributesLintsNameDbConnectionLimitReached      V2RunProjectAdvisorsBodyDataAttributesLintsName = "db_connection_limit_reached"
-	V2RunProjectAdvisorsBodyDataAttributesLintsNameDbNotReachable                V2RunProjectAdvisorsBodyDataAttributesLintsName = "db_not_reachable"
-	V2RunProjectAdvisorsBodyDataAttributesLintsNameDuplicateIndex                V2RunProjectAdvisorsBodyDataAttributesLintsName = "duplicate_index"
-	V2RunProjectAdvisorsBodyDataAttributesLintsNameExtensionInPublic             V2RunProjectAdvisorsBodyDataAttributesLintsName = "extension_in_public"
-	V2RunProjectAdvisorsBodyDataAttributesLintsNameForeignTableInApi             V2RunProjectAdvisorsBodyDataAttributesLintsName = "foreign_table_in_api"
-	V2RunProjectAdvisorsBodyDataAttributesLintsNameFunctionSearchPathMutable     V2RunProjectAdvisorsBodyDataAttributesLintsName = "function_search_path_mutable"
-	V2RunProjectAdvisorsBodyDataAttributesLintsNameInstanceAlertFiring           V2RunProjectAdvisorsBodyDataAttributesLintsName = "instance_alert_firing"
-	V2RunProjectAdvisorsBodyDataAttributesLintsNameInstanceDbDown                V2RunProjectAdvisorsBodyDataAttributesLintsName = "instance_db_down"
-	V2RunProjectAdvisorsBodyDataAttributesLintsNameInstanceTelemetryLost         V2RunProjectAdvisorsBodyDataAttributesLintsName = "instance_telemetry_lost"
-	V2RunProjectAdvisorsBodyDataAttributesLintsNameLeakedServiceKey              V2RunProjectAdvisorsBodyDataAttributesLintsName = "leaked_service_key"
-	V2RunProjectAdvisorsBodyDataAttributesLintsNameLogAuthErrorRateHigh          V2RunProjectAdvisorsBodyDataAttributesLintsName = "log_auth_error_rate_high"
-	V2RunProjectAdvisorsBodyDataAttributesLintsNameLogConnectionsNotEnabled      V2RunProjectAdvisorsBodyDataAttributesLintsName = "log_connections_not_enabled"
-	V2RunProjectAdvisorsBodyDataAttributesLintsNameLogDataApiErrorRateHigh       V2RunProjectAdvisorsBodyDataAttributesLintsName = "log_data_api_error_rate_high"
-	V2RunProjectAdvisorsBodyDataAttributesLintsNameLogEdgeFunctionErrorRateHigh  V2RunProjectAdvisorsBodyDataAttributesLintsName = "log_edge_function_error_rate_high"
-	V2RunProjectAdvisorsBodyDataAttributesLintsNameLogStorageErrorRateHigh       V2RunProjectAdvisorsBodyDataAttributesLintsName = "log_storage_error_rate_high"
-	V2RunProjectAdvisorsBodyDataAttributesLintsNameMaterializedViewInApi         V2RunProjectAdvisorsBodyDataAttributesLintsName = "materialized_view_in_api"
-	V2RunProjectAdvisorsBodyDataAttributesLintsNameMultiplePermissivePolicies    V2RunProjectAdvisorsBodyDataAttributesLintsName = "multiple_permissive_policies"
-	V2RunProjectAdvisorsBodyDataAttributesLintsNameNetworkRestrictionsNotSet     V2RunProjectAdvisorsBodyDataAttributesLintsName = "network_restrictions_not_set"
-	V2RunProjectAdvisorsBodyDataAttributesLintsNameNoBackupAdmin                 V2RunProjectAdvisorsBodyDataAttributesLintsName = "no_backup_admin"
-	V2RunProjectAdvisorsBodyDataAttributesLintsNameNoPrimaryKey                  V2RunProjectAdvisorsBodyDataAttributesLintsName = "no_primary_key"
-	V2RunProjectAdvisorsBodyDataAttributesLintsNamePasswordRequirementsMinLength V2RunProjectAdvisorsBodyDataAttributesLintsName = "password_requirements_min_length"
-	V2RunProjectAdvisorsBodyDataAttributesLintsNamePitrNotEnabled                V2RunProjectAdvisorsBodyDataAttributesLintsName = "pitr_not_enabled"
-	V2RunProjectAdvisorsBodyDataAttributesLintsNamePolicyExistsRlsDisabled       V2RunProjectAdvisorsBodyDataAttributesLintsName = "policy_exists_rls_disabled"
-	V2RunProjectAdvisorsBodyDataAttributesLintsNameRlsDisabledInPublic           V2RunProjectAdvisorsBodyDataAttributesLintsName = "rls_disabled_in_public"
-	V2RunProjectAdvisorsBodyDataAttributesLintsNameRlsEnabledNoPolicy            V2RunProjectAdvisorsBodyDataAttributesLintsName = "rls_enabled_no_policy"
-	V2RunProjectAdvisorsBodyDataAttributesLintsNameRlsReferencesUserMetadata     V2RunProjectAdvisorsBodyDataAttributesLintsName = "rls_references_user_metadata"
-	V2RunProjectAdvisorsBodyDataAttributesLintsNameSecurityDefinerView           V2RunProjectAdvisorsBodyDataAttributesLintsName = "security_definer_view"
-	V2RunProjectAdvisorsBodyDataAttributesLintsNameSslNotEnforced                V2RunProjectAdvisorsBodyDataAttributesLintsName = "ssl_not_enforced"
-	V2RunProjectAdvisorsBodyDataAttributesLintsNameUnindexedForeignKeys          V2RunProjectAdvisorsBodyDataAttributesLintsName = "unindexed_foreign_keys"
-	V2RunProjectAdvisorsBodyDataAttributesLintsNameUnsupportedRegTypes           V2RunProjectAdvisorsBodyDataAttributesLintsName = "unsupported_reg_types"
-	V2RunProjectAdvisorsBodyDataAttributesLintsNameUnusedIndex                   V2RunProjectAdvisorsBodyDataAttributesLintsName = "unused_index"
-	V2RunProjectAdvisorsBodyDataAttributesLintsNameVulnerablePostgresVersion     V2RunProjectAdvisorsBodyDataAttributesLintsName = "vulnerable_postgres_version"
+	V2RunProjectAdvisorsBodyDataAttributesLintsNameAuthInsufficientMfaOptions       V2RunProjectAdvisorsBodyDataAttributesLintsName = "auth_insufficient_mfa_options"
+	V2RunProjectAdvisorsBodyDataAttributesLintsNameAuthLeakedPasswordProtection     V2RunProjectAdvisorsBodyDataAttributesLintsName = "auth_leaked_password_protection"
+	V2RunProjectAdvisorsBodyDataAttributesLintsNameAuthOtpLongExpiry                V2RunProjectAdvisorsBodyDataAttributesLintsName = "auth_otp_long_expiry"
+	V2RunProjectAdvisorsBodyDataAttributesLintsNameAuthOtpShortLength               V2RunProjectAdvisorsBodyDataAttributesLintsName = "auth_otp_short_length"
+	V2RunProjectAdvisorsBodyDataAttributesLintsNameAuthPasswordPolicyMissing        V2RunProjectAdvisorsBodyDataAttributesLintsName = "auth_password_policy_missing"
+	V2RunProjectAdvisorsBodyDataAttributesLintsNameAuthRlsInitplan                  V2RunProjectAdvisorsBodyDataAttributesLintsName = "auth_rls_initplan"
+	V2RunProjectAdvisorsBodyDataAttributesLintsNameAuthUsersExposed                 V2RunProjectAdvisorsBodyDataAttributesLintsName = "auth_users_exposed"
+	V2RunProjectAdvisorsBodyDataAttributesLintsNameDbConnectionFailing              V2RunProjectAdvisorsBodyDataAttributesLintsName = "db_connection_failing"
+	V2RunProjectAdvisorsBodyDataAttributesLintsNameDbConnectionLimitReached         V2RunProjectAdvisorsBodyDataAttributesLintsName = "db_connection_limit_reached"
+	V2RunProjectAdvisorsBodyDataAttributesLintsNameDbNotReachable                   V2RunProjectAdvisorsBodyDataAttributesLintsName = "db_not_reachable"
+	V2RunProjectAdvisorsBodyDataAttributesLintsNameDuplicateIndex                   V2RunProjectAdvisorsBodyDataAttributesLintsName = "duplicate_index"
+	V2RunProjectAdvisorsBodyDataAttributesLintsNameExtensionInPublic                V2RunProjectAdvisorsBodyDataAttributesLintsName = "extension_in_public"
+	V2RunProjectAdvisorsBodyDataAttributesLintsNameForeignTableInApi                V2RunProjectAdvisorsBodyDataAttributesLintsName = "foreign_table_in_api"
+	V2RunProjectAdvisorsBodyDataAttributesLintsNameFunctionSearchPathMutable        V2RunProjectAdvisorsBodyDataAttributesLintsName = "function_search_path_mutable"
+	V2RunProjectAdvisorsBodyDataAttributesLintsNameInstanceAlertFiring              V2RunProjectAdvisorsBodyDataAttributesLintsName = "instance_alert_firing"
+	V2RunProjectAdvisorsBodyDataAttributesLintsNameInstanceDbDown                   V2RunProjectAdvisorsBodyDataAttributesLintsName = "instance_db_down"
+	V2RunProjectAdvisorsBodyDataAttributesLintsNameInstanceTelemetryLost            V2RunProjectAdvisorsBodyDataAttributesLintsName = "instance_telemetry_lost"
+	V2RunProjectAdvisorsBodyDataAttributesLintsNameLeakedServiceKey                 V2RunProjectAdvisorsBodyDataAttributesLintsName = "leaked_service_key"
+	V2RunProjectAdvisorsBodyDataAttributesLintsNameLogAuthErrorRateHigh             V2RunProjectAdvisorsBodyDataAttributesLintsName = "log_auth_error_rate_high"
+	V2RunProjectAdvisorsBodyDataAttributesLintsNameLogConnectionsNotEnabled         V2RunProjectAdvisorsBodyDataAttributesLintsName = "log_connections_not_enabled"
+	V2RunProjectAdvisorsBodyDataAttributesLintsNameLogDataApiErrorRateHigh          V2RunProjectAdvisorsBodyDataAttributesLintsName = "log_data_api_error_rate_high"
+	V2RunProjectAdvisorsBodyDataAttributesLintsNameLogEdgeFunctionErrorRateHigh     V2RunProjectAdvisorsBodyDataAttributesLintsName = "log_edge_function_error_rate_high"
+	V2RunProjectAdvisorsBodyDataAttributesLintsNameLogStorageErrorRateHigh          V2RunProjectAdvisorsBodyDataAttributesLintsName = "log_storage_error_rate_high"
+	V2RunProjectAdvisorsBodyDataAttributesLintsNameMaterializedViewInApi            V2RunProjectAdvisorsBodyDataAttributesLintsName = "materialized_view_in_api"
+	V2RunProjectAdvisorsBodyDataAttributesLintsNameMultiplePermissivePolicies       V2RunProjectAdvisorsBodyDataAttributesLintsName = "multiple_permissive_policies"
+	V2RunProjectAdvisorsBodyDataAttributesLintsNameNetworkRestrictionsNotSet        V2RunProjectAdvisorsBodyDataAttributesLintsName = "network_restrictions_not_set"
+	V2RunProjectAdvisorsBodyDataAttributesLintsNameNoBackupAdmin                    V2RunProjectAdvisorsBodyDataAttributesLintsName = "no_backup_admin"
+	V2RunProjectAdvisorsBodyDataAttributesLintsNameNoPrimaryKey                     V2RunProjectAdvisorsBodyDataAttributesLintsName = "no_primary_key"
+	V2RunProjectAdvisorsBodyDataAttributesLintsNamePasswordRequirementsMinLength    V2RunProjectAdvisorsBodyDataAttributesLintsName = "password_requirements_min_length"
+	V2RunProjectAdvisorsBodyDataAttributesLintsNamePitrNotEnabled                   V2RunProjectAdvisorsBodyDataAttributesLintsName = "pitr_not_enabled"
+	V2RunProjectAdvisorsBodyDataAttributesLintsNamePolicyExistsRlsDisabled          V2RunProjectAdvisorsBodyDataAttributesLintsName = "policy_exists_rls_disabled"
+	V2RunProjectAdvisorsBodyDataAttributesLintsNameRealtimeAuthorizationTimeouts    V2RunProjectAdvisorsBodyDataAttributesLintsName = "realtime_authorization_timeouts"
+	V2RunProjectAdvisorsBodyDataAttributesLintsNameRealtimeConcurrentUsersNearLimit V2RunProjectAdvisorsBodyDataAttributesLintsName = "realtime_concurrent_users_near_limit"
+	V2RunProjectAdvisorsBodyDataAttributesLintsNameRealtimePostgresChangesSpike     V2RunProjectAdvisorsBodyDataAttributesLintsName = "realtime_postgres_changes_spike"
+	V2RunProjectAdvisorsBodyDataAttributesLintsNameRlsDisabledInPublic              V2RunProjectAdvisorsBodyDataAttributesLintsName = "rls_disabled_in_public"
+	V2RunProjectAdvisorsBodyDataAttributesLintsNameRlsEnabledNoPolicy               V2RunProjectAdvisorsBodyDataAttributesLintsName = "rls_enabled_no_policy"
+	V2RunProjectAdvisorsBodyDataAttributesLintsNameRlsReferencesUserMetadata        V2RunProjectAdvisorsBodyDataAttributesLintsName = "rls_references_user_metadata"
+	V2RunProjectAdvisorsBodyDataAttributesLintsNameSecurityDefinerView              V2RunProjectAdvisorsBodyDataAttributesLintsName = "security_definer_view"
+	V2RunProjectAdvisorsBodyDataAttributesLintsNameSslNotEnforced                   V2RunProjectAdvisorsBodyDataAttributesLintsName = "ssl_not_enforced"
+	V2RunProjectAdvisorsBodyDataAttributesLintsNameUnindexedForeignKeys             V2RunProjectAdvisorsBodyDataAttributesLintsName = "unindexed_foreign_keys"
+	V2RunProjectAdvisorsBodyDataAttributesLintsNameUnsupportedRegTypes              V2RunProjectAdvisorsBodyDataAttributesLintsName = "unsupported_reg_types"
+	V2RunProjectAdvisorsBodyDataAttributesLintsNameUnusedIndex                      V2RunProjectAdvisorsBodyDataAttributesLintsName = "unused_index"
+	V2RunProjectAdvisorsBodyDataAttributesLintsNameVulnerablePostgresVersion        V2RunProjectAdvisorsBodyDataAttributesLintsName = "vulnerable_postgres_version"
 )
 
 // Valid indicates whether the value is a known member of the V2RunProjectAdvisorsBodyDataAttributesLintsName enum.
@@ -2500,6 +3139,12 @@ func (e V2RunProjectAdvisorsBodyDataAttributesLintsName) Valid() bool {
 		return true
 	case V2RunProjectAdvisorsBodyDataAttributesLintsNamePolicyExistsRlsDisabled:
 		return true
+	case V2RunProjectAdvisorsBodyDataAttributesLintsNameRealtimeAuthorizationTimeouts:
+		return true
+	case V2RunProjectAdvisorsBodyDataAttributesLintsNameRealtimeConcurrentUsersNearLimit:
+		return true
+	case V2RunProjectAdvisorsBodyDataAttributesLintsNameRealtimePostgresChangesSpike:
+		return true
 	case V2RunProjectAdvisorsBodyDataAttributesLintsNameRlsDisabledInPublic:
 		return true
 	case V2RunProjectAdvisorsBodyDataAttributesLintsNameRlsEnabledNoPolicy:
@@ -2532,6 +3177,36 @@ const (
 func (e V2RunProjectAdvisorsBodyDataType) Valid() bool {
 	switch e {
 	case V2RunProjectAdvisorsBodyDataTypeProjectAdvisors:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2SetEnvironmentSecretRequestDataType.
+const (
+	V2SetEnvironmentSecretRequestDataTypeEnvironmentSecret V2SetEnvironmentSecretRequestDataType = "environment_secret"
+)
+
+// Valid indicates whether the value is a known member of the V2SetEnvironmentSecretRequestDataType enum.
+func (e V2SetEnvironmentSecretRequestDataType) Valid() bool {
+	switch e {
+	case V2SetEnvironmentSecretRequestDataTypeEnvironmentSecret:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2SetEnvironmentVariableRequestDataType.
+const (
+	V2SetEnvironmentVariableRequestDataTypeEnvironmentVariable V2SetEnvironmentVariableRequestDataType = "environment_variable"
+)
+
+// Valid indicates whether the value is a known member of the V2SetEnvironmentVariableRequestDataType enum.
+func (e V2SetEnvironmentVariableRequestDataType) Valid() bool {
+	switch e {
+	case V2SetEnvironmentVariableRequestDataTypeEnvironmentVariable:
 		return true
 	default:
 		return false
@@ -2781,6 +3456,3405 @@ func (e V2UpdateNotebookRequestDataType) Valid() bool {
 	}
 }
 
+// Defines values for V2WarehouseCapacityResponseOutputDataAttributesAggregation.
+const (
+	V2WarehouseCapacityResponseOutputDataAttributesAggregationMean     V2WarehouseCapacityResponseOutputDataAttributesAggregation = "mean"
+	V2WarehouseCapacityResponseOutputDataAttributesAggregationOccupied V2WarehouseCapacityResponseOutputDataAttributesAggregation = "occupied"
+	V2WarehouseCapacityResponseOutputDataAttributesAggregationP95      V2WarehouseCapacityResponseOutputDataAttributesAggregation = "p95"
+	V2WarehouseCapacityResponseOutputDataAttributesAggregationRate     V2WarehouseCapacityResponseOutputDataAttributesAggregation = "rate"
+	V2WarehouseCapacityResponseOutputDataAttributesAggregationSum      V2WarehouseCapacityResponseOutputDataAttributesAggregation = "sum"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseCapacityResponseOutputDataAttributesAggregation enum.
+func (e V2WarehouseCapacityResponseOutputDataAttributesAggregation) Valid() bool {
+	switch e {
+	case V2WarehouseCapacityResponseOutputDataAttributesAggregationMean:
+		return true
+	case V2WarehouseCapacityResponseOutputDataAttributesAggregationOccupied:
+		return true
+	case V2WarehouseCapacityResponseOutputDataAttributesAggregationP95:
+		return true
+	case V2WarehouseCapacityResponseOutputDataAttributesAggregationRate:
+		return true
+	case V2WarehouseCapacityResponseOutputDataAttributesAggregationSum:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseCapacityResponseOutputDataAttributesAvailability.
+const (
+	V2WarehouseCapacityResponseOutputDataAttributesAvailabilityDisabled         V2WarehouseCapacityResponseOutputDataAttributesAvailability = "disabled"
+	V2WarehouseCapacityResponseOutputDataAttributesAvailabilityInsufficientData V2WarehouseCapacityResponseOutputDataAttributesAvailability = "insufficient_data"
+	V2WarehouseCapacityResponseOutputDataAttributesAvailabilityNoData           V2WarehouseCapacityResponseOutputDataAttributesAvailability = "no_data"
+	V2WarehouseCapacityResponseOutputDataAttributesAvailabilityNotProvisioned   V2WarehouseCapacityResponseOutputDataAttributesAvailability = "not_provisioned"
+	V2WarehouseCapacityResponseOutputDataAttributesAvailabilityOk               V2WarehouseCapacityResponseOutputDataAttributesAvailability = "ok"
+	V2WarehouseCapacityResponseOutputDataAttributesAvailabilityPartial          V2WarehouseCapacityResponseOutputDataAttributesAvailability = "partial"
+	V2WarehouseCapacityResponseOutputDataAttributesAvailabilityStale            V2WarehouseCapacityResponseOutputDataAttributesAvailability = "stale"
+	V2WarehouseCapacityResponseOutputDataAttributesAvailabilityUnavailable      V2WarehouseCapacityResponseOutputDataAttributesAvailability = "unavailable"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseCapacityResponseOutputDataAttributesAvailability enum.
+func (e V2WarehouseCapacityResponseOutputDataAttributesAvailability) Valid() bool {
+	switch e {
+	case V2WarehouseCapacityResponseOutputDataAttributesAvailabilityDisabled:
+		return true
+	case V2WarehouseCapacityResponseOutputDataAttributesAvailabilityInsufficientData:
+		return true
+	case V2WarehouseCapacityResponseOutputDataAttributesAvailabilityNoData:
+		return true
+	case V2WarehouseCapacityResponseOutputDataAttributesAvailabilityNotProvisioned:
+		return true
+	case V2WarehouseCapacityResponseOutputDataAttributesAvailabilityOk:
+		return true
+	case V2WarehouseCapacityResponseOutputDataAttributesAvailabilityPartial:
+		return true
+	case V2WarehouseCapacityResponseOutputDataAttributesAvailabilityStale:
+		return true
+	case V2WarehouseCapacityResponseOutputDataAttributesAvailabilityUnavailable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseCapacityResponseOutputDataAttributesMetric.
+const (
+	V2WarehouseCapacityResponseOutputDataAttributesMetricActivationDurationMean  V2WarehouseCapacityResponseOutputDataAttributesMetric = "activation_duration_mean"
+	V2WarehouseCapacityResponseOutputDataAttributesMetricActivationDurationP95   V2WarehouseCapacityResponseOutputDataAttributesMetric = "activation_duration_p95"
+	V2WarehouseCapacityResponseOutputDataAttributesMetricActivationRate          V2WarehouseCapacityResponseOutputDataAttributesMetric = "activation_rate"
+	V2WarehouseCapacityResponseOutputDataAttributesMetricAdmissionRejectionRate  V2WarehouseCapacityResponseOutputDataAttributesMetric = "admission_rejection_rate"
+	V2WarehouseCapacityResponseOutputDataAttributesMetricAssignmentWaitMean      V2WarehouseCapacityResponseOutputDataAttributesMetric = "assignment_wait_mean"
+	V2WarehouseCapacityResponseOutputDataAttributesMetricAssignmentWaitP95       V2WarehouseCapacityResponseOutputDataAttributesMetric = "assignment_wait_p95"
+	V2WarehouseCapacityResponseOutputDataAttributesMetricQueryInFlight           V2WarehouseCapacityResponseOutputDataAttributesMetric = "query_in_flight"
+	V2WarehouseCapacityResponseOutputDataAttributesMetricWorkerAdmissionActive   V2WarehouseCapacityResponseOutputDataAttributesMetric = "worker_admission_active"
+	V2WarehouseCapacityResponseOutputDataAttributesMetricWorkerAdmissionLimit    V2WarehouseCapacityResponseOutputDataAttributesMetric = "worker_admission_limit"
+	V2WarehouseCapacityResponseOutputDataAttributesMetricWorkerAdmissionOccupied V2WarehouseCapacityResponseOutputDataAttributesMetric = "worker_admission_occupied"
+	V2WarehouseCapacityResponseOutputDataAttributesMetricWorkerAdmissionPending  V2WarehouseCapacityResponseOutputDataAttributesMetric = "worker_admission_pending"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseCapacityResponseOutputDataAttributesMetric enum.
+func (e V2WarehouseCapacityResponseOutputDataAttributesMetric) Valid() bool {
+	switch e {
+	case V2WarehouseCapacityResponseOutputDataAttributesMetricActivationDurationMean:
+		return true
+	case V2WarehouseCapacityResponseOutputDataAttributesMetricActivationDurationP95:
+		return true
+	case V2WarehouseCapacityResponseOutputDataAttributesMetricActivationRate:
+		return true
+	case V2WarehouseCapacityResponseOutputDataAttributesMetricAdmissionRejectionRate:
+		return true
+	case V2WarehouseCapacityResponseOutputDataAttributesMetricAssignmentWaitMean:
+		return true
+	case V2WarehouseCapacityResponseOutputDataAttributesMetricAssignmentWaitP95:
+		return true
+	case V2WarehouseCapacityResponseOutputDataAttributesMetricQueryInFlight:
+		return true
+	case V2WarehouseCapacityResponseOutputDataAttributesMetricWorkerAdmissionActive:
+		return true
+	case V2WarehouseCapacityResponseOutputDataAttributesMetricWorkerAdmissionLimit:
+		return true
+	case V2WarehouseCapacityResponseOutputDataAttributesMetricWorkerAdmissionOccupied:
+		return true
+	case V2WarehouseCapacityResponseOutputDataAttributesMetricWorkerAdmissionPending:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseCapacityResponseOutputDataAttributesRequestedMetric.
+const (
+	V2WarehouseCapacityResponseOutputDataAttributesRequestedMetricActivationDurationMean  V2WarehouseCapacityResponseOutputDataAttributesRequestedMetric = "activation_duration_mean"
+	V2WarehouseCapacityResponseOutputDataAttributesRequestedMetricActivationDurationP95   V2WarehouseCapacityResponseOutputDataAttributesRequestedMetric = "activation_duration_p95"
+	V2WarehouseCapacityResponseOutputDataAttributesRequestedMetricActivationRate          V2WarehouseCapacityResponseOutputDataAttributesRequestedMetric = "activation_rate"
+	V2WarehouseCapacityResponseOutputDataAttributesRequestedMetricAdmissionRejectionRate  V2WarehouseCapacityResponseOutputDataAttributesRequestedMetric = "admission_rejection_rate"
+	V2WarehouseCapacityResponseOutputDataAttributesRequestedMetricAssignmentWaitMean      V2WarehouseCapacityResponseOutputDataAttributesRequestedMetric = "assignment_wait_mean"
+	V2WarehouseCapacityResponseOutputDataAttributesRequestedMetricAssignmentWaitP95       V2WarehouseCapacityResponseOutputDataAttributesRequestedMetric = "assignment_wait_p95"
+	V2WarehouseCapacityResponseOutputDataAttributesRequestedMetricQueryInFlight           V2WarehouseCapacityResponseOutputDataAttributesRequestedMetric = "query_in_flight"
+	V2WarehouseCapacityResponseOutputDataAttributesRequestedMetricWorkerAdmissionActive   V2WarehouseCapacityResponseOutputDataAttributesRequestedMetric = "worker_admission_active"
+	V2WarehouseCapacityResponseOutputDataAttributesRequestedMetricWorkerAdmissionLimit    V2WarehouseCapacityResponseOutputDataAttributesRequestedMetric = "worker_admission_limit"
+	V2WarehouseCapacityResponseOutputDataAttributesRequestedMetricWorkerAdmissionOccupied V2WarehouseCapacityResponseOutputDataAttributesRequestedMetric = "worker_admission_occupied"
+	V2WarehouseCapacityResponseOutputDataAttributesRequestedMetricWorkerAdmissionPending  V2WarehouseCapacityResponseOutputDataAttributesRequestedMetric = "worker_admission_pending"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseCapacityResponseOutputDataAttributesRequestedMetric enum.
+func (e V2WarehouseCapacityResponseOutputDataAttributesRequestedMetric) Valid() bool {
+	switch e {
+	case V2WarehouseCapacityResponseOutputDataAttributesRequestedMetricActivationDurationMean:
+		return true
+	case V2WarehouseCapacityResponseOutputDataAttributesRequestedMetricActivationDurationP95:
+		return true
+	case V2WarehouseCapacityResponseOutputDataAttributesRequestedMetricActivationRate:
+		return true
+	case V2WarehouseCapacityResponseOutputDataAttributesRequestedMetricAdmissionRejectionRate:
+		return true
+	case V2WarehouseCapacityResponseOutputDataAttributesRequestedMetricAssignmentWaitMean:
+		return true
+	case V2WarehouseCapacityResponseOutputDataAttributesRequestedMetricAssignmentWaitP95:
+		return true
+	case V2WarehouseCapacityResponseOutputDataAttributesRequestedMetricQueryInFlight:
+		return true
+	case V2WarehouseCapacityResponseOutputDataAttributesRequestedMetricWorkerAdmissionActive:
+		return true
+	case V2WarehouseCapacityResponseOutputDataAttributesRequestedMetricWorkerAdmissionLimit:
+		return true
+	case V2WarehouseCapacityResponseOutputDataAttributesRequestedMetricWorkerAdmissionOccupied:
+		return true
+	case V2WarehouseCapacityResponseOutputDataAttributesRequestedMetricWorkerAdmissionPending:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseCapacityResponseOutputDataAttributesUnit.
+const (
+	V2WarehouseCapacityResponseOutputDataAttributesUnitGrants    V2WarehouseCapacityResponseOutputDataAttributesUnit = "grants"
+	V2WarehouseCapacityResponseOutputDataAttributesUnitPerSecond V2WarehouseCapacityResponseOutputDataAttributesUnit = "per_second"
+	V2WarehouseCapacityResponseOutputDataAttributesUnitQueries   V2WarehouseCapacityResponseOutputDataAttributesUnit = "queries"
+	V2WarehouseCapacityResponseOutputDataAttributesUnitSeconds   V2WarehouseCapacityResponseOutputDataAttributesUnit = "seconds"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseCapacityResponseOutputDataAttributesUnit enum.
+func (e V2WarehouseCapacityResponseOutputDataAttributesUnit) Valid() bool {
+	switch e {
+	case V2WarehouseCapacityResponseOutputDataAttributesUnitGrants:
+		return true
+	case V2WarehouseCapacityResponseOutputDataAttributesUnitPerSecond:
+		return true
+	case V2WarehouseCapacityResponseOutputDataAttributesUnitQueries:
+		return true
+	case V2WarehouseCapacityResponseOutputDataAttributesUnitSeconds:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseCapacityResponseOutputDataId.
+const (
+	V2WarehouseCapacityResponseOutputDataIdActivationDurationMean  V2WarehouseCapacityResponseOutputDataId = "activation_duration_mean"
+	V2WarehouseCapacityResponseOutputDataIdActivationDurationP95   V2WarehouseCapacityResponseOutputDataId = "activation_duration_p95"
+	V2WarehouseCapacityResponseOutputDataIdActivationRate          V2WarehouseCapacityResponseOutputDataId = "activation_rate"
+	V2WarehouseCapacityResponseOutputDataIdAdmissionRejectionRate  V2WarehouseCapacityResponseOutputDataId = "admission_rejection_rate"
+	V2WarehouseCapacityResponseOutputDataIdAssignmentWaitMean      V2WarehouseCapacityResponseOutputDataId = "assignment_wait_mean"
+	V2WarehouseCapacityResponseOutputDataIdAssignmentWaitP95       V2WarehouseCapacityResponseOutputDataId = "assignment_wait_p95"
+	V2WarehouseCapacityResponseOutputDataIdQueryInFlight           V2WarehouseCapacityResponseOutputDataId = "query_in_flight"
+	V2WarehouseCapacityResponseOutputDataIdWorkerAdmissionActive   V2WarehouseCapacityResponseOutputDataId = "worker_admission_active"
+	V2WarehouseCapacityResponseOutputDataIdWorkerAdmissionLimit    V2WarehouseCapacityResponseOutputDataId = "worker_admission_limit"
+	V2WarehouseCapacityResponseOutputDataIdWorkerAdmissionOccupied V2WarehouseCapacityResponseOutputDataId = "worker_admission_occupied"
+	V2WarehouseCapacityResponseOutputDataIdWorkerAdmissionPending  V2WarehouseCapacityResponseOutputDataId = "worker_admission_pending"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseCapacityResponseOutputDataId enum.
+func (e V2WarehouseCapacityResponseOutputDataId) Valid() bool {
+	switch e {
+	case V2WarehouseCapacityResponseOutputDataIdActivationDurationMean:
+		return true
+	case V2WarehouseCapacityResponseOutputDataIdActivationDurationP95:
+		return true
+	case V2WarehouseCapacityResponseOutputDataIdActivationRate:
+		return true
+	case V2WarehouseCapacityResponseOutputDataIdAdmissionRejectionRate:
+		return true
+	case V2WarehouseCapacityResponseOutputDataIdAssignmentWaitMean:
+		return true
+	case V2WarehouseCapacityResponseOutputDataIdAssignmentWaitP95:
+		return true
+	case V2WarehouseCapacityResponseOutputDataIdQueryInFlight:
+		return true
+	case V2WarehouseCapacityResponseOutputDataIdWorkerAdmissionActive:
+		return true
+	case V2WarehouseCapacityResponseOutputDataIdWorkerAdmissionLimit:
+		return true
+	case V2WarehouseCapacityResponseOutputDataIdWorkerAdmissionOccupied:
+		return true
+	case V2WarehouseCapacityResponseOutputDataIdWorkerAdmissionPending:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseCapacityResponseOutputDataType.
+const (
+	V2WarehouseCapacityResponseOutputDataTypeWarehouseMetric V2WarehouseCapacityResponseOutputDataType = "warehouse_metric"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseCapacityResponseOutputDataType enum.
+func (e V2WarehouseCapacityResponseOutputDataType) Valid() bool {
+	switch e {
+	case V2WarehouseCapacityResponseOutputDataTypeWarehouseMetric:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseConnectionResponseOutputDataAttributesAccessMode.
+const (
+	V2WarehouseConnectionResponseOutputDataAttributesAccessModeReadOnly V2WarehouseConnectionResponseOutputDataAttributesAccessMode = "read_only"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseConnectionResponseOutputDataAttributesAccessMode enum.
+func (e V2WarehouseConnectionResponseOutputDataAttributesAccessMode) Valid() bool {
+	switch e {
+	case V2WarehouseConnectionResponseOutputDataAttributesAccessModeReadOnly:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseConnectionResponseOutputDataAttributesAuthenticationCredentialSource.
+const (
+	SourceProjectDatabase V2WarehouseConnectionResponseOutputDataAttributesAuthenticationCredentialSource = "source_project_database"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseConnectionResponseOutputDataAttributesAuthenticationCredentialSource enum.
+func (e V2WarehouseConnectionResponseOutputDataAttributesAuthenticationCredentialSource) Valid() bool {
+	switch e {
+	case SourceProjectDatabase:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseConnectionResponseOutputDataAttributesAuthenticationDefaultUsername.
+const (
+	V2WarehouseConnectionResponseOutputDataAttributesAuthenticationDefaultUsernamePostgres V2WarehouseConnectionResponseOutputDataAttributesAuthenticationDefaultUsername = "postgres"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseConnectionResponseOutputDataAttributesAuthenticationDefaultUsername enum.
+func (e V2WarehouseConnectionResponseOutputDataAttributesAuthenticationDefaultUsername) Valid() bool {
+	switch e {
+	case V2WarehouseConnectionResponseOutputDataAttributesAuthenticationDefaultUsernamePostgres:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseConnectionResponseOutputDataAttributesAuthenticationMethod.
+const (
+	DatabaseUsernamePassword V2WarehouseConnectionResponseOutputDataAttributesAuthenticationMethod = "database_username_password"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseConnectionResponseOutputDataAttributesAuthenticationMethod enum.
+func (e V2WarehouseConnectionResponseOutputDataAttributesAuthenticationMethod) Valid() bool {
+	switch e {
+	case DatabaseUsernamePassword:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseConnectionResponseOutputDataAttributesAuthenticationRequiredMembership.
+const (
+	SupabaseWarehouseReader V2WarehouseConnectionResponseOutputDataAttributesAuthenticationRequiredMembership = "supabase_warehouse_reader"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseConnectionResponseOutputDataAttributesAuthenticationRequiredMembership enum.
+func (e V2WarehouseConnectionResponseOutputDataAttributesAuthenticationRequiredMembership) Valid() bool {
+	switch e {
+	case SupabaseWarehouseReader:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseConnectionResponseOutputDataAttributesProtocol.
+const (
+	ArrowFlightSql V2WarehouseConnectionResponseOutputDataAttributesProtocol = "arrow_flight_sql"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseConnectionResponseOutputDataAttributesProtocol enum.
+func (e V2WarehouseConnectionResponseOutputDataAttributesProtocol) Valid() bool {
+	switch e {
+	case ArrowFlightSql:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseConnectionResponseOutputDataAttributesQueryConnectivity.
+const (
+	V2WarehouseConnectionResponseOutputDataAttributesQueryConnectivityNotChecked V2WarehouseConnectionResponseOutputDataAttributesQueryConnectivity = "not_checked"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseConnectionResponseOutputDataAttributesQueryConnectivity enum.
+func (e V2WarehouseConnectionResponseOutputDataAttributesQueryConnectivity) Valid() bool {
+	switch e {
+	case V2WarehouseConnectionResponseOutputDataAttributesQueryConnectivityNotChecked:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseConnectionResponseOutputDataAttributesRoutingStatus.
+const (
+	V2WarehouseConnectionResponseOutputDataAttributesRoutingStatusError       V2WarehouseConnectionResponseOutputDataAttributesRoutingStatus = "error"
+	V2WarehouseConnectionResponseOutputDataAttributesRoutingStatusLessThannil V2WarehouseConnectionResponseOutputDataAttributesRoutingStatus = "<nil>"
+	V2WarehouseConnectionResponseOutputDataAttributesRoutingStatusPending     V2WarehouseConnectionResponseOutputDataAttributesRoutingStatus = "pending"
+	V2WarehouseConnectionResponseOutputDataAttributesRoutingStatusReady       V2WarehouseConnectionResponseOutputDataAttributesRoutingStatus = "ready"
+	V2WarehouseConnectionResponseOutputDataAttributesRoutingStatusRemoved     V2WarehouseConnectionResponseOutputDataAttributesRoutingStatus = "removed"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseConnectionResponseOutputDataAttributesRoutingStatus enum.
+func (e V2WarehouseConnectionResponseOutputDataAttributesRoutingStatus) Valid() bool {
+	switch e {
+	case V2WarehouseConnectionResponseOutputDataAttributesRoutingStatusError:
+		return true
+	case V2WarehouseConnectionResponseOutputDataAttributesRoutingStatusLessThannil:
+		return true
+	case V2WarehouseConnectionResponseOutputDataAttributesRoutingStatusPending:
+		return true
+	case V2WarehouseConnectionResponseOutputDataAttributesRoutingStatusReady:
+		return true
+	case V2WarehouseConnectionResponseOutputDataAttributesRoutingStatusRemoved:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseConnectionResponseOutputDataAttributesStatus.
+const (
+	V2WarehouseConnectionResponseOutputDataAttributesStatusAvailable     V2WarehouseConnectionResponseOutputDataAttributesStatus = "available"
+	V2WarehouseConnectionResponseOutputDataAttributesStatusDisabled      V2WarehouseConnectionResponseOutputDataAttributesStatus = "disabled"
+	V2WarehouseConnectionResponseOutputDataAttributesStatusDisabling     V2WarehouseConnectionResponseOutputDataAttributesStatus = "disabling"
+	V2WarehouseConnectionResponseOutputDataAttributesStatusNotConfigured V2WarehouseConnectionResponseOutputDataAttributesStatus = "not_configured"
+	V2WarehouseConnectionResponseOutputDataAttributesStatusPending       V2WarehouseConnectionResponseOutputDataAttributesStatus = "pending"
+	V2WarehouseConnectionResponseOutputDataAttributesStatusUnavailable   V2WarehouseConnectionResponseOutputDataAttributesStatus = "unavailable"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseConnectionResponseOutputDataAttributesStatus enum.
+func (e V2WarehouseConnectionResponseOutputDataAttributesStatus) Valid() bool {
+	switch e {
+	case V2WarehouseConnectionResponseOutputDataAttributesStatusAvailable:
+		return true
+	case V2WarehouseConnectionResponseOutputDataAttributesStatusDisabled:
+		return true
+	case V2WarehouseConnectionResponseOutputDataAttributesStatusDisabling:
+		return true
+	case V2WarehouseConnectionResponseOutputDataAttributesStatusNotConfigured:
+		return true
+	case V2WarehouseConnectionResponseOutputDataAttributesStatusPending:
+		return true
+	case V2WarehouseConnectionResponseOutputDataAttributesStatusUnavailable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseConnectionResponseOutputDataAttributesTlsRequired.
+const (
+	V2WarehouseConnectionResponseOutputDataAttributesTlsRequiredTrue V2WarehouseConnectionResponseOutputDataAttributesTlsRequired = true
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseConnectionResponseOutputDataAttributesTlsRequired enum.
+func (e V2WarehouseConnectionResponseOutputDataAttributesTlsRequired) Valid() bool {
+	switch e {
+	case V2WarehouseConnectionResponseOutputDataAttributesTlsRequiredTrue:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseConnectionResponseOutputDataAttributesUnavailableReason.
+const (
+	V2WarehouseConnectionResponseOutputDataAttributesUnavailableReasonAssignmentUnavailable  V2WarehouseConnectionResponseOutputDataAttributesUnavailableReason = "assignment_unavailable"
+	V2WarehouseConnectionResponseOutputDataAttributesUnavailableReasonCleanupFailed          V2WarehouseConnectionResponseOutputDataAttributesUnavailableReason = "cleanup_failed"
+	V2WarehouseConnectionResponseOutputDataAttributesUnavailableReasonLessThannil            V2WarehouseConnectionResponseOutputDataAttributesUnavailableReason = "<nil>"
+	V2WarehouseConnectionResponseOutputDataAttributesUnavailableReasonObservationUnavailable V2WarehouseConnectionResponseOutputDataAttributesUnavailableReason = "observation_unavailable"
+	V2WarehouseConnectionResponseOutputDataAttributesUnavailableReasonRoutingFailed          V2WarehouseConnectionResponseOutputDataAttributesUnavailableReason = "routing_failed"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseConnectionResponseOutputDataAttributesUnavailableReason enum.
+func (e V2WarehouseConnectionResponseOutputDataAttributesUnavailableReason) Valid() bool {
+	switch e {
+	case V2WarehouseConnectionResponseOutputDataAttributesUnavailableReasonAssignmentUnavailable:
+		return true
+	case V2WarehouseConnectionResponseOutputDataAttributesUnavailableReasonCleanupFailed:
+		return true
+	case V2WarehouseConnectionResponseOutputDataAttributesUnavailableReasonLessThannil:
+		return true
+	case V2WarehouseConnectionResponseOutputDataAttributesUnavailableReasonObservationUnavailable:
+		return true
+	case V2WarehouseConnectionResponseOutputDataAttributesUnavailableReasonRoutingFailed:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseConnectionResponseOutputDataType.
+const (
+	WarehouseConnection V2WarehouseConnectionResponseOutputDataType = "warehouse_connection"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseConnectionResponseOutputDataType enum.
+func (e V2WarehouseConnectionResponseOutputDataType) Valid() bool {
+	switch e {
+	case WarehouseConnection:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseContextResponseOutputDataAttributesComputeRoutingStatus.
+const (
+	V2WarehouseContextResponseOutputDataAttributesComputeRoutingStatusError       V2WarehouseContextResponseOutputDataAttributesComputeRoutingStatus = "error"
+	V2WarehouseContextResponseOutputDataAttributesComputeRoutingStatusLessThannil V2WarehouseContextResponseOutputDataAttributesComputeRoutingStatus = "<nil>"
+	V2WarehouseContextResponseOutputDataAttributesComputeRoutingStatusPending     V2WarehouseContextResponseOutputDataAttributesComputeRoutingStatus = "pending"
+	V2WarehouseContextResponseOutputDataAttributesComputeRoutingStatusReady       V2WarehouseContextResponseOutputDataAttributesComputeRoutingStatus = "ready"
+	V2WarehouseContextResponseOutputDataAttributesComputeRoutingStatusRemoved     V2WarehouseContextResponseOutputDataAttributesComputeRoutingStatus = "removed"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseContextResponseOutputDataAttributesComputeRoutingStatus enum.
+func (e V2WarehouseContextResponseOutputDataAttributesComputeRoutingStatus) Valid() bool {
+	switch e {
+	case V2WarehouseContextResponseOutputDataAttributesComputeRoutingStatusError:
+		return true
+	case V2WarehouseContextResponseOutputDataAttributesComputeRoutingStatusLessThannil:
+		return true
+	case V2WarehouseContextResponseOutputDataAttributesComputeRoutingStatusPending:
+		return true
+	case V2WarehouseContextResponseOutputDataAttributesComputeRoutingStatusReady:
+		return true
+	case V2WarehouseContextResponseOutputDataAttributesComputeRoutingStatusRemoved:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseContextResponseOutputDataAttributesComputeStatus.
+const (
+	V2WarehouseContextResponseOutputDataAttributesComputeStatusAvailable      V2WarehouseContextResponseOutputDataAttributesComputeStatus = "available"
+	V2WarehouseContextResponseOutputDataAttributesComputeStatusNotProvisioned V2WarehouseContextResponseOutputDataAttributesComputeStatus = "not_provisioned"
+	V2WarehouseContextResponseOutputDataAttributesComputeStatusUnavailable    V2WarehouseContextResponseOutputDataAttributesComputeStatus = "unavailable"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseContextResponseOutputDataAttributesComputeStatus enum.
+func (e V2WarehouseContextResponseOutputDataAttributesComputeStatus) Valid() bool {
+	switch e {
+	case V2WarehouseContextResponseOutputDataAttributesComputeStatusAvailable:
+		return true
+	case V2WarehouseContextResponseOutputDataAttributesComputeStatusNotProvisioned:
+		return true
+	case V2WarehouseContextResponseOutputDataAttributesComputeStatusUnavailable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseContextResponseOutputDataAttributesComputeUnavailableReason.
+const (
+	V2WarehouseContextResponseOutputDataAttributesComputeUnavailableReasonAssignmentUnavailable  V2WarehouseContextResponseOutputDataAttributesComputeUnavailableReason = "assignment_unavailable"
+	V2WarehouseContextResponseOutputDataAttributesComputeUnavailableReasonCleanupFailed          V2WarehouseContextResponseOutputDataAttributesComputeUnavailableReason = "cleanup_failed"
+	V2WarehouseContextResponseOutputDataAttributesComputeUnavailableReasonCleanupInProgress      V2WarehouseContextResponseOutputDataAttributesComputeUnavailableReason = "cleanup_in_progress"
+	V2WarehouseContextResponseOutputDataAttributesComputeUnavailableReasonIdentityMismatch       V2WarehouseContextResponseOutputDataAttributesComputeUnavailableReason = "identity_mismatch"
+	V2WarehouseContextResponseOutputDataAttributesComputeUnavailableReasonLessThannil            V2WarehouseContextResponseOutputDataAttributesComputeUnavailableReason = "<nil>"
+	V2WarehouseContextResponseOutputDataAttributesComputeUnavailableReasonObservationUnavailable V2WarehouseContextResponseOutputDataAttributesComputeUnavailableReason = "observation_unavailable"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseContextResponseOutputDataAttributesComputeUnavailableReason enum.
+func (e V2WarehouseContextResponseOutputDataAttributesComputeUnavailableReason) Valid() bool {
+	switch e {
+	case V2WarehouseContextResponseOutputDataAttributesComputeUnavailableReasonAssignmentUnavailable:
+		return true
+	case V2WarehouseContextResponseOutputDataAttributesComputeUnavailableReasonCleanupFailed:
+		return true
+	case V2WarehouseContextResponseOutputDataAttributesComputeUnavailableReasonCleanupInProgress:
+		return true
+	case V2WarehouseContextResponseOutputDataAttributesComputeUnavailableReasonIdentityMismatch:
+		return true
+	case V2WarehouseContextResponseOutputDataAttributesComputeUnavailableReasonLessThannil:
+		return true
+	case V2WarehouseContextResponseOutputDataAttributesComputeUnavailableReasonObservationUnavailable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseContextResponseOutputDataAttributesConfiguredReadiness.
+const (
+	V2WarehouseContextResponseOutputDataAttributesConfiguredReadinessNotReady    V2WarehouseContextResponseOutputDataAttributesConfiguredReadiness = "not_ready"
+	V2WarehouseContextResponseOutputDataAttributesConfiguredReadinessReady       V2WarehouseContextResponseOutputDataAttributesConfiguredReadiness = "ready"
+	V2WarehouseContextResponseOutputDataAttributesConfiguredReadinessUnavailable V2WarehouseContextResponseOutputDataAttributesConfiguredReadiness = "unavailable"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseContextResponseOutputDataAttributesConfiguredReadiness enum.
+func (e V2WarehouseContextResponseOutputDataAttributesConfiguredReadiness) Valid() bool {
+	switch e {
+	case V2WarehouseContextResponseOutputDataAttributesConfiguredReadinessNotReady:
+		return true
+	case V2WarehouseContextResponseOutputDataAttributesConfiguredReadinessReady:
+		return true
+	case V2WarehouseContextResponseOutputDataAttributesConfiguredReadinessUnavailable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseContextResponseOutputDataAttributesLifecycleStatus.
+const (
+	V2WarehouseContextResponseOutputDataAttributesLifecycleStatusDeletionFailed V2WarehouseContextResponseOutputDataAttributesLifecycleStatus = "deletion_failed"
+	V2WarehouseContextResponseOutputDataAttributesLifecycleStatusDisabled       V2WarehouseContextResponseOutputDataAttributesLifecycleStatus = "disabled"
+	V2WarehouseContextResponseOutputDataAttributesLifecycleStatusDisabling      V2WarehouseContextResponseOutputDataAttributesLifecycleStatus = "disabling"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseContextResponseOutputDataAttributesLifecycleStatus enum.
+func (e V2WarehouseContextResponseOutputDataAttributesLifecycleStatus) Valid() bool {
+	switch e {
+	case V2WarehouseContextResponseOutputDataAttributesLifecycleStatusDeletionFailed:
+		return true
+	case V2WarehouseContextResponseOutputDataAttributesLifecycleStatusDisabled:
+		return true
+	case V2WarehouseContextResponseOutputDataAttributesLifecycleStatusDisabling:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseContextResponseOutputDataAttributesPipelineDiagnosticCode.
+const (
+	ConfigurationError V2WarehouseContextResponseOutputDataAttributesPipelineDiagnosticCode = "configuration_error"
+	CrashLoop          V2WarehouseContextResponseOutputDataAttributesPipelineDiagnosticCode = "crash_loop"
+	ImageUnavailable   V2WarehouseContextResponseOutputDataAttributesPipelineDiagnosticCode = "image_unavailable"
+	OutOfMemory        V2WarehouseContextResponseOutputDataAttributesPipelineDiagnosticCode = "out_of_memory"
+	ProcessExited      V2WarehouseContextResponseOutputDataAttributesPipelineDiagnosticCode = "process_exited"
+	RuntimeFailed      V2WarehouseContextResponseOutputDataAttributesPipelineDiagnosticCode = "runtime_failed"
+	StartupFailed      V2WarehouseContextResponseOutputDataAttributesPipelineDiagnosticCode = "startup_failed"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseContextResponseOutputDataAttributesPipelineDiagnosticCode enum.
+func (e V2WarehouseContextResponseOutputDataAttributesPipelineDiagnosticCode) Valid() bool {
+	switch e {
+	case ConfigurationError:
+		return true
+	case CrashLoop:
+		return true
+	case ImageUnavailable:
+		return true
+	case OutOfMemory:
+		return true
+	case ProcessExited:
+		return true
+	case RuntimeFailed:
+		return true
+	case StartupFailed:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseContextResponseOutputDataAttributesPipelineStatus.
+const (
+	V2WarehouseContextResponseOutputDataAttributesPipelineStatusFailed      V2WarehouseContextResponseOutputDataAttributesPipelineStatus = "failed"
+	V2WarehouseContextResponseOutputDataAttributesPipelineStatusStarted     V2WarehouseContextResponseOutputDataAttributesPipelineStatus = "started"
+	V2WarehouseContextResponseOutputDataAttributesPipelineStatusStarting    V2WarehouseContextResponseOutputDataAttributesPipelineStatus = "starting"
+	V2WarehouseContextResponseOutputDataAttributesPipelineStatusStopped     V2WarehouseContextResponseOutputDataAttributesPipelineStatus = "stopped"
+	V2WarehouseContextResponseOutputDataAttributesPipelineStatusStopping    V2WarehouseContextResponseOutputDataAttributesPipelineStatus = "stopping"
+	V2WarehouseContextResponseOutputDataAttributesPipelineStatusUnavailable V2WarehouseContextResponseOutputDataAttributesPipelineStatus = "unavailable"
+	V2WarehouseContextResponseOutputDataAttributesPipelineStatusUnknown     V2WarehouseContextResponseOutputDataAttributesPipelineStatus = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseContextResponseOutputDataAttributesPipelineStatus enum.
+func (e V2WarehouseContextResponseOutputDataAttributesPipelineStatus) Valid() bool {
+	switch e {
+	case V2WarehouseContextResponseOutputDataAttributesPipelineStatusFailed:
+		return true
+	case V2WarehouseContextResponseOutputDataAttributesPipelineStatusStarted:
+		return true
+	case V2WarehouseContextResponseOutputDataAttributesPipelineStatusStarting:
+		return true
+	case V2WarehouseContextResponseOutputDataAttributesPipelineStatusStopped:
+		return true
+	case V2WarehouseContextResponseOutputDataAttributesPipelineStatusStopping:
+		return true
+	case V2WarehouseContextResponseOutputDataAttributesPipelineStatusUnavailable:
+		return true
+	case V2WarehouseContextResponseOutputDataAttributesPipelineStatusUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseContextResponseOutputDataAttributesPipelineUnavailableReason.
+const (
+	V2WarehouseContextResponseOutputDataAttributesPipelineUnavailableReasonAssignmentUnavailable  V2WarehouseContextResponseOutputDataAttributesPipelineUnavailableReason = "assignment_unavailable"
+	V2WarehouseContextResponseOutputDataAttributesPipelineUnavailableReasonCleanupFailed          V2WarehouseContextResponseOutputDataAttributesPipelineUnavailableReason = "cleanup_failed"
+	V2WarehouseContextResponseOutputDataAttributesPipelineUnavailableReasonCleanupInProgress      V2WarehouseContextResponseOutputDataAttributesPipelineUnavailableReason = "cleanup_in_progress"
+	V2WarehouseContextResponseOutputDataAttributesPipelineUnavailableReasonIdentityMismatch       V2WarehouseContextResponseOutputDataAttributesPipelineUnavailableReason = "identity_mismatch"
+	V2WarehouseContextResponseOutputDataAttributesPipelineUnavailableReasonLessThannil            V2WarehouseContextResponseOutputDataAttributesPipelineUnavailableReason = "<nil>"
+	V2WarehouseContextResponseOutputDataAttributesPipelineUnavailableReasonObservationUnavailable V2WarehouseContextResponseOutputDataAttributesPipelineUnavailableReason = "observation_unavailable"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseContextResponseOutputDataAttributesPipelineUnavailableReason enum.
+func (e V2WarehouseContextResponseOutputDataAttributesPipelineUnavailableReason) Valid() bool {
+	switch e {
+	case V2WarehouseContextResponseOutputDataAttributesPipelineUnavailableReasonAssignmentUnavailable:
+		return true
+	case V2WarehouseContextResponseOutputDataAttributesPipelineUnavailableReasonCleanupFailed:
+		return true
+	case V2WarehouseContextResponseOutputDataAttributesPipelineUnavailableReasonCleanupInProgress:
+		return true
+	case V2WarehouseContextResponseOutputDataAttributesPipelineUnavailableReasonIdentityMismatch:
+		return true
+	case V2WarehouseContextResponseOutputDataAttributesPipelineUnavailableReasonLessThannil:
+		return true
+	case V2WarehouseContextResponseOutputDataAttributesPipelineUnavailableReasonObservationUnavailable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseContextResponseOutputDataAttributesQueryConnectivity.
+const (
+	V2WarehouseContextResponseOutputDataAttributesQueryConnectivityNotChecked V2WarehouseContextResponseOutputDataAttributesQueryConnectivity = "not_checked"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseContextResponseOutputDataAttributesQueryConnectivity enum.
+func (e V2WarehouseContextResponseOutputDataAttributesQueryConnectivity) Valid() bool {
+	switch e {
+	case V2WarehouseContextResponseOutputDataAttributesQueryConnectivityNotChecked:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseContextResponseOutputDataAttributesReplicationApplyLagWalStatus.
+const (
+	V2WarehouseContextResponseOutputDataAttributesReplicationApplyLagWalStatusExtended    V2WarehouseContextResponseOutputDataAttributesReplicationApplyLagWalStatus = "extended"
+	V2WarehouseContextResponseOutputDataAttributesReplicationApplyLagWalStatusLessThannil V2WarehouseContextResponseOutputDataAttributesReplicationApplyLagWalStatus = "<nil>"
+	V2WarehouseContextResponseOutputDataAttributesReplicationApplyLagWalStatusLost        V2WarehouseContextResponseOutputDataAttributesReplicationApplyLagWalStatus = "lost"
+	V2WarehouseContextResponseOutputDataAttributesReplicationApplyLagWalStatusReserved    V2WarehouseContextResponseOutputDataAttributesReplicationApplyLagWalStatus = "reserved"
+	V2WarehouseContextResponseOutputDataAttributesReplicationApplyLagWalStatusUnknown     V2WarehouseContextResponseOutputDataAttributesReplicationApplyLagWalStatus = "unknown"
+	V2WarehouseContextResponseOutputDataAttributesReplicationApplyLagWalStatusUnreserved  V2WarehouseContextResponseOutputDataAttributesReplicationApplyLagWalStatus = "unreserved"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseContextResponseOutputDataAttributesReplicationApplyLagWalStatus enum.
+func (e V2WarehouseContextResponseOutputDataAttributesReplicationApplyLagWalStatus) Valid() bool {
+	switch e {
+	case V2WarehouseContextResponseOutputDataAttributesReplicationApplyLagWalStatusExtended:
+		return true
+	case V2WarehouseContextResponseOutputDataAttributesReplicationApplyLagWalStatusLessThannil:
+		return true
+	case V2WarehouseContextResponseOutputDataAttributesReplicationApplyLagWalStatusLost:
+		return true
+	case V2WarehouseContextResponseOutputDataAttributesReplicationApplyLagWalStatusReserved:
+		return true
+	case V2WarehouseContextResponseOutputDataAttributesReplicationApplyLagWalStatusUnknown:
+		return true
+	case V2WarehouseContextResponseOutputDataAttributesReplicationApplyLagWalStatusUnreserved:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseContextResponseOutputDataAttributesReplicationStatus.
+const (
+	V2WarehouseContextResponseOutputDataAttributesReplicationStatusAvailable      V2WarehouseContextResponseOutputDataAttributesReplicationStatus = "available"
+	V2WarehouseContextResponseOutputDataAttributesReplicationStatusNotProvisioned V2WarehouseContextResponseOutputDataAttributesReplicationStatus = "not_provisioned"
+	V2WarehouseContextResponseOutputDataAttributesReplicationStatusNotStarted     V2WarehouseContextResponseOutputDataAttributesReplicationStatus = "not_started"
+	V2WarehouseContextResponseOutputDataAttributesReplicationStatusStopped        V2WarehouseContextResponseOutputDataAttributesReplicationStatus = "stopped"
+	V2WarehouseContextResponseOutputDataAttributesReplicationStatusUnavailable    V2WarehouseContextResponseOutputDataAttributesReplicationStatus = "unavailable"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseContextResponseOutputDataAttributesReplicationStatus enum.
+func (e V2WarehouseContextResponseOutputDataAttributesReplicationStatus) Valid() bool {
+	switch e {
+	case V2WarehouseContextResponseOutputDataAttributesReplicationStatusAvailable:
+		return true
+	case V2WarehouseContextResponseOutputDataAttributesReplicationStatusNotProvisioned:
+		return true
+	case V2WarehouseContextResponseOutputDataAttributesReplicationStatusNotStarted:
+		return true
+	case V2WarehouseContextResponseOutputDataAttributesReplicationStatusStopped:
+		return true
+	case V2WarehouseContextResponseOutputDataAttributesReplicationStatusUnavailable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseContextResponseOutputDataAttributesReplicationUnavailableReason.
+const (
+	V2WarehouseContextResponseOutputDataAttributesReplicationUnavailableReasonAssignmentUnavailable  V2WarehouseContextResponseOutputDataAttributesReplicationUnavailableReason = "assignment_unavailable"
+	V2WarehouseContextResponseOutputDataAttributesReplicationUnavailableReasonCleanupFailed          V2WarehouseContextResponseOutputDataAttributesReplicationUnavailableReason = "cleanup_failed"
+	V2WarehouseContextResponseOutputDataAttributesReplicationUnavailableReasonCleanupInProgress      V2WarehouseContextResponseOutputDataAttributesReplicationUnavailableReason = "cleanup_in_progress"
+	V2WarehouseContextResponseOutputDataAttributesReplicationUnavailableReasonIdentityMismatch       V2WarehouseContextResponseOutputDataAttributesReplicationUnavailableReason = "identity_mismatch"
+	V2WarehouseContextResponseOutputDataAttributesReplicationUnavailableReasonLessThannil            V2WarehouseContextResponseOutputDataAttributesReplicationUnavailableReason = "<nil>"
+	V2WarehouseContextResponseOutputDataAttributesReplicationUnavailableReasonObservationUnavailable V2WarehouseContextResponseOutputDataAttributesReplicationUnavailableReason = "observation_unavailable"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseContextResponseOutputDataAttributesReplicationUnavailableReason enum.
+func (e V2WarehouseContextResponseOutputDataAttributesReplicationUnavailableReason) Valid() bool {
+	switch e {
+	case V2WarehouseContextResponseOutputDataAttributesReplicationUnavailableReasonAssignmentUnavailable:
+		return true
+	case V2WarehouseContextResponseOutputDataAttributesReplicationUnavailableReasonCleanupFailed:
+		return true
+	case V2WarehouseContextResponseOutputDataAttributesReplicationUnavailableReasonCleanupInProgress:
+		return true
+	case V2WarehouseContextResponseOutputDataAttributesReplicationUnavailableReasonIdentityMismatch:
+		return true
+	case V2WarehouseContextResponseOutputDataAttributesReplicationUnavailableReasonLessThannil:
+		return true
+	case V2WarehouseContextResponseOutputDataAttributesReplicationUnavailableReasonObservationUnavailable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseContextResponseOutputDataAttributesStatus.
+const (
+	V2WarehouseContextResponseOutputDataAttributesStatusDegraded       V2WarehouseContextResponseOutputDataAttributesStatus = "degraded"
+	V2WarehouseContextResponseOutputDataAttributesStatusDisabled       V2WarehouseContextResponseOutputDataAttributesStatus = "disabled"
+	V2WarehouseContextResponseOutputDataAttributesStatusDisabling      V2WarehouseContextResponseOutputDataAttributesStatus = "disabling"
+	V2WarehouseContextResponseOutputDataAttributesStatusNotProvisioned V2WarehouseContextResponseOutputDataAttributesStatus = "not_provisioned"
+	V2WarehouseContextResponseOutputDataAttributesStatusReady          V2WarehouseContextResponseOutputDataAttributesStatus = "ready"
+	V2WarehouseContextResponseOutputDataAttributesStatusStarting       V2WarehouseContextResponseOutputDataAttributesStatus = "starting"
+	V2WarehouseContextResponseOutputDataAttributesStatusStopped        V2WarehouseContextResponseOutputDataAttributesStatus = "stopped"
+	V2WarehouseContextResponseOutputDataAttributesStatusStopping       V2WarehouseContextResponseOutputDataAttributesStatus = "stopping"
+	V2WarehouseContextResponseOutputDataAttributesStatusUnavailable    V2WarehouseContextResponseOutputDataAttributesStatus = "unavailable"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseContextResponseOutputDataAttributesStatus enum.
+func (e V2WarehouseContextResponseOutputDataAttributesStatus) Valid() bool {
+	switch e {
+	case V2WarehouseContextResponseOutputDataAttributesStatusDegraded:
+		return true
+	case V2WarehouseContextResponseOutputDataAttributesStatusDisabled:
+		return true
+	case V2WarehouseContextResponseOutputDataAttributesStatusDisabling:
+		return true
+	case V2WarehouseContextResponseOutputDataAttributesStatusNotProvisioned:
+		return true
+	case V2WarehouseContextResponseOutputDataAttributesStatusReady:
+		return true
+	case V2WarehouseContextResponseOutputDataAttributesStatusStarting:
+		return true
+	case V2WarehouseContextResponseOutputDataAttributesStatusStopped:
+		return true
+	case V2WarehouseContextResponseOutputDataAttributesStatusStopping:
+		return true
+	case V2WarehouseContextResponseOutputDataAttributesStatusUnavailable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseContextResponseOutputDataAttributesTablesItemsErrorRetryPolicy0Policy.
+const (
+	V2WarehouseContextResponseOutputDataAttributesTablesItemsErrorRetryPolicy0PolicyNoRetry V2WarehouseContextResponseOutputDataAttributesTablesItemsErrorRetryPolicy0Policy = "no_retry"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseContextResponseOutputDataAttributesTablesItemsErrorRetryPolicy0Policy enum.
+func (e V2WarehouseContextResponseOutputDataAttributesTablesItemsErrorRetryPolicy0Policy) Valid() bool {
+	switch e {
+	case V2WarehouseContextResponseOutputDataAttributesTablesItemsErrorRetryPolicy0PolicyNoRetry:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseContextResponseOutputDataAttributesTablesItemsErrorRetryPolicy1Policy.
+const (
+	V2WarehouseContextResponseOutputDataAttributesTablesItemsErrorRetryPolicy1PolicyManualRetry V2WarehouseContextResponseOutputDataAttributesTablesItemsErrorRetryPolicy1Policy = "manual_retry"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseContextResponseOutputDataAttributesTablesItemsErrorRetryPolicy1Policy enum.
+func (e V2WarehouseContextResponseOutputDataAttributesTablesItemsErrorRetryPolicy1Policy) Valid() bool {
+	switch e {
+	case V2WarehouseContextResponseOutputDataAttributesTablesItemsErrorRetryPolicy1PolicyManualRetry:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseContextResponseOutputDataAttributesTablesItemsErrorRetryPolicy2Policy.
+const (
+	V2WarehouseContextResponseOutputDataAttributesTablesItemsErrorRetryPolicy2PolicyTimedRetry V2WarehouseContextResponseOutputDataAttributesTablesItemsErrorRetryPolicy2Policy = "timed_retry"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseContextResponseOutputDataAttributesTablesItemsErrorRetryPolicy2Policy enum.
+func (e V2WarehouseContextResponseOutputDataAttributesTablesItemsErrorRetryPolicy2Policy) Valid() bool {
+	switch e {
+	case V2WarehouseContextResponseOutputDataAttributesTablesItemsErrorRetryPolicy2PolicyTimedRetry:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseContextResponseOutputDataAttributesTablesItemsReplicationState.
+const (
+	V2WarehouseContextResponseOutputDataAttributesTablesItemsReplicationStateCopiedTable  V2WarehouseContextResponseOutputDataAttributesTablesItemsReplicationState = "copied_table"
+	V2WarehouseContextResponseOutputDataAttributesTablesItemsReplicationStateCopyingTable V2WarehouseContextResponseOutputDataAttributesTablesItemsReplicationState = "copying_table"
+	V2WarehouseContextResponseOutputDataAttributesTablesItemsReplicationStateError        V2WarehouseContextResponseOutputDataAttributesTablesItemsReplicationState = "error"
+	V2WarehouseContextResponseOutputDataAttributesTablesItemsReplicationStateFollowingWal V2WarehouseContextResponseOutputDataAttributesTablesItemsReplicationState = "following_wal"
+	V2WarehouseContextResponseOutputDataAttributesTablesItemsReplicationStateLessThannil  V2WarehouseContextResponseOutputDataAttributesTablesItemsReplicationState = "<nil>"
+	V2WarehouseContextResponseOutputDataAttributesTablesItemsReplicationStateQueued       V2WarehouseContextResponseOutputDataAttributesTablesItemsReplicationState = "queued"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseContextResponseOutputDataAttributesTablesItemsReplicationState enum.
+func (e V2WarehouseContextResponseOutputDataAttributesTablesItemsReplicationState) Valid() bool {
+	switch e {
+	case V2WarehouseContextResponseOutputDataAttributesTablesItemsReplicationStateCopiedTable:
+		return true
+	case V2WarehouseContextResponseOutputDataAttributesTablesItemsReplicationStateCopyingTable:
+		return true
+	case V2WarehouseContextResponseOutputDataAttributesTablesItemsReplicationStateError:
+		return true
+	case V2WarehouseContextResponseOutputDataAttributesTablesItemsReplicationStateFollowingWal:
+		return true
+	case V2WarehouseContextResponseOutputDataAttributesTablesItemsReplicationStateLessThannil:
+		return true
+	case V2WarehouseContextResponseOutputDataAttributesTablesItemsReplicationStateQueued:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseContextResponseOutputDataAttributesTablesItemsStateObservation.
+const (
+	V2WarehouseContextResponseOutputDataAttributesTablesItemsStateObservationCurrent     V2WarehouseContextResponseOutputDataAttributesTablesItemsStateObservation = "current"
+	V2WarehouseContextResponseOutputDataAttributesTablesItemsStateObservationLastKnown   V2WarehouseContextResponseOutputDataAttributesTablesItemsStateObservation = "last_known"
+	V2WarehouseContextResponseOutputDataAttributesTablesItemsStateObservationUnavailable V2WarehouseContextResponseOutputDataAttributesTablesItemsStateObservation = "unavailable"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseContextResponseOutputDataAttributesTablesItemsStateObservation enum.
+func (e V2WarehouseContextResponseOutputDataAttributesTablesItemsStateObservation) Valid() bool {
+	switch e {
+	case V2WarehouseContextResponseOutputDataAttributesTablesItemsStateObservationCurrent:
+		return true
+	case V2WarehouseContextResponseOutputDataAttributesTablesItemsStateObservationLastKnown:
+		return true
+	case V2WarehouseContextResponseOutputDataAttributesTablesItemsStateObservationUnavailable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseContextResponseOutputDataAttributesTablesItemsSyncLagWalStatus.
+const (
+	V2WarehouseContextResponseOutputDataAttributesTablesItemsSyncLagWalStatusExtended    V2WarehouseContextResponseOutputDataAttributesTablesItemsSyncLagWalStatus = "extended"
+	V2WarehouseContextResponseOutputDataAttributesTablesItemsSyncLagWalStatusLessThannil V2WarehouseContextResponseOutputDataAttributesTablesItemsSyncLagWalStatus = "<nil>"
+	V2WarehouseContextResponseOutputDataAttributesTablesItemsSyncLagWalStatusLost        V2WarehouseContextResponseOutputDataAttributesTablesItemsSyncLagWalStatus = "lost"
+	V2WarehouseContextResponseOutputDataAttributesTablesItemsSyncLagWalStatusReserved    V2WarehouseContextResponseOutputDataAttributesTablesItemsSyncLagWalStatus = "reserved"
+	V2WarehouseContextResponseOutputDataAttributesTablesItemsSyncLagWalStatusUnknown     V2WarehouseContextResponseOutputDataAttributesTablesItemsSyncLagWalStatus = "unknown"
+	V2WarehouseContextResponseOutputDataAttributesTablesItemsSyncLagWalStatusUnreserved  V2WarehouseContextResponseOutputDataAttributesTablesItemsSyncLagWalStatus = "unreserved"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseContextResponseOutputDataAttributesTablesItemsSyncLagWalStatus enum.
+func (e V2WarehouseContextResponseOutputDataAttributesTablesItemsSyncLagWalStatus) Valid() bool {
+	switch e {
+	case V2WarehouseContextResponseOutputDataAttributesTablesItemsSyncLagWalStatusExtended:
+		return true
+	case V2WarehouseContextResponseOutputDataAttributesTablesItemsSyncLagWalStatusLessThannil:
+		return true
+	case V2WarehouseContextResponseOutputDataAttributesTablesItemsSyncLagWalStatusLost:
+		return true
+	case V2WarehouseContextResponseOutputDataAttributesTablesItemsSyncLagWalStatusReserved:
+		return true
+	case V2WarehouseContextResponseOutputDataAttributesTablesItemsSyncLagWalStatusUnknown:
+		return true
+	case V2WarehouseContextResponseOutputDataAttributesTablesItemsSyncLagWalStatusUnreserved:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseContextResponseOutputDataAttributesTablesProgressObservation.
+const (
+	V2WarehouseContextResponseOutputDataAttributesTablesProgressObservationCurrent     V2WarehouseContextResponseOutputDataAttributesTablesProgressObservation = "current"
+	V2WarehouseContextResponseOutputDataAttributesTablesProgressObservationLastKnown   V2WarehouseContextResponseOutputDataAttributesTablesProgressObservation = "last_known"
+	V2WarehouseContextResponseOutputDataAttributesTablesProgressObservationUnavailable V2WarehouseContextResponseOutputDataAttributesTablesProgressObservation = "unavailable"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseContextResponseOutputDataAttributesTablesProgressObservation enum.
+func (e V2WarehouseContextResponseOutputDataAttributesTablesProgressObservation) Valid() bool {
+	switch e {
+	case V2WarehouseContextResponseOutputDataAttributesTablesProgressObservationCurrent:
+		return true
+	case V2WarehouseContextResponseOutputDataAttributesTablesProgressObservationLastKnown:
+		return true
+	case V2WarehouseContextResponseOutputDataAttributesTablesProgressObservationUnavailable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseContextResponseOutputDataAttributesTablesStatus.
+const (
+	V2WarehouseContextResponseOutputDataAttributesTablesStatusAvailable      V2WarehouseContextResponseOutputDataAttributesTablesStatus = "available"
+	V2WarehouseContextResponseOutputDataAttributesTablesStatusNotProvisioned V2WarehouseContextResponseOutputDataAttributesTablesStatus = "not_provisioned"
+	V2WarehouseContextResponseOutputDataAttributesTablesStatusUnavailable    V2WarehouseContextResponseOutputDataAttributesTablesStatus = "unavailable"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseContextResponseOutputDataAttributesTablesStatus enum.
+func (e V2WarehouseContextResponseOutputDataAttributesTablesStatus) Valid() bool {
+	switch e {
+	case V2WarehouseContextResponseOutputDataAttributesTablesStatusAvailable:
+		return true
+	case V2WarehouseContextResponseOutputDataAttributesTablesStatusNotProvisioned:
+		return true
+	case V2WarehouseContextResponseOutputDataAttributesTablesStatusUnavailable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseContextResponseOutputDataAttributesTablesUnavailableReason.
+const (
+	V2WarehouseContextResponseOutputDataAttributesTablesUnavailableReasonAssignmentUnavailable  V2WarehouseContextResponseOutputDataAttributesTablesUnavailableReason = "assignment_unavailable"
+	V2WarehouseContextResponseOutputDataAttributesTablesUnavailableReasonCleanupFailed          V2WarehouseContextResponseOutputDataAttributesTablesUnavailableReason = "cleanup_failed"
+	V2WarehouseContextResponseOutputDataAttributesTablesUnavailableReasonCleanupInProgress      V2WarehouseContextResponseOutputDataAttributesTablesUnavailableReason = "cleanup_in_progress"
+	V2WarehouseContextResponseOutputDataAttributesTablesUnavailableReasonIdentityMismatch       V2WarehouseContextResponseOutputDataAttributesTablesUnavailableReason = "identity_mismatch"
+	V2WarehouseContextResponseOutputDataAttributesTablesUnavailableReasonLessThannil            V2WarehouseContextResponseOutputDataAttributesTablesUnavailableReason = "<nil>"
+	V2WarehouseContextResponseOutputDataAttributesTablesUnavailableReasonObservationUnavailable V2WarehouseContextResponseOutputDataAttributesTablesUnavailableReason = "observation_unavailable"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseContextResponseOutputDataAttributesTablesUnavailableReason enum.
+func (e V2WarehouseContextResponseOutputDataAttributesTablesUnavailableReason) Valid() bool {
+	switch e {
+	case V2WarehouseContextResponseOutputDataAttributesTablesUnavailableReasonAssignmentUnavailable:
+		return true
+	case V2WarehouseContextResponseOutputDataAttributesTablesUnavailableReasonCleanupFailed:
+		return true
+	case V2WarehouseContextResponseOutputDataAttributesTablesUnavailableReasonCleanupInProgress:
+		return true
+	case V2WarehouseContextResponseOutputDataAttributesTablesUnavailableReasonIdentityMismatch:
+		return true
+	case V2WarehouseContextResponseOutputDataAttributesTablesUnavailableReasonLessThannil:
+		return true
+	case V2WarehouseContextResponseOutputDataAttributesTablesUnavailableReasonObservationUnavailable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseContextResponseOutputDataType.
+const (
+	WarehouseContext V2WarehouseContextResponseOutputDataType = "warehouse_context"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseContextResponseOutputDataType enum.
+func (e V2WarehouseContextResponseOutputDataType) Valid() bool {
+	switch e {
+	case WarehouseContext:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseEnableAcceptedResponseOutputDataAttributesAccepted.
+const (
+	V2WarehouseEnableAcceptedResponseOutputDataAttributesAcceptedTrue V2WarehouseEnableAcceptedResponseOutputDataAttributesAccepted = true
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseEnableAcceptedResponseOutputDataAttributesAccepted enum.
+func (e V2WarehouseEnableAcceptedResponseOutputDataAttributesAccepted) Valid() bool {
+	switch e {
+	case V2WarehouseEnableAcceptedResponseOutputDataAttributesAcceptedTrue:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseEnableAcceptedResponseOutputDataAttributesTablesState.
+const (
+	V2WarehouseEnableAcceptedResponseOutputDataAttributesTablesStateError   V2WarehouseEnableAcceptedResponseOutputDataAttributesTablesState = "error"
+	V2WarehouseEnableAcceptedResponseOutputDataAttributesTablesStateLive    V2WarehouseEnableAcceptedResponseOutputDataAttributesTablesState = "live"
+	V2WarehouseEnableAcceptedResponseOutputDataAttributesTablesStateSyncing V2WarehouseEnableAcceptedResponseOutputDataAttributesTablesState = "syncing"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseEnableAcceptedResponseOutputDataAttributesTablesState enum.
+func (e V2WarehouseEnableAcceptedResponseOutputDataAttributesTablesState) Valid() bool {
+	switch e {
+	case V2WarehouseEnableAcceptedResponseOutputDataAttributesTablesStateError:
+		return true
+	case V2WarehouseEnableAcceptedResponseOutputDataAttributesTablesStateLive:
+		return true
+	case V2WarehouseEnableAcceptedResponseOutputDataAttributesTablesStateSyncing:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseEnableAcceptedResponseOutputDataType.
+const (
+	V2WarehouseEnableAcceptedResponseOutputDataTypeWarehouseSetup V2WarehouseEnableAcceptedResponseOutputDataType = "warehouse_setup"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseEnableAcceptedResponseOutputDataType enum.
+func (e V2WarehouseEnableAcceptedResponseOutputDataType) Valid() bool {
+	switch e {
+	case V2WarehouseEnableAcceptedResponseOutputDataTypeWarehouseSetup:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseEnableRequestDataType.
+const (
+	V2WarehouseEnableRequestDataTypeWarehouseSetup V2WarehouseEnableRequestDataType = "warehouse_setup"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseEnableRequestDataType enum.
+func (e V2WarehouseEnableRequestDataType) Valid() bool {
+	switch e {
+	case V2WarehouseEnableRequestDataTypeWarehouseSetup:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseIngestionStatsResponseOutputDataAttributesAggregation.
+const (
+	V2WarehouseIngestionStatsResponseOutputDataAttributesAggregationMax  V2WarehouseIngestionStatsResponseOutputDataAttributesAggregation = "max"
+	V2WarehouseIngestionStatsResponseOutputDataAttributesAggregationRate V2WarehouseIngestionStatsResponseOutputDataAttributesAggregation = "rate"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseIngestionStatsResponseOutputDataAttributesAggregation enum.
+func (e V2WarehouseIngestionStatsResponseOutputDataAttributesAggregation) Valid() bool {
+	switch e {
+	case V2WarehouseIngestionStatsResponseOutputDataAttributesAggregationMax:
+		return true
+	case V2WarehouseIngestionStatsResponseOutputDataAttributesAggregationRate:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseIngestionStatsResponseOutputDataAttributesAvailability.
+const (
+	V2WarehouseIngestionStatsResponseOutputDataAttributesAvailabilityDisabled         V2WarehouseIngestionStatsResponseOutputDataAttributesAvailability = "disabled"
+	V2WarehouseIngestionStatsResponseOutputDataAttributesAvailabilityInsufficientData V2WarehouseIngestionStatsResponseOutputDataAttributesAvailability = "insufficient_data"
+	V2WarehouseIngestionStatsResponseOutputDataAttributesAvailabilityNoData           V2WarehouseIngestionStatsResponseOutputDataAttributesAvailability = "no_data"
+	V2WarehouseIngestionStatsResponseOutputDataAttributesAvailabilityNotProvisioned   V2WarehouseIngestionStatsResponseOutputDataAttributesAvailability = "not_provisioned"
+	V2WarehouseIngestionStatsResponseOutputDataAttributesAvailabilityOk               V2WarehouseIngestionStatsResponseOutputDataAttributesAvailability = "ok"
+	V2WarehouseIngestionStatsResponseOutputDataAttributesAvailabilityPartial          V2WarehouseIngestionStatsResponseOutputDataAttributesAvailability = "partial"
+	V2WarehouseIngestionStatsResponseOutputDataAttributesAvailabilityStale            V2WarehouseIngestionStatsResponseOutputDataAttributesAvailability = "stale"
+	V2WarehouseIngestionStatsResponseOutputDataAttributesAvailabilityUnavailable      V2WarehouseIngestionStatsResponseOutputDataAttributesAvailability = "unavailable"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseIngestionStatsResponseOutputDataAttributesAvailability enum.
+func (e V2WarehouseIngestionStatsResponseOutputDataAttributesAvailability) Valid() bool {
+	switch e {
+	case V2WarehouseIngestionStatsResponseOutputDataAttributesAvailabilityDisabled:
+		return true
+	case V2WarehouseIngestionStatsResponseOutputDataAttributesAvailabilityInsufficientData:
+		return true
+	case V2WarehouseIngestionStatsResponseOutputDataAttributesAvailabilityNoData:
+		return true
+	case V2WarehouseIngestionStatsResponseOutputDataAttributesAvailabilityNotProvisioned:
+		return true
+	case V2WarehouseIngestionStatsResponseOutputDataAttributesAvailabilityOk:
+		return true
+	case V2WarehouseIngestionStatsResponseOutputDataAttributesAvailabilityPartial:
+		return true
+	case V2WarehouseIngestionStatsResponseOutputDataAttributesAvailabilityStale:
+		return true
+	case V2WarehouseIngestionStatsResponseOutputDataAttributesAvailabilityUnavailable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseIngestionStatsResponseOutputDataAttributesMetric.
+const (
+	V2WarehouseIngestionStatsResponseOutputDataAttributesMetricIngestionBytesProcessedRate   V2WarehouseIngestionStatsResponseOutputDataAttributesMetric = "ingestion_bytes_processed_rate"
+	V2WarehouseIngestionStatsResponseOutputDataAttributesMetricIngestionBytesReceivedRate    V2WarehouseIngestionStatsResponseOutputDataAttributesMetric = "ingestion_bytes_received_rate"
+	V2WarehouseIngestionStatsResponseOutputDataAttributesMetricIngestionEventsProcessedRate  V2WarehouseIngestionStatsResponseOutputDataAttributesMetric = "ingestion_events_processed_rate"
+	V2WarehouseIngestionStatsResponseOutputDataAttributesMetricIngestionEventsReceivedRate   V2WarehouseIngestionStatsResponseOutputDataAttributesMetric = "ingestion_events_received_rate"
+	V2WarehouseIngestionStatsResponseOutputDataAttributesMetricReplicationReceiveWalLagBytes V2WarehouseIngestionStatsResponseOutputDataAttributesMetric = "replication_receive_wal_lag_bytes"
+	V2WarehouseIngestionStatsResponseOutputDataAttributesMetricReplicationWalLagBytes        V2WarehouseIngestionStatsResponseOutputDataAttributesMetric = "replication_wal_lag_bytes"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseIngestionStatsResponseOutputDataAttributesMetric enum.
+func (e V2WarehouseIngestionStatsResponseOutputDataAttributesMetric) Valid() bool {
+	switch e {
+	case V2WarehouseIngestionStatsResponseOutputDataAttributesMetricIngestionBytesProcessedRate:
+		return true
+	case V2WarehouseIngestionStatsResponseOutputDataAttributesMetricIngestionBytesReceivedRate:
+		return true
+	case V2WarehouseIngestionStatsResponseOutputDataAttributesMetricIngestionEventsProcessedRate:
+		return true
+	case V2WarehouseIngestionStatsResponseOutputDataAttributesMetricIngestionEventsReceivedRate:
+		return true
+	case V2WarehouseIngestionStatsResponseOutputDataAttributesMetricReplicationReceiveWalLagBytes:
+		return true
+	case V2WarehouseIngestionStatsResponseOutputDataAttributesMetricReplicationWalLagBytes:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseIngestionStatsResponseOutputDataAttributesRequestedMetric.
+const (
+	V2WarehouseIngestionStatsResponseOutputDataAttributesRequestedMetricIngestionBytesProcessedRate   V2WarehouseIngestionStatsResponseOutputDataAttributesRequestedMetric = "ingestion_bytes_processed_rate"
+	V2WarehouseIngestionStatsResponseOutputDataAttributesRequestedMetricIngestionBytesReceivedRate    V2WarehouseIngestionStatsResponseOutputDataAttributesRequestedMetric = "ingestion_bytes_received_rate"
+	V2WarehouseIngestionStatsResponseOutputDataAttributesRequestedMetricIngestionEventsProcessedRate  V2WarehouseIngestionStatsResponseOutputDataAttributesRequestedMetric = "ingestion_events_processed_rate"
+	V2WarehouseIngestionStatsResponseOutputDataAttributesRequestedMetricIngestionEventsReceivedRate   V2WarehouseIngestionStatsResponseOutputDataAttributesRequestedMetric = "ingestion_events_received_rate"
+	V2WarehouseIngestionStatsResponseOutputDataAttributesRequestedMetricReplicationReceiveWalLagBytes V2WarehouseIngestionStatsResponseOutputDataAttributesRequestedMetric = "replication_receive_wal_lag_bytes"
+	V2WarehouseIngestionStatsResponseOutputDataAttributesRequestedMetricReplicationWalLagBytes        V2WarehouseIngestionStatsResponseOutputDataAttributesRequestedMetric = "replication_wal_lag_bytes"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseIngestionStatsResponseOutputDataAttributesRequestedMetric enum.
+func (e V2WarehouseIngestionStatsResponseOutputDataAttributesRequestedMetric) Valid() bool {
+	switch e {
+	case V2WarehouseIngestionStatsResponseOutputDataAttributesRequestedMetricIngestionBytesProcessedRate:
+		return true
+	case V2WarehouseIngestionStatsResponseOutputDataAttributesRequestedMetricIngestionBytesReceivedRate:
+		return true
+	case V2WarehouseIngestionStatsResponseOutputDataAttributesRequestedMetricIngestionEventsProcessedRate:
+		return true
+	case V2WarehouseIngestionStatsResponseOutputDataAttributesRequestedMetricIngestionEventsReceivedRate:
+		return true
+	case V2WarehouseIngestionStatsResponseOutputDataAttributesRequestedMetricReplicationReceiveWalLagBytes:
+		return true
+	case V2WarehouseIngestionStatsResponseOutputDataAttributesRequestedMetricReplicationWalLagBytes:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseIngestionStatsResponseOutputDataAttributesUnit.
+const (
+	V2WarehouseIngestionStatsResponseOutputDataAttributesUnitBytes          V2WarehouseIngestionStatsResponseOutputDataAttributesUnit = "bytes"
+	V2WarehouseIngestionStatsResponseOutputDataAttributesUnitBytesPerSecond V2WarehouseIngestionStatsResponseOutputDataAttributesUnit = "bytes_per_second"
+	V2WarehouseIngestionStatsResponseOutputDataAttributesUnitPerSecond      V2WarehouseIngestionStatsResponseOutputDataAttributesUnit = "per_second"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseIngestionStatsResponseOutputDataAttributesUnit enum.
+func (e V2WarehouseIngestionStatsResponseOutputDataAttributesUnit) Valid() bool {
+	switch e {
+	case V2WarehouseIngestionStatsResponseOutputDataAttributesUnitBytes:
+		return true
+	case V2WarehouseIngestionStatsResponseOutputDataAttributesUnitBytesPerSecond:
+		return true
+	case V2WarehouseIngestionStatsResponseOutputDataAttributesUnitPerSecond:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseIngestionStatsResponseOutputDataId.
+const (
+	V2WarehouseIngestionStatsResponseOutputDataIdIngestionBytesProcessedRate   V2WarehouseIngestionStatsResponseOutputDataId = "ingestion_bytes_processed_rate"
+	V2WarehouseIngestionStatsResponseOutputDataIdIngestionBytesReceivedRate    V2WarehouseIngestionStatsResponseOutputDataId = "ingestion_bytes_received_rate"
+	V2WarehouseIngestionStatsResponseOutputDataIdIngestionEventsProcessedRate  V2WarehouseIngestionStatsResponseOutputDataId = "ingestion_events_processed_rate"
+	V2WarehouseIngestionStatsResponseOutputDataIdIngestionEventsReceivedRate   V2WarehouseIngestionStatsResponseOutputDataId = "ingestion_events_received_rate"
+	V2WarehouseIngestionStatsResponseOutputDataIdReplicationReceiveWalLagBytes V2WarehouseIngestionStatsResponseOutputDataId = "replication_receive_wal_lag_bytes"
+	V2WarehouseIngestionStatsResponseOutputDataIdReplicationWalLagBytes        V2WarehouseIngestionStatsResponseOutputDataId = "replication_wal_lag_bytes"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseIngestionStatsResponseOutputDataId enum.
+func (e V2WarehouseIngestionStatsResponseOutputDataId) Valid() bool {
+	switch e {
+	case V2WarehouseIngestionStatsResponseOutputDataIdIngestionBytesProcessedRate:
+		return true
+	case V2WarehouseIngestionStatsResponseOutputDataIdIngestionBytesReceivedRate:
+		return true
+	case V2WarehouseIngestionStatsResponseOutputDataIdIngestionEventsProcessedRate:
+		return true
+	case V2WarehouseIngestionStatsResponseOutputDataIdIngestionEventsReceivedRate:
+		return true
+	case V2WarehouseIngestionStatsResponseOutputDataIdReplicationReceiveWalLagBytes:
+		return true
+	case V2WarehouseIngestionStatsResponseOutputDataIdReplicationWalLagBytes:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseIngestionStatsResponseOutputDataType.
+const (
+	V2WarehouseIngestionStatsResponseOutputDataTypeWarehouseMetric V2WarehouseIngestionStatsResponseOutputDataType = "warehouse_metric"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseIngestionStatsResponseOutputDataType enum.
+func (e V2WarehouseIngestionStatsResponseOutputDataType) Valid() bool {
+	switch e {
+	case V2WarehouseIngestionStatsResponseOutputDataTypeWarehouseMetric:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseQueryStatsResponseOutputDataAttributesAggregation.
+const (
+	V2WarehouseQueryStatsResponseOutputDataAttributesAggregationMean V2WarehouseQueryStatsResponseOutputDataAttributesAggregation = "mean"
+	V2WarehouseQueryStatsResponseOutputDataAttributesAggregationP50  V2WarehouseQueryStatsResponseOutputDataAttributesAggregation = "p50"
+	V2WarehouseQueryStatsResponseOutputDataAttributesAggregationP95  V2WarehouseQueryStatsResponseOutputDataAttributesAggregation = "p95"
+	V2WarehouseQueryStatsResponseOutputDataAttributesAggregationP99  V2WarehouseQueryStatsResponseOutputDataAttributesAggregation = "p99"
+	V2WarehouseQueryStatsResponseOutputDataAttributesAggregationRate V2WarehouseQueryStatsResponseOutputDataAttributesAggregation = "rate"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseQueryStatsResponseOutputDataAttributesAggregation enum.
+func (e V2WarehouseQueryStatsResponseOutputDataAttributesAggregation) Valid() bool {
+	switch e {
+	case V2WarehouseQueryStatsResponseOutputDataAttributesAggregationMean:
+		return true
+	case V2WarehouseQueryStatsResponseOutputDataAttributesAggregationP50:
+		return true
+	case V2WarehouseQueryStatsResponseOutputDataAttributesAggregationP95:
+		return true
+	case V2WarehouseQueryStatsResponseOutputDataAttributesAggregationP99:
+		return true
+	case V2WarehouseQueryStatsResponseOutputDataAttributesAggregationRate:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseQueryStatsResponseOutputDataAttributesAvailability.
+const (
+	V2WarehouseQueryStatsResponseOutputDataAttributesAvailabilityDisabled         V2WarehouseQueryStatsResponseOutputDataAttributesAvailability = "disabled"
+	V2WarehouseQueryStatsResponseOutputDataAttributesAvailabilityInsufficientData V2WarehouseQueryStatsResponseOutputDataAttributesAvailability = "insufficient_data"
+	V2WarehouseQueryStatsResponseOutputDataAttributesAvailabilityNoData           V2WarehouseQueryStatsResponseOutputDataAttributesAvailability = "no_data"
+	V2WarehouseQueryStatsResponseOutputDataAttributesAvailabilityNotProvisioned   V2WarehouseQueryStatsResponseOutputDataAttributesAvailability = "not_provisioned"
+	V2WarehouseQueryStatsResponseOutputDataAttributesAvailabilityOk               V2WarehouseQueryStatsResponseOutputDataAttributesAvailability = "ok"
+	V2WarehouseQueryStatsResponseOutputDataAttributesAvailabilityPartial          V2WarehouseQueryStatsResponseOutputDataAttributesAvailability = "partial"
+	V2WarehouseQueryStatsResponseOutputDataAttributesAvailabilityStale            V2WarehouseQueryStatsResponseOutputDataAttributesAvailability = "stale"
+	V2WarehouseQueryStatsResponseOutputDataAttributesAvailabilityUnavailable      V2WarehouseQueryStatsResponseOutputDataAttributesAvailability = "unavailable"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseQueryStatsResponseOutputDataAttributesAvailability enum.
+func (e V2WarehouseQueryStatsResponseOutputDataAttributesAvailability) Valid() bool {
+	switch e {
+	case V2WarehouseQueryStatsResponseOutputDataAttributesAvailabilityDisabled:
+		return true
+	case V2WarehouseQueryStatsResponseOutputDataAttributesAvailabilityInsufficientData:
+		return true
+	case V2WarehouseQueryStatsResponseOutputDataAttributesAvailabilityNoData:
+		return true
+	case V2WarehouseQueryStatsResponseOutputDataAttributesAvailabilityNotProvisioned:
+		return true
+	case V2WarehouseQueryStatsResponseOutputDataAttributesAvailabilityOk:
+		return true
+	case V2WarehouseQueryStatsResponseOutputDataAttributesAvailabilityPartial:
+		return true
+	case V2WarehouseQueryStatsResponseOutputDataAttributesAvailabilityStale:
+		return true
+	case V2WarehouseQueryStatsResponseOutputDataAttributesAvailabilityUnavailable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseQueryStatsResponseOutputDataAttributesMetric.
+const (
+	V2WarehouseQueryStatsResponseOutputDataAttributesMetricDuckdbDurationMean V2WarehouseQueryStatsResponseOutputDataAttributesMetric = "duckdb_duration_mean"
+	V2WarehouseQueryStatsResponseOutputDataAttributesMetricQueryCanceledRate  V2WarehouseQueryStatsResponseOutputDataAttributesMetric = "query_canceled_rate"
+	V2WarehouseQueryStatsResponseOutputDataAttributesMetricQueryDurationMean  V2WarehouseQueryStatsResponseOutputDataAttributesMetric = "query_duration_mean"
+	V2WarehouseQueryStatsResponseOutputDataAttributesMetricQueryDurationP50   V2WarehouseQueryStatsResponseOutputDataAttributesMetric = "query_duration_p50"
+	V2WarehouseQueryStatsResponseOutputDataAttributesMetricQueryDurationP95   V2WarehouseQueryStatsResponseOutputDataAttributesMetric = "query_duration_p95"
+	V2WarehouseQueryStatsResponseOutputDataAttributesMetricQueryDurationP99   V2WarehouseQueryStatsResponseOutputDataAttributesMetric = "query_duration_p99"
+	V2WarehouseQueryStatsResponseOutputDataAttributesMetricQueryErrorRate     V2WarehouseQueryStatsResponseOutputDataAttributesMetric = "query_error_rate"
+	V2WarehouseQueryStatsResponseOutputDataAttributesMetricQueryRate          V2WarehouseQueryStatsResponseOutputDataAttributesMetric = "query_rate"
+	V2WarehouseQueryStatsResponseOutputDataAttributesMetricQueryTimeoutRate   V2WarehouseQueryStatsResponseOutputDataAttributesMetric = "query_timeout_rate"
+	V2WarehouseQueryStatsResponseOutputDataAttributesMetricRpcDurationMean    V2WarehouseQueryStatsResponseOutputDataAttributesMetric = "rpc_duration_mean"
+	V2WarehouseQueryStatsResponseOutputDataAttributesMetricRpcDurationP95     V2WarehouseQueryStatsResponseOutputDataAttributesMetric = "rpc_duration_p95"
+	V2WarehouseQueryStatsResponseOutputDataAttributesMetricRpcRate            V2WarehouseQueryStatsResponseOutputDataAttributesMetric = "rpc_rate"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseQueryStatsResponseOutputDataAttributesMetric enum.
+func (e V2WarehouseQueryStatsResponseOutputDataAttributesMetric) Valid() bool {
+	switch e {
+	case V2WarehouseQueryStatsResponseOutputDataAttributesMetricDuckdbDurationMean:
+		return true
+	case V2WarehouseQueryStatsResponseOutputDataAttributesMetricQueryCanceledRate:
+		return true
+	case V2WarehouseQueryStatsResponseOutputDataAttributesMetricQueryDurationMean:
+		return true
+	case V2WarehouseQueryStatsResponseOutputDataAttributesMetricQueryDurationP50:
+		return true
+	case V2WarehouseQueryStatsResponseOutputDataAttributesMetricQueryDurationP95:
+		return true
+	case V2WarehouseQueryStatsResponseOutputDataAttributesMetricQueryDurationP99:
+		return true
+	case V2WarehouseQueryStatsResponseOutputDataAttributesMetricQueryErrorRate:
+		return true
+	case V2WarehouseQueryStatsResponseOutputDataAttributesMetricQueryRate:
+		return true
+	case V2WarehouseQueryStatsResponseOutputDataAttributesMetricQueryTimeoutRate:
+		return true
+	case V2WarehouseQueryStatsResponseOutputDataAttributesMetricRpcDurationMean:
+		return true
+	case V2WarehouseQueryStatsResponseOutputDataAttributesMetricRpcDurationP95:
+		return true
+	case V2WarehouseQueryStatsResponseOutputDataAttributesMetricRpcRate:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseQueryStatsResponseOutputDataAttributesRequestedMetric.
+const (
+	V2WarehouseQueryStatsResponseOutputDataAttributesRequestedMetricDuckdbDurationMean V2WarehouseQueryStatsResponseOutputDataAttributesRequestedMetric = "duckdb_duration_mean"
+	V2WarehouseQueryStatsResponseOutputDataAttributesRequestedMetricQueryCanceledRate  V2WarehouseQueryStatsResponseOutputDataAttributesRequestedMetric = "query_canceled_rate"
+	V2WarehouseQueryStatsResponseOutputDataAttributesRequestedMetricQueryDurationMean  V2WarehouseQueryStatsResponseOutputDataAttributesRequestedMetric = "query_duration_mean"
+	V2WarehouseQueryStatsResponseOutputDataAttributesRequestedMetricQueryDurationP50   V2WarehouseQueryStatsResponseOutputDataAttributesRequestedMetric = "query_duration_p50"
+	V2WarehouseQueryStatsResponseOutputDataAttributesRequestedMetricQueryDurationP95   V2WarehouseQueryStatsResponseOutputDataAttributesRequestedMetric = "query_duration_p95"
+	V2WarehouseQueryStatsResponseOutputDataAttributesRequestedMetricQueryDurationP99   V2WarehouseQueryStatsResponseOutputDataAttributesRequestedMetric = "query_duration_p99"
+	V2WarehouseQueryStatsResponseOutputDataAttributesRequestedMetricQueryErrorRate     V2WarehouseQueryStatsResponseOutputDataAttributesRequestedMetric = "query_error_rate"
+	V2WarehouseQueryStatsResponseOutputDataAttributesRequestedMetricQueryRate          V2WarehouseQueryStatsResponseOutputDataAttributesRequestedMetric = "query_rate"
+	V2WarehouseQueryStatsResponseOutputDataAttributesRequestedMetricQueryTimeoutRate   V2WarehouseQueryStatsResponseOutputDataAttributesRequestedMetric = "query_timeout_rate"
+	V2WarehouseQueryStatsResponseOutputDataAttributesRequestedMetricRpcDurationMean    V2WarehouseQueryStatsResponseOutputDataAttributesRequestedMetric = "rpc_duration_mean"
+	V2WarehouseQueryStatsResponseOutputDataAttributesRequestedMetricRpcDurationP95     V2WarehouseQueryStatsResponseOutputDataAttributesRequestedMetric = "rpc_duration_p95"
+	V2WarehouseQueryStatsResponseOutputDataAttributesRequestedMetricRpcRate            V2WarehouseQueryStatsResponseOutputDataAttributesRequestedMetric = "rpc_rate"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseQueryStatsResponseOutputDataAttributesRequestedMetric enum.
+func (e V2WarehouseQueryStatsResponseOutputDataAttributesRequestedMetric) Valid() bool {
+	switch e {
+	case V2WarehouseQueryStatsResponseOutputDataAttributesRequestedMetricDuckdbDurationMean:
+		return true
+	case V2WarehouseQueryStatsResponseOutputDataAttributesRequestedMetricQueryCanceledRate:
+		return true
+	case V2WarehouseQueryStatsResponseOutputDataAttributesRequestedMetricQueryDurationMean:
+		return true
+	case V2WarehouseQueryStatsResponseOutputDataAttributesRequestedMetricQueryDurationP50:
+		return true
+	case V2WarehouseQueryStatsResponseOutputDataAttributesRequestedMetricQueryDurationP95:
+		return true
+	case V2WarehouseQueryStatsResponseOutputDataAttributesRequestedMetricQueryDurationP99:
+		return true
+	case V2WarehouseQueryStatsResponseOutputDataAttributesRequestedMetricQueryErrorRate:
+		return true
+	case V2WarehouseQueryStatsResponseOutputDataAttributesRequestedMetricQueryRate:
+		return true
+	case V2WarehouseQueryStatsResponseOutputDataAttributesRequestedMetricQueryTimeoutRate:
+		return true
+	case V2WarehouseQueryStatsResponseOutputDataAttributesRequestedMetricRpcDurationMean:
+		return true
+	case V2WarehouseQueryStatsResponseOutputDataAttributesRequestedMetricRpcDurationP95:
+		return true
+	case V2WarehouseQueryStatsResponseOutputDataAttributesRequestedMetricRpcRate:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseQueryStatsResponseOutputDataAttributesUnit.
+const (
+	V2WarehouseQueryStatsResponseOutputDataAttributesUnitPerSecond V2WarehouseQueryStatsResponseOutputDataAttributesUnit = "per_second"
+	V2WarehouseQueryStatsResponseOutputDataAttributesUnitSeconds   V2WarehouseQueryStatsResponseOutputDataAttributesUnit = "seconds"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseQueryStatsResponseOutputDataAttributesUnit enum.
+func (e V2WarehouseQueryStatsResponseOutputDataAttributesUnit) Valid() bool {
+	switch e {
+	case V2WarehouseQueryStatsResponseOutputDataAttributesUnitPerSecond:
+		return true
+	case V2WarehouseQueryStatsResponseOutputDataAttributesUnitSeconds:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseQueryStatsResponseOutputDataId.
+const (
+	V2WarehouseQueryStatsResponseOutputDataIdDuckdbDurationMean V2WarehouseQueryStatsResponseOutputDataId = "duckdb_duration_mean"
+	V2WarehouseQueryStatsResponseOutputDataIdQueryCanceledRate  V2WarehouseQueryStatsResponseOutputDataId = "query_canceled_rate"
+	V2WarehouseQueryStatsResponseOutputDataIdQueryDurationMean  V2WarehouseQueryStatsResponseOutputDataId = "query_duration_mean"
+	V2WarehouseQueryStatsResponseOutputDataIdQueryDurationP50   V2WarehouseQueryStatsResponseOutputDataId = "query_duration_p50"
+	V2WarehouseQueryStatsResponseOutputDataIdQueryDurationP95   V2WarehouseQueryStatsResponseOutputDataId = "query_duration_p95"
+	V2WarehouseQueryStatsResponseOutputDataIdQueryDurationP99   V2WarehouseQueryStatsResponseOutputDataId = "query_duration_p99"
+	V2WarehouseQueryStatsResponseOutputDataIdQueryErrorRate     V2WarehouseQueryStatsResponseOutputDataId = "query_error_rate"
+	V2WarehouseQueryStatsResponseOutputDataIdQueryRate          V2WarehouseQueryStatsResponseOutputDataId = "query_rate"
+	V2WarehouseQueryStatsResponseOutputDataIdQueryTimeoutRate   V2WarehouseQueryStatsResponseOutputDataId = "query_timeout_rate"
+	V2WarehouseQueryStatsResponseOutputDataIdRpcDurationMean    V2WarehouseQueryStatsResponseOutputDataId = "rpc_duration_mean"
+	V2WarehouseQueryStatsResponseOutputDataIdRpcDurationP95     V2WarehouseQueryStatsResponseOutputDataId = "rpc_duration_p95"
+	V2WarehouseQueryStatsResponseOutputDataIdRpcRate            V2WarehouseQueryStatsResponseOutputDataId = "rpc_rate"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseQueryStatsResponseOutputDataId enum.
+func (e V2WarehouseQueryStatsResponseOutputDataId) Valid() bool {
+	switch e {
+	case V2WarehouseQueryStatsResponseOutputDataIdDuckdbDurationMean:
+		return true
+	case V2WarehouseQueryStatsResponseOutputDataIdQueryCanceledRate:
+		return true
+	case V2WarehouseQueryStatsResponseOutputDataIdQueryDurationMean:
+		return true
+	case V2WarehouseQueryStatsResponseOutputDataIdQueryDurationP50:
+		return true
+	case V2WarehouseQueryStatsResponseOutputDataIdQueryDurationP95:
+		return true
+	case V2WarehouseQueryStatsResponseOutputDataIdQueryDurationP99:
+		return true
+	case V2WarehouseQueryStatsResponseOutputDataIdQueryErrorRate:
+		return true
+	case V2WarehouseQueryStatsResponseOutputDataIdQueryRate:
+		return true
+	case V2WarehouseQueryStatsResponseOutputDataIdQueryTimeoutRate:
+		return true
+	case V2WarehouseQueryStatsResponseOutputDataIdRpcDurationMean:
+		return true
+	case V2WarehouseQueryStatsResponseOutputDataIdRpcDurationP95:
+		return true
+	case V2WarehouseQueryStatsResponseOutputDataIdRpcRate:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseQueryStatsResponseOutputDataType.
+const (
+	V2WarehouseQueryStatsResponseOutputDataTypeWarehouseMetric V2WarehouseQueryStatsResponseOutputDataType = "warehouse_metric"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseQueryStatsResponseOutputDataType enum.
+func (e V2WarehouseQueryStatsResponseOutputDataType) Valid() bool {
+	switch e {
+	case V2WarehouseQueryStatsResponseOutputDataTypeWarehouseMetric:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseReplicationRequestDataType.
+const (
+	V2WarehouseReplicationRequestDataTypeWarehouseReplicationChange V2WarehouseReplicationRequestDataType = "warehouse_replication_change"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseReplicationRequestDataType enum.
+func (e V2WarehouseReplicationRequestDataType) Valid() bool {
+	switch e {
+	case V2WarehouseReplicationRequestDataTypeWarehouseReplicationChange:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseReplicationResponseOutputDataAttributesAction.
+const (
+	Add    V2WarehouseReplicationResponseOutputDataAttributesAction = "add"
+	Remove V2WarehouseReplicationResponseOutputDataAttributesAction = "remove"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseReplicationResponseOutputDataAttributesAction enum.
+func (e V2WarehouseReplicationResponseOutputDataAttributesAction) Valid() bool {
+	switch e {
+	case Add:
+		return true
+	case Remove:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseReplicationResponseOutputDataAttributesApplicationStatus.
+const (
+	Configured       V2WarehouseReplicationResponseOutputDataAttributesApplicationStatus = "configured"
+	RestartRequested V2WarehouseReplicationResponseOutputDataAttributesApplicationStatus = "restart_requested"
+	Unchanged        V2WarehouseReplicationResponseOutputDataAttributesApplicationStatus = "unchanged"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseReplicationResponseOutputDataAttributesApplicationStatus enum.
+func (e V2WarehouseReplicationResponseOutputDataAttributesApplicationStatus) Valid() bool {
+	switch e {
+	case Configured:
+		return true
+	case RestartRequested:
+		return true
+	case Unchanged:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseReplicationResponseOutputDataAttributesIncludesFutureTables.
+const (
+	False V2WarehouseReplicationResponseOutputDataAttributesIncludesFutureTables = false
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseReplicationResponseOutputDataAttributesIncludesFutureTables enum.
+func (e V2WarehouseReplicationResponseOutputDataAttributesIncludesFutureTables) Valid() bool {
+	switch e {
+	case False:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseReplicationResponseOutputDataAttributesSourceDataPreserved.
+const (
+	V2WarehouseReplicationResponseOutputDataAttributesSourceDataPreservedTrue V2WarehouseReplicationResponseOutputDataAttributesSourceDataPreserved = true
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseReplicationResponseOutputDataAttributesSourceDataPreserved enum.
+func (e V2WarehouseReplicationResponseOutputDataAttributesSourceDataPreserved) Valid() bool {
+	switch e {
+	case V2WarehouseReplicationResponseOutputDataAttributesSourceDataPreservedTrue:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseReplicationResponseOutputDataAttributesTablesState.
+const (
+	V2WarehouseReplicationResponseOutputDataAttributesTablesStateError       V2WarehouseReplicationResponseOutputDataAttributesTablesState = "error"
+	V2WarehouseReplicationResponseOutputDataAttributesTablesStateLessThannil V2WarehouseReplicationResponseOutputDataAttributesTablesState = "<nil>"
+	V2WarehouseReplicationResponseOutputDataAttributesTablesStateLive        V2WarehouseReplicationResponseOutputDataAttributesTablesState = "live"
+	V2WarehouseReplicationResponseOutputDataAttributesTablesStateSyncing     V2WarehouseReplicationResponseOutputDataAttributesTablesState = "syncing"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseReplicationResponseOutputDataAttributesTablesState enum.
+func (e V2WarehouseReplicationResponseOutputDataAttributesTablesState) Valid() bool {
+	switch e {
+	case V2WarehouseReplicationResponseOutputDataAttributesTablesStateError:
+		return true
+	case V2WarehouseReplicationResponseOutputDataAttributesTablesStateLessThannil:
+		return true
+	case V2WarehouseReplicationResponseOutputDataAttributesTablesStateLive:
+		return true
+	case V2WarehouseReplicationResponseOutputDataAttributesTablesStateSyncing:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseReplicationResponseOutputDataAttributesWarehouseDataRetained.
+const (
+	V2WarehouseReplicationResponseOutputDataAttributesWarehouseDataRetainedTrue V2WarehouseReplicationResponseOutputDataAttributesWarehouseDataRetained = true
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseReplicationResponseOutputDataAttributesWarehouseDataRetained enum.
+func (e V2WarehouseReplicationResponseOutputDataAttributesWarehouseDataRetained) Valid() bool {
+	switch e {
+	case V2WarehouseReplicationResponseOutputDataAttributesWarehouseDataRetainedTrue:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseReplicationResponseOutputDataAttributesWarehouseEnabled.
+const (
+	V2WarehouseReplicationResponseOutputDataAttributesWarehouseEnabledTrue V2WarehouseReplicationResponseOutputDataAttributesWarehouseEnabled = true
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseReplicationResponseOutputDataAttributesWarehouseEnabled enum.
+func (e V2WarehouseReplicationResponseOutputDataAttributesWarehouseEnabled) Valid() bool {
+	switch e {
+	case V2WarehouseReplicationResponseOutputDataAttributesWarehouseEnabledTrue:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseReplicationResponseOutputDataType.
+const (
+	V2WarehouseReplicationResponseOutputDataTypeWarehouseReplicationChange V2WarehouseReplicationResponseOutputDataType = "warehouse_replication_change"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseReplicationResponseOutputDataType enum.
+func (e V2WarehouseReplicationResponseOutputDataType) Valid() bool {
+	switch e {
+	case V2WarehouseReplicationResponseOutputDataTypeWarehouseReplicationChange:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseRestartResponseOutputDataAttributesAction.
+const (
+	Restart V2WarehouseRestartResponseOutputDataAttributesAction = "restart"
+	Start   V2WarehouseRestartResponseOutputDataAttributesAction = "start"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseRestartResponseOutputDataAttributesAction enum.
+func (e V2WarehouseRestartResponseOutputDataAttributesAction) Valid() bool {
+	switch e {
+	case Restart:
+		return true
+	case Start:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseRestartResponseOutputDataAttributesApplicationStatus.
+const (
+	Accepted V2WarehouseRestartResponseOutputDataAttributesApplicationStatus = "accepted"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseRestartResponseOutputDataAttributesApplicationStatus enum.
+func (e V2WarehouseRestartResponseOutputDataAttributesApplicationStatus) Valid() bool {
+	switch e {
+	case Accepted:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseRestartResponseOutputDataType.
+const (
+	WarehouseReplicationRestart V2WarehouseRestartResponseOutputDataType = "warehouse_replication_restart"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseRestartResponseOutputDataType enum.
+func (e V2WarehouseRestartResponseOutputDataType) Valid() bool {
+	switch e {
+	case WarehouseReplicationRestart:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseResyncRequestDataType.
+const (
+	V2WarehouseResyncRequestDataTypeWarehouseReplicationResync V2WarehouseResyncRequestDataType = "warehouse_replication_resync"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseResyncRequestDataType enum.
+func (e V2WarehouseResyncRequestDataType) Valid() bool {
+	switch e {
+	case V2WarehouseResyncRequestDataTypeWarehouseReplicationResync:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseResyncResponseOutputDataAttributesApplicationStatus.
+const (
+	Reset V2WarehouseResyncResponseOutputDataAttributesApplicationStatus = "reset"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseResyncResponseOutputDataAttributesApplicationStatus enum.
+func (e V2WarehouseResyncResponseOutputDataAttributesApplicationStatus) Valid() bool {
+	switch e {
+	case Reset:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseResyncResponseOutputDataAttributesSourceDataPreserved.
+const (
+	V2WarehouseResyncResponseOutputDataAttributesSourceDataPreservedTrue V2WarehouseResyncResponseOutputDataAttributesSourceDataPreserved = true
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseResyncResponseOutputDataAttributesSourceDataPreserved enum.
+func (e V2WarehouseResyncResponseOutputDataAttributesSourceDataPreserved) Valid() bool {
+	switch e {
+	case V2WarehouseResyncResponseOutputDataAttributesSourceDataPreservedTrue:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseResyncResponseOutputDataAttributesTablesNewState0Name.
+const (
+	V2WarehouseResyncResponseOutputDataAttributesTablesNewState0NameQueued V2WarehouseResyncResponseOutputDataAttributesTablesNewState0Name = "queued"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseResyncResponseOutputDataAttributesTablesNewState0Name enum.
+func (e V2WarehouseResyncResponseOutputDataAttributesTablesNewState0Name) Valid() bool {
+	switch e {
+	case V2WarehouseResyncResponseOutputDataAttributesTablesNewState0NameQueued:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseResyncResponseOutputDataAttributesTablesNewState1Name.
+const (
+	V2WarehouseResyncResponseOutputDataAttributesTablesNewState1NameCopyingTable V2WarehouseResyncResponseOutputDataAttributesTablesNewState1Name = "copying_table"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseResyncResponseOutputDataAttributesTablesNewState1Name enum.
+func (e V2WarehouseResyncResponseOutputDataAttributesTablesNewState1Name) Valid() bool {
+	switch e {
+	case V2WarehouseResyncResponseOutputDataAttributesTablesNewState1NameCopyingTable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseResyncResponseOutputDataAttributesTablesNewState2Name.
+const (
+	V2WarehouseResyncResponseOutputDataAttributesTablesNewState2NameCopiedTable V2WarehouseResyncResponseOutputDataAttributesTablesNewState2Name = "copied_table"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseResyncResponseOutputDataAttributesTablesNewState2Name enum.
+func (e V2WarehouseResyncResponseOutputDataAttributesTablesNewState2Name) Valid() bool {
+	switch e {
+	case V2WarehouseResyncResponseOutputDataAttributesTablesNewState2NameCopiedTable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseResyncResponseOutputDataAttributesTablesNewState3Name.
+const (
+	V2WarehouseResyncResponseOutputDataAttributesTablesNewState3NameFollowingWal V2WarehouseResyncResponseOutputDataAttributesTablesNewState3Name = "following_wal"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseResyncResponseOutputDataAttributesTablesNewState3Name enum.
+func (e V2WarehouseResyncResponseOutputDataAttributesTablesNewState3Name) Valid() bool {
+	switch e {
+	case V2WarehouseResyncResponseOutputDataAttributesTablesNewState3NameFollowingWal:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseResyncResponseOutputDataAttributesTablesNewState4Name.
+const (
+	V2WarehouseResyncResponseOutputDataAttributesTablesNewState4NameError V2WarehouseResyncResponseOutputDataAttributesTablesNewState4Name = "error"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseResyncResponseOutputDataAttributesTablesNewState4Name enum.
+func (e V2WarehouseResyncResponseOutputDataAttributesTablesNewState4Name) Valid() bool {
+	switch e {
+	case V2WarehouseResyncResponseOutputDataAttributesTablesNewState4NameError:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseResyncResponseOutputDataAttributesTablesNewState4RetryPolicy0Policy.
+const (
+	V2WarehouseResyncResponseOutputDataAttributesTablesNewState4RetryPolicy0PolicyNoRetry V2WarehouseResyncResponseOutputDataAttributesTablesNewState4RetryPolicy0Policy = "no_retry"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseResyncResponseOutputDataAttributesTablesNewState4RetryPolicy0Policy enum.
+func (e V2WarehouseResyncResponseOutputDataAttributesTablesNewState4RetryPolicy0Policy) Valid() bool {
+	switch e {
+	case V2WarehouseResyncResponseOutputDataAttributesTablesNewState4RetryPolicy0PolicyNoRetry:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseResyncResponseOutputDataAttributesTablesNewState4RetryPolicy1Policy.
+const (
+	V2WarehouseResyncResponseOutputDataAttributesTablesNewState4RetryPolicy1PolicyManualRetry V2WarehouseResyncResponseOutputDataAttributesTablesNewState4RetryPolicy1Policy = "manual_retry"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseResyncResponseOutputDataAttributesTablesNewState4RetryPolicy1Policy enum.
+func (e V2WarehouseResyncResponseOutputDataAttributesTablesNewState4RetryPolicy1Policy) Valid() bool {
+	switch e {
+	case V2WarehouseResyncResponseOutputDataAttributesTablesNewState4RetryPolicy1PolicyManualRetry:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseResyncResponseOutputDataAttributesTablesNewState4RetryPolicy2Policy.
+const (
+	V2WarehouseResyncResponseOutputDataAttributesTablesNewState4RetryPolicy2PolicyTimedRetry V2WarehouseResyncResponseOutputDataAttributesTablesNewState4RetryPolicy2Policy = "timed_retry"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseResyncResponseOutputDataAttributesTablesNewState4RetryPolicy2Policy enum.
+func (e V2WarehouseResyncResponseOutputDataAttributesTablesNewState4RetryPolicy2Policy) Valid() bool {
+	switch e {
+	case V2WarehouseResyncResponseOutputDataAttributesTablesNewState4RetryPolicy2PolicyTimedRetry:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseResyncResponseOutputDataType.
+const (
+	V2WarehouseResyncResponseOutputDataTypeWarehouseReplicationResync V2WarehouseResyncResponseOutputDataType = "warehouse_replication_resync"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseResyncResponseOutputDataType enum.
+func (e V2WarehouseResyncResponseOutputDataType) Valid() bool {
+	switch e {
+	case V2WarehouseResyncResponseOutputDataTypeWarehouseReplicationResync:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseSetupAcceptedResponseOutputDataAttributesAccepted.
+const (
+	V2WarehouseSetupAcceptedResponseOutputDataAttributesAcceptedTrue V2WarehouseSetupAcceptedResponseOutputDataAttributesAccepted = true
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseSetupAcceptedResponseOutputDataAttributesAccepted enum.
+func (e V2WarehouseSetupAcceptedResponseOutputDataAttributesAccepted) Valid() bool {
+	switch e {
+	case V2WarehouseSetupAcceptedResponseOutputDataAttributesAcceptedTrue:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseSetupAcceptedResponseOutputDataAttributesTablesState.
+const (
+	V2WarehouseSetupAcceptedResponseOutputDataAttributesTablesStateError   V2WarehouseSetupAcceptedResponseOutputDataAttributesTablesState = "error"
+	V2WarehouseSetupAcceptedResponseOutputDataAttributesTablesStateLive    V2WarehouseSetupAcceptedResponseOutputDataAttributesTablesState = "live"
+	V2WarehouseSetupAcceptedResponseOutputDataAttributesTablesStateSyncing V2WarehouseSetupAcceptedResponseOutputDataAttributesTablesState = "syncing"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseSetupAcceptedResponseOutputDataAttributesTablesState enum.
+func (e V2WarehouseSetupAcceptedResponseOutputDataAttributesTablesState) Valid() bool {
+	switch e {
+	case V2WarehouseSetupAcceptedResponseOutputDataAttributesTablesStateError:
+		return true
+	case V2WarehouseSetupAcceptedResponseOutputDataAttributesTablesStateLive:
+		return true
+	case V2WarehouseSetupAcceptedResponseOutputDataAttributesTablesStateSyncing:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseSetupAcceptedResponseOutputDataType.
+const (
+	V2WarehouseSetupAcceptedResponseOutputDataTypeWarehouseSetup V2WarehouseSetupAcceptedResponseOutputDataType = "warehouse_setup"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseSetupAcceptedResponseOutputDataType enum.
+func (e V2WarehouseSetupAcceptedResponseOutputDataType) Valid() bool {
+	switch e {
+	case V2WarehouseSetupAcceptedResponseOutputDataTypeWarehouseSetup:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseSetupRequestDataAttributesTargets0Type.
+const (
+	Schema V2WarehouseSetupRequestDataAttributesTargets0Type = "schema"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseSetupRequestDataAttributesTargets0Type enum.
+func (e V2WarehouseSetupRequestDataAttributesTargets0Type) Valid() bool {
+	switch e {
+	case Schema:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseSetupRequestDataAttributesTargets1Type.
+const (
+	V2WarehouseSetupRequestDataAttributesTargets1TypeTable V2WarehouseSetupRequestDataAttributesTargets1Type = "table"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseSetupRequestDataAttributesTargets1Type enum.
+func (e V2WarehouseSetupRequestDataAttributesTargets1Type) Valid() bool {
+	switch e {
+	case V2WarehouseSetupRequestDataAttributesTargets1TypeTable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseSetupRequestDataType.
+const (
+	V2WarehouseSetupRequestDataTypeWarehouseSetup V2WarehouseSetupRequestDataType = "warehouse_setup"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseSetupRequestDataType enum.
+func (e V2WarehouseSetupRequestDataType) Valid() bool {
+	switch e {
+	case V2WarehouseSetupRequestDataTypeWarehouseSetup:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseSetupStatusResponseOutputDataAttributesDnsStatus.
+const (
+	V2WarehouseSetupStatusResponseOutputDataAttributesDnsStatusError   V2WarehouseSetupStatusResponseOutputDataAttributesDnsStatus = "error"
+	V2WarehouseSetupStatusResponseOutputDataAttributesDnsStatusPending V2WarehouseSetupStatusResponseOutputDataAttributesDnsStatus = "pending"
+	V2WarehouseSetupStatusResponseOutputDataAttributesDnsStatusReady   V2WarehouseSetupStatusResponseOutputDataAttributesDnsStatus = "ready"
+	V2WarehouseSetupStatusResponseOutputDataAttributesDnsStatusRemoved V2WarehouseSetupStatusResponseOutputDataAttributesDnsStatus = "removed"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseSetupStatusResponseOutputDataAttributesDnsStatus enum.
+func (e V2WarehouseSetupStatusResponseOutputDataAttributesDnsStatus) Valid() bool {
+	switch e {
+	case V2WarehouseSetupStatusResponseOutputDataAttributesDnsStatusError:
+		return true
+	case V2WarehouseSetupStatusResponseOutputDataAttributesDnsStatusPending:
+		return true
+	case V2WarehouseSetupStatusResponseOutputDataAttributesDnsStatusReady:
+		return true
+	case V2WarehouseSetupStatusResponseOutputDataAttributesDnsStatusRemoved:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseSetupStatusResponseOutputDataAttributesSetupStatus.
+const (
+	V2WarehouseSetupStatusResponseOutputDataAttributesSetupStatusComplete       V2WarehouseSetupStatusResponseOutputDataAttributesSetupStatus = "complete"
+	V2WarehouseSetupStatusResponseOutputDataAttributesSetupStatusCopying        V2WarehouseSetupStatusResponseOutputDataAttributesSetupStatus = "copying"
+	V2WarehouseSetupStatusResponseOutputDataAttributesSetupStatusDeletionFailed V2WarehouseSetupStatusResponseOutputDataAttributesSetupStatus = "deletion_failed"
+	V2WarehouseSetupStatusResponseOutputDataAttributesSetupStatusDisabled       V2WarehouseSetupStatusResponseOutputDataAttributesSetupStatus = "disabled"
+	V2WarehouseSetupStatusResponseOutputDataAttributesSetupStatusDisabling      V2WarehouseSetupStatusResponseOutputDataAttributesSetupStatus = "disabling"
+	V2WarehouseSetupStatusResponseOutputDataAttributesSetupStatusError          V2WarehouseSetupStatusResponseOutputDataAttributesSetupStatus = "error"
+	V2WarehouseSetupStatusResponseOutputDataAttributesSetupStatusNotStarted     V2WarehouseSetupStatusResponseOutputDataAttributesSetupStatus = "not_started"
+	V2WarehouseSetupStatusResponseOutputDataAttributesSetupStatusSettingUp      V2WarehouseSetupStatusResponseOutputDataAttributesSetupStatus = "setting_up"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseSetupStatusResponseOutputDataAttributesSetupStatus enum.
+func (e V2WarehouseSetupStatusResponseOutputDataAttributesSetupStatus) Valid() bool {
+	switch e {
+	case V2WarehouseSetupStatusResponseOutputDataAttributesSetupStatusComplete:
+		return true
+	case V2WarehouseSetupStatusResponseOutputDataAttributesSetupStatusCopying:
+		return true
+	case V2WarehouseSetupStatusResponseOutputDataAttributesSetupStatusDeletionFailed:
+		return true
+	case V2WarehouseSetupStatusResponseOutputDataAttributesSetupStatusDisabled:
+		return true
+	case V2WarehouseSetupStatusResponseOutputDataAttributesSetupStatusDisabling:
+		return true
+	case V2WarehouseSetupStatusResponseOutputDataAttributesSetupStatusError:
+		return true
+	case V2WarehouseSetupStatusResponseOutputDataAttributesSetupStatusNotStarted:
+		return true
+	case V2WarehouseSetupStatusResponseOutputDataAttributesSetupStatusSettingUp:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseSetupStatusResponseOutputDataAttributesStatus.
+const (
+	V2WarehouseSetupStatusResponseOutputDataAttributesStatusFailed    V2WarehouseSetupStatusResponseOutputDataAttributesStatus = "failed"
+	V2WarehouseSetupStatusResponseOutputDataAttributesStatusRunning   V2WarehouseSetupStatusResponseOutputDataAttributesStatus = "running"
+	V2WarehouseSetupStatusResponseOutputDataAttributesStatusSucceeded V2WarehouseSetupStatusResponseOutputDataAttributesStatus = "succeeded"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseSetupStatusResponseOutputDataAttributesStatus enum.
+func (e V2WarehouseSetupStatusResponseOutputDataAttributesStatus) Valid() bool {
+	switch e {
+	case V2WarehouseSetupStatusResponseOutputDataAttributesStatusFailed:
+		return true
+	case V2WarehouseSetupStatusResponseOutputDataAttributesStatusRunning:
+		return true
+	case V2WarehouseSetupStatusResponseOutputDataAttributesStatusSucceeded:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseSetupStatusResponseOutputDataAttributesStepsName.
+const (
+	WarehouseCopy     V2WarehouseSetupStatusResponseOutputDataAttributesStepsName = "warehouse_copy"
+	WarehouseFdw      V2WarehouseSetupStatusResponseOutputDataAttributesStepsName = "warehouse_fdw"
+	WarehousePipeline V2WarehouseSetupStatusResponseOutputDataAttributesStepsName = "warehouse_pipeline"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseSetupStatusResponseOutputDataAttributesStepsName enum.
+func (e V2WarehouseSetupStatusResponseOutputDataAttributesStepsName) Valid() bool {
+	switch e {
+	case WarehouseCopy:
+		return true
+	case WarehouseFdw:
+		return true
+	case WarehousePipeline:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseSetupStatusResponseOutputDataAttributesStepsStatus.
+const (
+	V2WarehouseSetupStatusResponseOutputDataAttributesStepsStatusCompleted V2WarehouseSetupStatusResponseOutputDataAttributesStepsStatus = "completed"
+	V2WarehouseSetupStatusResponseOutputDataAttributesStepsStatusError     V2WarehouseSetupStatusResponseOutputDataAttributesStepsStatus = "error"
+	V2WarehouseSetupStatusResponseOutputDataAttributesStepsStatusRunning   V2WarehouseSetupStatusResponseOutputDataAttributesStepsStatus = "running"
+	V2WarehouseSetupStatusResponseOutputDataAttributesStepsStatusSkipped   V2WarehouseSetupStatusResponseOutputDataAttributesStepsStatus = "skipped"
+	V2WarehouseSetupStatusResponseOutputDataAttributesStepsStatusWaiting   V2WarehouseSetupStatusResponseOutputDataAttributesStepsStatus = "waiting"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseSetupStatusResponseOutputDataAttributesStepsStatus enum.
+func (e V2WarehouseSetupStatusResponseOutputDataAttributesStepsStatus) Valid() bool {
+	switch e {
+	case V2WarehouseSetupStatusResponseOutputDataAttributesStepsStatusCompleted:
+		return true
+	case V2WarehouseSetupStatusResponseOutputDataAttributesStepsStatusError:
+		return true
+	case V2WarehouseSetupStatusResponseOutputDataAttributesStepsStatusRunning:
+		return true
+	case V2WarehouseSetupStatusResponseOutputDataAttributesStepsStatusSkipped:
+		return true
+	case V2WarehouseSetupStatusResponseOutputDataAttributesStepsStatusWaiting:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseSetupStatusResponseOutputDataAttributesTablesState.
+const (
+	V2WarehouseSetupStatusResponseOutputDataAttributesTablesStateError   V2WarehouseSetupStatusResponseOutputDataAttributesTablesState = "error"
+	V2WarehouseSetupStatusResponseOutputDataAttributesTablesStateLive    V2WarehouseSetupStatusResponseOutputDataAttributesTablesState = "live"
+	V2WarehouseSetupStatusResponseOutputDataAttributesTablesStateSyncing V2WarehouseSetupStatusResponseOutputDataAttributesTablesState = "syncing"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseSetupStatusResponseOutputDataAttributesTablesState enum.
+func (e V2WarehouseSetupStatusResponseOutputDataAttributesTablesState) Valid() bool {
+	switch e {
+	case V2WarehouseSetupStatusResponseOutputDataAttributesTablesStateError:
+		return true
+	case V2WarehouseSetupStatusResponseOutputDataAttributesTablesStateLive:
+		return true
+	case V2WarehouseSetupStatusResponseOutputDataAttributesTablesStateSyncing:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseSetupStatusResponseOutputDataType.
+const (
+	V2WarehouseSetupStatusResponseOutputDataTypeWarehouseSetup V2WarehouseSetupStatusResponseOutputDataType = "warehouse_setup"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseSetupStatusResponseOutputDataType enum.
+func (e V2WarehouseSetupStatusResponseOutputDataType) Valid() bool {
+	switch e {
+	case V2WarehouseSetupStatusResponseOutputDataTypeWarehouseSetup:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseStorageStatsResponseOutputDataAttributesAggregation.
+const (
+	V2WarehouseStorageStatsResponseOutputDataAttributesAggregationMax  V2WarehouseStorageStatsResponseOutputDataAttributesAggregation = "max"
+	V2WarehouseStorageStatsResponseOutputDataAttributesAggregationMean V2WarehouseStorageStatsResponseOutputDataAttributesAggregation = "mean"
+	V2WarehouseStorageStatsResponseOutputDataAttributesAggregationRate V2WarehouseStorageStatsResponseOutputDataAttributesAggregation = "rate"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseStorageStatsResponseOutputDataAttributesAggregation enum.
+func (e V2WarehouseStorageStatsResponseOutputDataAttributesAggregation) Valid() bool {
+	switch e {
+	case V2WarehouseStorageStatsResponseOutputDataAttributesAggregationMax:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataAttributesAggregationMean:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataAttributesAggregationRate:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseStorageStatsResponseOutputDataAttributesAvailability.
+const (
+	V2WarehouseStorageStatsResponseOutputDataAttributesAvailabilityDisabled         V2WarehouseStorageStatsResponseOutputDataAttributesAvailability = "disabled"
+	V2WarehouseStorageStatsResponseOutputDataAttributesAvailabilityInsufficientData V2WarehouseStorageStatsResponseOutputDataAttributesAvailability = "insufficient_data"
+	V2WarehouseStorageStatsResponseOutputDataAttributesAvailabilityNoData           V2WarehouseStorageStatsResponseOutputDataAttributesAvailability = "no_data"
+	V2WarehouseStorageStatsResponseOutputDataAttributesAvailabilityNotProvisioned   V2WarehouseStorageStatsResponseOutputDataAttributesAvailability = "not_provisioned"
+	V2WarehouseStorageStatsResponseOutputDataAttributesAvailabilityOk               V2WarehouseStorageStatsResponseOutputDataAttributesAvailability = "ok"
+	V2WarehouseStorageStatsResponseOutputDataAttributesAvailabilityPartial          V2WarehouseStorageStatsResponseOutputDataAttributesAvailability = "partial"
+	V2WarehouseStorageStatsResponseOutputDataAttributesAvailabilityStale            V2WarehouseStorageStatsResponseOutputDataAttributesAvailability = "stale"
+	V2WarehouseStorageStatsResponseOutputDataAttributesAvailabilityUnavailable      V2WarehouseStorageStatsResponseOutputDataAttributesAvailability = "unavailable"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseStorageStatsResponseOutputDataAttributesAvailability enum.
+func (e V2WarehouseStorageStatsResponseOutputDataAttributesAvailability) Valid() bool {
+	switch e {
+	case V2WarehouseStorageStatsResponseOutputDataAttributesAvailabilityDisabled:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataAttributesAvailabilityInsufficientData:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataAttributesAvailabilityNoData:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataAttributesAvailabilityNotProvisioned:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataAttributesAvailabilityOk:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataAttributesAvailabilityPartial:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataAttributesAvailabilityStale:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataAttributesAvailabilityUnavailable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseStorageStatsResponseOutputDataAttributesMetric.
+const (
+	V2WarehouseStorageStatsResponseOutputDataAttributesMetricCatalogActiveDataFiles                   V2WarehouseStorageStatsResponseOutputDataAttributesMetric = "catalog_active_data_files"
+	V2WarehouseStorageStatsResponseOutputDataAttributesMetricCatalogDeletionBacklogBytes              V2WarehouseStorageStatsResponseOutputDataAttributesMetric = "catalog_deletion_backlog_bytes"
+	V2WarehouseStorageStatsResponseOutputDataAttributesMetricCatalogDeletionBacklogFiles              V2WarehouseStorageStatsResponseOutputDataAttributesMetric = "catalog_deletion_backlog_files"
+	V2WarehouseStorageStatsResponseOutputDataAttributesMetricCatalogOldestDeletionAge                 V2WarehouseStorageStatsResponseOutputDataAttributesMetric = "catalog_oldest_deletion_age"
+	V2WarehouseStorageStatsResponseOutputDataAttributesMetricCatalogOldestSnapshotAge                 V2WarehouseStorageStatsResponseOutputDataAttributesMetric = "catalog_oldest_snapshot_age"
+	V2WarehouseStorageStatsResponseOutputDataAttributesMetricCatalogSnapshots                         V2WarehouseStorageStatsResponseOutputDataAttributesMetric = "catalog_snapshots"
+	V2WarehouseStorageStatsResponseOutputDataAttributesMetricInlineFlushDurationMean                  V2WarehouseStorageStatsResponseOutputDataAttributesMetric = "inline_flush_duration_mean"
+	V2WarehouseStorageStatsResponseOutputDataAttributesMetricInlineFlushRowsMean                      V2WarehouseStorageStatsResponseOutputDataAttributesMetric = "inline_flush_rows_mean"
+	V2WarehouseStorageStatsResponseOutputDataAttributesMetricInlineFlushRowsRate                      V2WarehouseStorageStatsResponseOutputDataAttributesMetric = "inline_flush_rows_rate"
+	V2WarehouseStorageStatsResponseOutputDataAttributesMetricMaintenanceCleanedUpFilesRate            V2WarehouseStorageStatsResponseOutputDataAttributesMetric = "maintenance_cleaned_up_files_rate"
+	V2WarehouseStorageStatsResponseOutputDataAttributesMetricMaintenanceExpiredSnapshotsRate          V2WarehouseStorageStatsResponseOutputDataAttributesMetric = "maintenance_expired_snapshots_rate"
+	V2WarehouseStorageStatsResponseOutputDataAttributesMetricMaintenanceMergeAdjacentFilesCreatedRate V2WarehouseStorageStatsResponseOutputDataAttributesMetric = "maintenance_merge_adjacent_files_created_rate"
+	V2WarehouseStorageStatsResponseOutputDataAttributesMetricMaintenancePauseActive                   V2WarehouseStorageStatsResponseOutputDataAttributesMetric = "maintenance_pause_active"
+	V2WarehouseStorageStatsResponseOutputDataAttributesMetricMaintenancePauseDurationMean             V2WarehouseStorageStatsResponseOutputDataAttributesMetric = "maintenance_pause_duration_mean"
+	V2WarehouseStorageStatsResponseOutputDataAttributesMetricMaintenanceRequestRate                   V2WarehouseStorageStatsResponseOutputDataAttributesMetric = "maintenance_request_rate"
+	V2WarehouseStorageStatsResponseOutputDataAttributesMetricMaintenanceResultsAvailable              V2WarehouseStorageStatsResponseOutputDataAttributesMetric = "maintenance_results_available"
+	V2WarehouseStorageStatsResponseOutputDataAttributesMetricMaintenanceRewriteDataFilesCreatedRate   V2WarehouseStorageStatsResponseOutputDataAttributesMetric = "maintenance_rewrite_data_files_created_rate"
+	V2WarehouseStorageStatsResponseOutputDataAttributesMetricMaintenanceRunRate                       V2WarehouseStorageStatsResponseOutputDataAttributesMetric = "maintenance_run_rate"
+	V2WarehouseStorageStatsResponseOutputDataAttributesMetricTableActiveDataBytesMean                 V2WarehouseStorageStatsResponseOutputDataAttributesMetric = "table_active_data_bytes_mean"
+	V2WarehouseStorageStatsResponseOutputDataAttributesMetricTableActiveDataFileAvgSizeBytesMean      V2WarehouseStorageStatsResponseOutputDataAttributesMetric = "table_active_data_file_avg_size_bytes_mean"
+	V2WarehouseStorageStatsResponseOutputDataAttributesMetricTableActiveDataFilesMean                 V2WarehouseStorageStatsResponseOutputDataAttributesMetric = "table_active_data_files_mean"
+	V2WarehouseStorageStatsResponseOutputDataAttributesMetricTableActiveDeleteBytesMean               V2WarehouseStorageStatsResponseOutputDataAttributesMetric = "table_active_delete_bytes_mean"
+	V2WarehouseStorageStatsResponseOutputDataAttributesMetricTableActiveDeleteFilesMean               V2WarehouseStorageStatsResponseOutputDataAttributesMetric = "table_active_delete_files_mean"
+	V2WarehouseStorageStatsResponseOutputDataAttributesMetricTableDeletedRowRatioMean                 V2WarehouseStorageStatsResponseOutputDataAttributesMetric = "table_deleted_row_ratio_mean"
+	V2WarehouseStorageStatsResponseOutputDataAttributesMetricTableInlinedDataBytes                    V2WarehouseStorageStatsResponseOutputDataAttributesMetric = "table_inlined_data_bytes"
+	V2WarehouseStorageStatsResponseOutputDataAttributesMetricTableSmallFileRatioMean                  V2WarehouseStorageStatsResponseOutputDataAttributesMetric = "table_small_file_ratio_mean"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseStorageStatsResponseOutputDataAttributesMetric enum.
+func (e V2WarehouseStorageStatsResponseOutputDataAttributesMetric) Valid() bool {
+	switch e {
+	case V2WarehouseStorageStatsResponseOutputDataAttributesMetricCatalogActiveDataFiles:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataAttributesMetricCatalogDeletionBacklogBytes:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataAttributesMetricCatalogDeletionBacklogFiles:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataAttributesMetricCatalogOldestDeletionAge:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataAttributesMetricCatalogOldestSnapshotAge:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataAttributesMetricCatalogSnapshots:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataAttributesMetricInlineFlushDurationMean:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataAttributesMetricInlineFlushRowsMean:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataAttributesMetricInlineFlushRowsRate:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataAttributesMetricMaintenanceCleanedUpFilesRate:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataAttributesMetricMaintenanceExpiredSnapshotsRate:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataAttributesMetricMaintenanceMergeAdjacentFilesCreatedRate:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataAttributesMetricMaintenancePauseActive:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataAttributesMetricMaintenancePauseDurationMean:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataAttributesMetricMaintenanceRequestRate:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataAttributesMetricMaintenanceResultsAvailable:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataAttributesMetricMaintenanceRewriteDataFilesCreatedRate:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataAttributesMetricMaintenanceRunRate:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataAttributesMetricTableActiveDataBytesMean:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataAttributesMetricTableActiveDataFileAvgSizeBytesMean:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataAttributesMetricTableActiveDataFilesMean:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataAttributesMetricTableActiveDeleteBytesMean:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataAttributesMetricTableActiveDeleteFilesMean:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataAttributesMetricTableDeletedRowRatioMean:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataAttributesMetricTableInlinedDataBytes:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataAttributesMetricTableSmallFileRatioMean:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseStorageStatsResponseOutputDataAttributesObservationFreshness.
+const (
+	V2WarehouseStorageStatsResponseOutputDataAttributesObservationFreshnessUnknown V2WarehouseStorageStatsResponseOutputDataAttributesObservationFreshness = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseStorageStatsResponseOutputDataAttributesObservationFreshness enum.
+func (e V2WarehouseStorageStatsResponseOutputDataAttributesObservationFreshness) Valid() bool {
+	switch e {
+	case V2WarehouseStorageStatsResponseOutputDataAttributesObservationFreshnessUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetric.
+const (
+	V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetricCatalogActiveDataFiles                   V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetric = "catalog_active_data_files"
+	V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetricCatalogDeletionBacklogBytes              V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetric = "catalog_deletion_backlog_bytes"
+	V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetricCatalogDeletionBacklogFiles              V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetric = "catalog_deletion_backlog_files"
+	V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetricCatalogOldestDeletionAge                 V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetric = "catalog_oldest_deletion_age"
+	V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetricCatalogOldestSnapshotAge                 V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetric = "catalog_oldest_snapshot_age"
+	V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetricCatalogSnapshots                         V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetric = "catalog_snapshots"
+	V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetricInlineFlushDurationMean                  V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetric = "inline_flush_duration_mean"
+	V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetricInlineFlushRowsMean                      V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetric = "inline_flush_rows_mean"
+	V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetricInlineFlushRowsRate                      V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetric = "inline_flush_rows_rate"
+	V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetricMaintenanceCleanedUpFilesRate            V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetric = "maintenance_cleaned_up_files_rate"
+	V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetricMaintenanceExpiredSnapshotsRate          V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetric = "maintenance_expired_snapshots_rate"
+	V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetricMaintenanceMergeAdjacentFilesCreatedRate V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetric = "maintenance_merge_adjacent_files_created_rate"
+	V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetricMaintenancePauseActive                   V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetric = "maintenance_pause_active"
+	V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetricMaintenancePauseDurationMean             V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetric = "maintenance_pause_duration_mean"
+	V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetricMaintenanceRequestRate                   V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetric = "maintenance_request_rate"
+	V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetricMaintenanceResultsAvailable              V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetric = "maintenance_results_available"
+	V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetricMaintenanceRewriteDataFilesCreatedRate   V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetric = "maintenance_rewrite_data_files_created_rate"
+	V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetricMaintenanceRunRate                       V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetric = "maintenance_run_rate"
+	V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetricTableActiveDataBytesMean                 V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetric = "table_active_data_bytes_mean"
+	V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetricTableActiveDataFileAvgSizeBytesMean      V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetric = "table_active_data_file_avg_size_bytes_mean"
+	V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetricTableActiveDataFilesMean                 V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetric = "table_active_data_files_mean"
+	V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetricTableActiveDeleteBytesMean               V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetric = "table_active_delete_bytes_mean"
+	V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetricTableActiveDeleteFilesMean               V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetric = "table_active_delete_files_mean"
+	V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetricTableDeletedRowRatioMean                 V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetric = "table_deleted_row_ratio_mean"
+	V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetricTableInlinedDataBytes                    V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetric = "table_inlined_data_bytes"
+	V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetricTableSmallFileRatioMean                  V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetric = "table_small_file_ratio_mean"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetric enum.
+func (e V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetric) Valid() bool {
+	switch e {
+	case V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetricCatalogActiveDataFiles:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetricCatalogDeletionBacklogBytes:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetricCatalogDeletionBacklogFiles:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetricCatalogOldestDeletionAge:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetricCatalogOldestSnapshotAge:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetricCatalogSnapshots:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetricInlineFlushDurationMean:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetricInlineFlushRowsMean:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetricInlineFlushRowsRate:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetricMaintenanceCleanedUpFilesRate:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetricMaintenanceExpiredSnapshotsRate:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetricMaintenanceMergeAdjacentFilesCreatedRate:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetricMaintenancePauseActive:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetricMaintenancePauseDurationMean:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetricMaintenanceRequestRate:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetricMaintenanceResultsAvailable:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetricMaintenanceRewriteDataFilesCreatedRate:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetricMaintenanceRunRate:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetricTableActiveDataBytesMean:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetricTableActiveDataFileAvgSizeBytesMean:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetricTableActiveDataFilesMean:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetricTableActiveDeleteBytesMean:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetricTableActiveDeleteFilesMean:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetricTableDeletedRowRatioMean:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetricTableInlinedDataBytes:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetricTableSmallFileRatioMean:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseStorageStatsResponseOutputDataAttributesUnit.
+const (
+	V2WarehouseStorageStatsResponseOutputDataAttributesUnitBoolean   V2WarehouseStorageStatsResponseOutputDataAttributesUnit = "boolean"
+	V2WarehouseStorageStatsResponseOutputDataAttributesUnitBytes     V2WarehouseStorageStatsResponseOutputDataAttributesUnit = "bytes"
+	V2WarehouseStorageStatsResponseOutputDataAttributesUnitFiles     V2WarehouseStorageStatsResponseOutputDataAttributesUnit = "files"
+	V2WarehouseStorageStatsResponseOutputDataAttributesUnitPerSecond V2WarehouseStorageStatsResponseOutputDataAttributesUnit = "per_second"
+	V2WarehouseStorageStatsResponseOutputDataAttributesUnitRatio     V2WarehouseStorageStatsResponseOutputDataAttributesUnit = "ratio"
+	V2WarehouseStorageStatsResponseOutputDataAttributesUnitRows      V2WarehouseStorageStatsResponseOutputDataAttributesUnit = "rows"
+	V2WarehouseStorageStatsResponseOutputDataAttributesUnitSeconds   V2WarehouseStorageStatsResponseOutputDataAttributesUnit = "seconds"
+	V2WarehouseStorageStatsResponseOutputDataAttributesUnitSnapshots V2WarehouseStorageStatsResponseOutputDataAttributesUnit = "snapshots"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseStorageStatsResponseOutputDataAttributesUnit enum.
+func (e V2WarehouseStorageStatsResponseOutputDataAttributesUnit) Valid() bool {
+	switch e {
+	case V2WarehouseStorageStatsResponseOutputDataAttributesUnitBoolean:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataAttributesUnitBytes:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataAttributesUnitFiles:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataAttributesUnitPerSecond:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataAttributesUnitRatio:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataAttributesUnitRows:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataAttributesUnitSeconds:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataAttributesUnitSnapshots:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseStorageStatsResponseOutputDataId.
+const (
+	V2WarehouseStorageStatsResponseOutputDataIdCatalogActiveDataFiles                   V2WarehouseStorageStatsResponseOutputDataId = "catalog_active_data_files"
+	V2WarehouseStorageStatsResponseOutputDataIdCatalogDeletionBacklogBytes              V2WarehouseStorageStatsResponseOutputDataId = "catalog_deletion_backlog_bytes"
+	V2WarehouseStorageStatsResponseOutputDataIdCatalogDeletionBacklogFiles              V2WarehouseStorageStatsResponseOutputDataId = "catalog_deletion_backlog_files"
+	V2WarehouseStorageStatsResponseOutputDataIdCatalogOldestDeletionAge                 V2WarehouseStorageStatsResponseOutputDataId = "catalog_oldest_deletion_age"
+	V2WarehouseStorageStatsResponseOutputDataIdCatalogOldestSnapshotAge                 V2WarehouseStorageStatsResponseOutputDataId = "catalog_oldest_snapshot_age"
+	V2WarehouseStorageStatsResponseOutputDataIdCatalogSnapshots                         V2WarehouseStorageStatsResponseOutputDataId = "catalog_snapshots"
+	V2WarehouseStorageStatsResponseOutputDataIdInlineFlushDurationMean                  V2WarehouseStorageStatsResponseOutputDataId = "inline_flush_duration_mean"
+	V2WarehouseStorageStatsResponseOutputDataIdInlineFlushRowsMean                      V2WarehouseStorageStatsResponseOutputDataId = "inline_flush_rows_mean"
+	V2WarehouseStorageStatsResponseOutputDataIdInlineFlushRowsRate                      V2WarehouseStorageStatsResponseOutputDataId = "inline_flush_rows_rate"
+	V2WarehouseStorageStatsResponseOutputDataIdMaintenanceCleanedUpFilesRate            V2WarehouseStorageStatsResponseOutputDataId = "maintenance_cleaned_up_files_rate"
+	V2WarehouseStorageStatsResponseOutputDataIdMaintenanceExpiredSnapshotsRate          V2WarehouseStorageStatsResponseOutputDataId = "maintenance_expired_snapshots_rate"
+	V2WarehouseStorageStatsResponseOutputDataIdMaintenanceMergeAdjacentFilesCreatedRate V2WarehouseStorageStatsResponseOutputDataId = "maintenance_merge_adjacent_files_created_rate"
+	V2WarehouseStorageStatsResponseOutputDataIdMaintenancePauseActive                   V2WarehouseStorageStatsResponseOutputDataId = "maintenance_pause_active"
+	V2WarehouseStorageStatsResponseOutputDataIdMaintenancePauseDurationMean             V2WarehouseStorageStatsResponseOutputDataId = "maintenance_pause_duration_mean"
+	V2WarehouseStorageStatsResponseOutputDataIdMaintenanceRequestRate                   V2WarehouseStorageStatsResponseOutputDataId = "maintenance_request_rate"
+	V2WarehouseStorageStatsResponseOutputDataIdMaintenanceResultsAvailable              V2WarehouseStorageStatsResponseOutputDataId = "maintenance_results_available"
+	V2WarehouseStorageStatsResponseOutputDataIdMaintenanceRewriteDataFilesCreatedRate   V2WarehouseStorageStatsResponseOutputDataId = "maintenance_rewrite_data_files_created_rate"
+	V2WarehouseStorageStatsResponseOutputDataIdMaintenanceRunRate                       V2WarehouseStorageStatsResponseOutputDataId = "maintenance_run_rate"
+	V2WarehouseStorageStatsResponseOutputDataIdTableActiveDataBytesMean                 V2WarehouseStorageStatsResponseOutputDataId = "table_active_data_bytes_mean"
+	V2WarehouseStorageStatsResponseOutputDataIdTableActiveDataFileAvgSizeBytesMean      V2WarehouseStorageStatsResponseOutputDataId = "table_active_data_file_avg_size_bytes_mean"
+	V2WarehouseStorageStatsResponseOutputDataIdTableActiveDataFilesMean                 V2WarehouseStorageStatsResponseOutputDataId = "table_active_data_files_mean"
+	V2WarehouseStorageStatsResponseOutputDataIdTableActiveDeleteBytesMean               V2WarehouseStorageStatsResponseOutputDataId = "table_active_delete_bytes_mean"
+	V2WarehouseStorageStatsResponseOutputDataIdTableActiveDeleteFilesMean               V2WarehouseStorageStatsResponseOutputDataId = "table_active_delete_files_mean"
+	V2WarehouseStorageStatsResponseOutputDataIdTableDeletedRowRatioMean                 V2WarehouseStorageStatsResponseOutputDataId = "table_deleted_row_ratio_mean"
+	V2WarehouseStorageStatsResponseOutputDataIdTableInlinedDataBytes                    V2WarehouseStorageStatsResponseOutputDataId = "table_inlined_data_bytes"
+	V2WarehouseStorageStatsResponseOutputDataIdTableSmallFileRatioMean                  V2WarehouseStorageStatsResponseOutputDataId = "table_small_file_ratio_mean"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseStorageStatsResponseOutputDataId enum.
+func (e V2WarehouseStorageStatsResponseOutputDataId) Valid() bool {
+	switch e {
+	case V2WarehouseStorageStatsResponseOutputDataIdCatalogActiveDataFiles:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataIdCatalogDeletionBacklogBytes:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataIdCatalogDeletionBacklogFiles:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataIdCatalogOldestDeletionAge:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataIdCatalogOldestSnapshotAge:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataIdCatalogSnapshots:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataIdInlineFlushDurationMean:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataIdInlineFlushRowsMean:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataIdInlineFlushRowsRate:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataIdMaintenanceCleanedUpFilesRate:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataIdMaintenanceExpiredSnapshotsRate:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataIdMaintenanceMergeAdjacentFilesCreatedRate:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataIdMaintenancePauseActive:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataIdMaintenancePauseDurationMean:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataIdMaintenanceRequestRate:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataIdMaintenanceResultsAvailable:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataIdMaintenanceRewriteDataFilesCreatedRate:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataIdMaintenanceRunRate:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataIdTableActiveDataBytesMean:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataIdTableActiveDataFileAvgSizeBytesMean:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataIdTableActiveDataFilesMean:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataIdTableActiveDeleteBytesMean:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataIdTableActiveDeleteFilesMean:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataIdTableDeletedRowRatioMean:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataIdTableInlinedDataBytes:
+		return true
+	case V2WarehouseStorageStatsResponseOutputDataIdTableSmallFileRatioMean:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseStorageStatsResponseOutputDataType.
+const (
+	V2WarehouseStorageStatsResponseOutputDataTypeWarehouseMetric V2WarehouseStorageStatsResponseOutputDataType = "warehouse_metric"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseStorageStatsResponseOutputDataType enum.
+func (e V2WarehouseStorageStatsResponseOutputDataType) Valid() bool {
+	switch e {
+	case V2WarehouseStorageStatsResponseOutputDataTypeWarehouseMetric:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform0Kind.
+const (
+	V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform0KindIdentity V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform0Kind = "identity"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform0Kind enum.
+func (e V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform0Kind) Valid() bool {
+	switch e {
+	case V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform0KindIdentity:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform1Kind.
+const (
+	V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform1KindYear V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform1Kind = "year"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform1Kind enum.
+func (e V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform1Kind) Valid() bool {
+	switch e {
+	case V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform1KindYear:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform2Kind.
+const (
+	V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform2KindMonth V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform2Kind = "month"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform2Kind enum.
+func (e V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform2Kind) Valid() bool {
+	switch e {
+	case V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform2KindMonth:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform3Kind.
+const (
+	V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform3KindDay V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform3Kind = "day"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform3Kind enum.
+func (e V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform3Kind) Valid() bool {
+	switch e {
+	case V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform3KindDay:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform4Kind.
+const (
+	V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform4KindHour V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform4Kind = "hour"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform4Kind enum.
+func (e V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform4Kind) Valid() bool {
+	switch e {
+	case V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform4KindHour:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform5Kind.
+const (
+	V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform5KindBucket V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform5Kind = "bucket"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform5Kind enum.
+func (e V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform5Kind) Valid() bool {
+	switch e {
+	case V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform5KindBucket:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy00Kind.
+const (
+	V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy00KindNone V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy00Kind = "none"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy00Kind enum.
+func (e V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy00Kind) Valid() bool {
+	switch e {
+	case V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy00KindNone:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy01Kind.
+const (
+	V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy01KindPrimaryKey V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy01Kind = "primary_key"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy01Kind enum.
+func (e V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy01Kind) Valid() bool {
+	switch e {
+	case V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy01KindPrimaryKey:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy02ColumnsDirection.
+const (
+	V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy02ColumnsDirectionAsc  V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy02ColumnsDirection = "asc"
+	V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy02ColumnsDirectionDesc V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy02ColumnsDirection = "desc"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy02ColumnsDirection enum.
+func (e V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy02ColumnsDirection) Valid() bool {
+	switch e {
+	case V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy02ColumnsDirectionAsc:
+		return true
+	case V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy02ColumnsDirectionDesc:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy02ColumnsNulls.
+const (
+	V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy02ColumnsNullsFirst       V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy02ColumnsNulls = "first"
+	V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy02ColumnsNullsLast        V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy02ColumnsNulls = "last"
+	V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy02ColumnsNullsLessThannil V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy02ColumnsNulls = "<nil>"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy02ColumnsNulls enum.
+func (e V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy02ColumnsNulls) Valid() bool {
+	switch e {
+	case V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy02ColumnsNullsFirst:
+		return true
+	case V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy02ColumnsNullsLast:
+		return true
+	case V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy02ColumnsNullsLessThannil:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy02Kind.
+const (
+	V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy02KindColumns V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy02Kind = "columns"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy02Kind enum.
+func (e V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy02Kind) Valid() bool {
+	switch e {
+	case V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy02KindColumns:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseTableLayoutResponseOutputDataAttributesObservationStatus.
+const (
+	V2WarehouseTableLayoutResponseOutputDataAttributesObservationStatusNotRequested V2WarehouseTableLayoutResponseOutputDataAttributesObservationStatus = "not_requested"
+	V2WarehouseTableLayoutResponseOutputDataAttributesObservationStatusObserved     V2WarehouseTableLayoutResponseOutputDataAttributesObservationStatus = "observed"
+	V2WarehouseTableLayoutResponseOutputDataAttributesObservationStatusTableMissing V2WarehouseTableLayoutResponseOutputDataAttributesObservationStatus = "table_missing"
+	V2WarehouseTableLayoutResponseOutputDataAttributesObservationStatusUnavailable  V2WarehouseTableLayoutResponseOutputDataAttributesObservationStatus = "unavailable"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseTableLayoutResponseOutputDataAttributesObservationStatus enum.
+func (e V2WarehouseTableLayoutResponseOutputDataAttributesObservationStatus) Valid() bool {
+	switch e {
+	case V2WarehouseTableLayoutResponseOutputDataAttributesObservationStatusNotRequested:
+		return true
+	case V2WarehouseTableLayoutResponseOutputDataAttributesObservationStatusObserved:
+		return true
+	case V2WarehouseTableLayoutResponseOutputDataAttributesObservationStatusTableMissing:
+		return true
+	case V2WarehouseTableLayoutResponseOutputDataAttributesObservationStatusUnavailable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseTableLayoutResponseOutputDataType.
+const (
+	V2WarehouseTableLayoutResponseOutputDataTypeWarehouseTableLayout V2WarehouseTableLayoutResponseOutputDataType = "warehouse_table_layout"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseTableLayoutResponseOutputDataType enum.
+func (e V2WarehouseTableLayoutResponseOutputDataType) Valid() bool {
+	switch e {
+	case V2WarehouseTableLayoutResponseOutputDataTypeWarehouseTableLayout:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform0Kind.
+const (
+	V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform0KindIdentity V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform0Kind = "identity"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform0Kind enum.
+func (e V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform0Kind) Valid() bool {
+	switch e {
+	case V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform0KindIdentity:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform1Kind.
+const (
+	V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform1KindYear V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform1Kind = "year"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform1Kind enum.
+func (e V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform1Kind) Valid() bool {
+	switch e {
+	case V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform1KindYear:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform2Kind.
+const (
+	V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform2KindMonth V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform2Kind = "month"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform2Kind enum.
+func (e V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform2Kind) Valid() bool {
+	switch e {
+	case V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform2KindMonth:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform3Kind.
+const (
+	V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform3KindDay V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform3Kind = "day"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform3Kind enum.
+func (e V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform3Kind) Valid() bool {
+	switch e {
+	case V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform3KindDay:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform4Kind.
+const (
+	V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform4KindHour V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform4Kind = "hour"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform4Kind enum.
+func (e V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform4Kind) Valid() bool {
+	switch e {
+	case V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform4KindHour:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform5Kind.
+const (
+	V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform5KindBucket V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform5Kind = "bucket"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform5Kind enum.
+func (e V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform5Kind) Valid() bool {
+	switch e {
+	case V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform5KindBucket:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy00Kind.
+const (
+	V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy00KindNone V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy00Kind = "none"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy00Kind enum.
+func (e V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy00Kind) Valid() bool {
+	switch e {
+	case V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy00KindNone:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy01Kind.
+const (
+	V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy01KindPrimaryKey V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy01Kind = "primary_key"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy01Kind enum.
+func (e V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy01Kind) Valid() bool {
+	switch e {
+	case V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy01KindPrimaryKey:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy02ColumnsDirection.
+const (
+	V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy02ColumnsDirectionAsc  V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy02ColumnsDirection = "asc"
+	V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy02ColumnsDirectionDesc V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy02ColumnsDirection = "desc"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy02ColumnsDirection enum.
+func (e V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy02ColumnsDirection) Valid() bool {
+	switch e {
+	case V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy02ColumnsDirectionAsc:
+		return true
+	case V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy02ColumnsDirectionDesc:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy02ColumnsNulls.
+const (
+	V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy02ColumnsNullsFirst       V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy02ColumnsNulls = "first"
+	V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy02ColumnsNullsLast        V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy02ColumnsNulls = "last"
+	V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy02ColumnsNullsLessThannil V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy02ColumnsNulls = "<nil>"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy02ColumnsNulls enum.
+func (e V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy02ColumnsNulls) Valid() bool {
+	switch e {
+	case V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy02ColumnsNullsFirst:
+		return true
+	case V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy02ColumnsNullsLast:
+		return true
+	case V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy02ColumnsNullsLessThannil:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy02Kind.
+const (
+	V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy02KindColumns V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy02Kind = "columns"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy02Kind enum.
+func (e V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy02Kind) Valid() bool {
+	switch e {
+	case V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy02KindColumns:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform0Kind.
+const (
+	V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform0KindIdentity V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform0Kind = "identity"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform0Kind enum.
+func (e V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform0Kind) Valid() bool {
+	switch e {
+	case V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform0KindIdentity:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform1Kind.
+const (
+	V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform1KindYear V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform1Kind = "year"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform1Kind enum.
+func (e V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform1Kind) Valid() bool {
+	switch e {
+	case V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform1KindYear:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform2Kind.
+const (
+	V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform2KindMonth V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform2Kind = "month"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform2Kind enum.
+func (e V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform2Kind) Valid() bool {
+	switch e {
+	case V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform2KindMonth:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform3Kind.
+const (
+	V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform3KindDay V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform3Kind = "day"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform3Kind enum.
+func (e V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform3Kind) Valid() bool {
+	switch e {
+	case V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform3KindDay:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform4Kind.
+const (
+	V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform4KindHour V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform4Kind = "hour"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform4Kind enum.
+func (e V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform4Kind) Valid() bool {
+	switch e {
+	case V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform4KindHour:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform5Kind.
+const (
+	V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform5KindBucket V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform5Kind = "bucket"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform5Kind enum.
+func (e V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform5Kind) Valid() bool {
+	switch e {
+	case V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform5KindBucket:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy00Kind.
+const (
+	V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy00KindNone V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy00Kind = "none"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy00Kind enum.
+func (e V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy00Kind) Valid() bool {
+	switch e {
+	case V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy00KindNone:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy01Kind.
+const (
+	V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy01KindPrimaryKey V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy01Kind = "primary_key"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy01Kind enum.
+func (e V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy01Kind) Valid() bool {
+	switch e {
+	case V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy01KindPrimaryKey:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy02ColumnsDirection.
+const (
+	V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy02ColumnsDirectionAsc  V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy02ColumnsDirection = "asc"
+	V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy02ColumnsDirectionDesc V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy02ColumnsDirection = "desc"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy02ColumnsDirection enum.
+func (e V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy02ColumnsDirection) Valid() bool {
+	switch e {
+	case V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy02ColumnsDirectionAsc:
+		return true
+	case V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy02ColumnsDirectionDesc:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy02ColumnsNulls.
+const (
+	V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy02ColumnsNullsFirst       V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy02ColumnsNulls = "first"
+	V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy02ColumnsNullsLast        V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy02ColumnsNulls = "last"
+	V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy02ColumnsNullsLessThannil V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy02ColumnsNulls = "<nil>"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy02ColumnsNulls enum.
+func (e V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy02ColumnsNulls) Valid() bool {
+	switch e {
+	case V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy02ColumnsNullsFirst:
+		return true
+	case V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy02ColumnsNullsLast:
+		return true
+	case V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy02ColumnsNullsLessThannil:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy02Kind.
+const (
+	V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy02KindColumns V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy02Kind = "columns"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy02Kind enum.
+func (e V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy02Kind) Valid() bool {
+	switch e {
+	case V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy02KindColumns:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseTableLayoutUpdateRequestDataType.
+const (
+	V2WarehouseTableLayoutUpdateRequestDataTypeWarehouseTableLayout V2WarehouseTableLayoutUpdateRequestDataType = "warehouse_table_layout"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseTableLayoutUpdateRequestDataType enum.
+func (e V2WarehouseTableLayoutUpdateRequestDataType) Valid() bool {
+	switch e {
+	case V2WarehouseTableLayoutUpdateRequestDataTypeWarehouseTableLayout:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseTableResponseOutputDataAttributesReplicationFeedbackSource.
+const (
+	V2WarehouseTableResponseOutputDataAttributesReplicationFeedbackSourcePipelineApply V2WarehouseTableResponseOutputDataAttributesReplicationFeedbackSource = "pipeline_apply"
+	V2WarehouseTableResponseOutputDataAttributesReplicationFeedbackSourceTableSync     V2WarehouseTableResponseOutputDataAttributesReplicationFeedbackSource = "table_sync"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseTableResponseOutputDataAttributesReplicationFeedbackSource enum.
+func (e V2WarehouseTableResponseOutputDataAttributesReplicationFeedbackSource) Valid() bool {
+	switch e {
+	case V2WarehouseTableResponseOutputDataAttributesReplicationFeedbackSourcePipelineApply:
+		return true
+	case V2WarehouseTableResponseOutputDataAttributesReplicationFeedbackSourceTableSync:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseTableResponseOutputDataAttributesReplicationFeedbackWalStatus.
+const (
+	V2WarehouseTableResponseOutputDataAttributesReplicationFeedbackWalStatusExtended    V2WarehouseTableResponseOutputDataAttributesReplicationFeedbackWalStatus = "extended"
+	V2WarehouseTableResponseOutputDataAttributesReplicationFeedbackWalStatusLessThannil V2WarehouseTableResponseOutputDataAttributesReplicationFeedbackWalStatus = "<nil>"
+	V2WarehouseTableResponseOutputDataAttributesReplicationFeedbackWalStatusLost        V2WarehouseTableResponseOutputDataAttributesReplicationFeedbackWalStatus = "lost"
+	V2WarehouseTableResponseOutputDataAttributesReplicationFeedbackWalStatusReserved    V2WarehouseTableResponseOutputDataAttributesReplicationFeedbackWalStatus = "reserved"
+	V2WarehouseTableResponseOutputDataAttributesReplicationFeedbackWalStatusUnknown     V2WarehouseTableResponseOutputDataAttributesReplicationFeedbackWalStatus = "unknown"
+	V2WarehouseTableResponseOutputDataAttributesReplicationFeedbackWalStatusUnreserved  V2WarehouseTableResponseOutputDataAttributesReplicationFeedbackWalStatus = "unreserved"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseTableResponseOutputDataAttributesReplicationFeedbackWalStatus enum.
+func (e V2WarehouseTableResponseOutputDataAttributesReplicationFeedbackWalStatus) Valid() bool {
+	switch e {
+	case V2WarehouseTableResponseOutputDataAttributesReplicationFeedbackWalStatusExtended:
+		return true
+	case V2WarehouseTableResponseOutputDataAttributesReplicationFeedbackWalStatusLessThannil:
+		return true
+	case V2WarehouseTableResponseOutputDataAttributesReplicationFeedbackWalStatusLost:
+		return true
+	case V2WarehouseTableResponseOutputDataAttributesReplicationFeedbackWalStatusReserved:
+		return true
+	case V2WarehouseTableResponseOutputDataAttributesReplicationFeedbackWalStatusUnknown:
+		return true
+	case V2WarehouseTableResponseOutputDataAttributesReplicationFeedbackWalStatusUnreserved:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseTableResponseOutputDataAttributesReplicationState.
+const (
+	V2WarehouseTableResponseOutputDataAttributesReplicationStateCopiedTable  V2WarehouseTableResponseOutputDataAttributesReplicationState = "copied_table"
+	V2WarehouseTableResponseOutputDataAttributesReplicationStateCopyingTable V2WarehouseTableResponseOutputDataAttributesReplicationState = "copying_table"
+	V2WarehouseTableResponseOutputDataAttributesReplicationStateError        V2WarehouseTableResponseOutputDataAttributesReplicationState = "error"
+	V2WarehouseTableResponseOutputDataAttributesReplicationStateFollowingWal V2WarehouseTableResponseOutputDataAttributesReplicationState = "following_wal"
+	V2WarehouseTableResponseOutputDataAttributesReplicationStateLessThannil  V2WarehouseTableResponseOutputDataAttributesReplicationState = "<nil>"
+	V2WarehouseTableResponseOutputDataAttributesReplicationStateQueued       V2WarehouseTableResponseOutputDataAttributesReplicationState = "queued"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseTableResponseOutputDataAttributesReplicationState enum.
+func (e V2WarehouseTableResponseOutputDataAttributesReplicationState) Valid() bool {
+	switch e {
+	case V2WarehouseTableResponseOutputDataAttributesReplicationStateCopiedTable:
+		return true
+	case V2WarehouseTableResponseOutputDataAttributesReplicationStateCopyingTable:
+		return true
+	case V2WarehouseTableResponseOutputDataAttributesReplicationStateError:
+		return true
+	case V2WarehouseTableResponseOutputDataAttributesReplicationStateFollowingWal:
+		return true
+	case V2WarehouseTableResponseOutputDataAttributesReplicationStateLessThannil:
+		return true
+	case V2WarehouseTableResponseOutputDataAttributesReplicationStateQueued:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseTableResponseOutputDataAttributesStatus.
+const (
+	V2WarehouseTableResponseOutputDataAttributesStatusError   V2WarehouseTableResponseOutputDataAttributesStatus = "error"
+	V2WarehouseTableResponseOutputDataAttributesStatusLive    V2WarehouseTableResponseOutputDataAttributesStatus = "live"
+	V2WarehouseTableResponseOutputDataAttributesStatusStopped V2WarehouseTableResponseOutputDataAttributesStatus = "stopped"
+	V2WarehouseTableResponseOutputDataAttributesStatusSyncing V2WarehouseTableResponseOutputDataAttributesStatus = "syncing"
+	V2WarehouseTableResponseOutputDataAttributesStatusUnknown V2WarehouseTableResponseOutputDataAttributesStatus = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseTableResponseOutputDataAttributesStatus enum.
+func (e V2WarehouseTableResponseOutputDataAttributesStatus) Valid() bool {
+	switch e {
+	case V2WarehouseTableResponseOutputDataAttributesStatusError:
+		return true
+	case V2WarehouseTableResponseOutputDataAttributesStatusLive:
+		return true
+	case V2WarehouseTableResponseOutputDataAttributesStatusStopped:
+		return true
+	case V2WarehouseTableResponseOutputDataAttributesStatusSyncing:
+		return true
+	case V2WarehouseTableResponseOutputDataAttributesStatusUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseTableResponseOutputDataType.
+const (
+	V2WarehouseTableResponseOutputDataTypeWarehouseTable V2WarehouseTableResponseOutputDataType = "warehouse_table"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseTableResponseOutputDataType enum.
+func (e V2WarehouseTableResponseOutputDataType) Valid() bool {
+	switch e {
+	case V2WarehouseTableResponseOutputDataTypeWarehouseTable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseTablesResponseOutputDataAttributesReplicationFeedbackSource.
+const (
+	V2WarehouseTablesResponseOutputDataAttributesReplicationFeedbackSourcePipelineApply V2WarehouseTablesResponseOutputDataAttributesReplicationFeedbackSource = "pipeline_apply"
+	V2WarehouseTablesResponseOutputDataAttributesReplicationFeedbackSourceTableSync     V2WarehouseTablesResponseOutputDataAttributesReplicationFeedbackSource = "table_sync"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseTablesResponseOutputDataAttributesReplicationFeedbackSource enum.
+func (e V2WarehouseTablesResponseOutputDataAttributesReplicationFeedbackSource) Valid() bool {
+	switch e {
+	case V2WarehouseTablesResponseOutputDataAttributesReplicationFeedbackSourcePipelineApply:
+		return true
+	case V2WarehouseTablesResponseOutputDataAttributesReplicationFeedbackSourceTableSync:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseTablesResponseOutputDataAttributesReplicationFeedbackWalStatus.
+const (
+	V2WarehouseTablesResponseOutputDataAttributesReplicationFeedbackWalStatusExtended    V2WarehouseTablesResponseOutputDataAttributesReplicationFeedbackWalStatus = "extended"
+	V2WarehouseTablesResponseOutputDataAttributesReplicationFeedbackWalStatusLessThannil V2WarehouseTablesResponseOutputDataAttributesReplicationFeedbackWalStatus = "<nil>"
+	V2WarehouseTablesResponseOutputDataAttributesReplicationFeedbackWalStatusLost        V2WarehouseTablesResponseOutputDataAttributesReplicationFeedbackWalStatus = "lost"
+	V2WarehouseTablesResponseOutputDataAttributesReplicationFeedbackWalStatusReserved    V2WarehouseTablesResponseOutputDataAttributesReplicationFeedbackWalStatus = "reserved"
+	V2WarehouseTablesResponseOutputDataAttributesReplicationFeedbackWalStatusUnknown     V2WarehouseTablesResponseOutputDataAttributesReplicationFeedbackWalStatus = "unknown"
+	V2WarehouseTablesResponseOutputDataAttributesReplicationFeedbackWalStatusUnreserved  V2WarehouseTablesResponseOutputDataAttributesReplicationFeedbackWalStatus = "unreserved"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseTablesResponseOutputDataAttributesReplicationFeedbackWalStatus enum.
+func (e V2WarehouseTablesResponseOutputDataAttributesReplicationFeedbackWalStatus) Valid() bool {
+	switch e {
+	case V2WarehouseTablesResponseOutputDataAttributesReplicationFeedbackWalStatusExtended:
+		return true
+	case V2WarehouseTablesResponseOutputDataAttributesReplicationFeedbackWalStatusLessThannil:
+		return true
+	case V2WarehouseTablesResponseOutputDataAttributesReplicationFeedbackWalStatusLost:
+		return true
+	case V2WarehouseTablesResponseOutputDataAttributesReplicationFeedbackWalStatusReserved:
+		return true
+	case V2WarehouseTablesResponseOutputDataAttributesReplicationFeedbackWalStatusUnknown:
+		return true
+	case V2WarehouseTablesResponseOutputDataAttributesReplicationFeedbackWalStatusUnreserved:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseTablesResponseOutputDataAttributesReplicationState.
+const (
+	V2WarehouseTablesResponseOutputDataAttributesReplicationStateCopiedTable  V2WarehouseTablesResponseOutputDataAttributesReplicationState = "copied_table"
+	V2WarehouseTablesResponseOutputDataAttributesReplicationStateCopyingTable V2WarehouseTablesResponseOutputDataAttributesReplicationState = "copying_table"
+	V2WarehouseTablesResponseOutputDataAttributesReplicationStateError        V2WarehouseTablesResponseOutputDataAttributesReplicationState = "error"
+	V2WarehouseTablesResponseOutputDataAttributesReplicationStateFollowingWal V2WarehouseTablesResponseOutputDataAttributesReplicationState = "following_wal"
+	V2WarehouseTablesResponseOutputDataAttributesReplicationStateLessThannil  V2WarehouseTablesResponseOutputDataAttributesReplicationState = "<nil>"
+	V2WarehouseTablesResponseOutputDataAttributesReplicationStateQueued       V2WarehouseTablesResponseOutputDataAttributesReplicationState = "queued"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseTablesResponseOutputDataAttributesReplicationState enum.
+func (e V2WarehouseTablesResponseOutputDataAttributesReplicationState) Valid() bool {
+	switch e {
+	case V2WarehouseTablesResponseOutputDataAttributesReplicationStateCopiedTable:
+		return true
+	case V2WarehouseTablesResponseOutputDataAttributesReplicationStateCopyingTable:
+		return true
+	case V2WarehouseTablesResponseOutputDataAttributesReplicationStateError:
+		return true
+	case V2WarehouseTablesResponseOutputDataAttributesReplicationStateFollowingWal:
+		return true
+	case V2WarehouseTablesResponseOutputDataAttributesReplicationStateLessThannil:
+		return true
+	case V2WarehouseTablesResponseOutputDataAttributesReplicationStateQueued:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseTablesResponseOutputDataAttributesStatus.
+const (
+	V2WarehouseTablesResponseOutputDataAttributesStatusError   V2WarehouseTablesResponseOutputDataAttributesStatus = "error"
+	V2WarehouseTablesResponseOutputDataAttributesStatusLive    V2WarehouseTablesResponseOutputDataAttributesStatus = "live"
+	V2WarehouseTablesResponseOutputDataAttributesStatusStopped V2WarehouseTablesResponseOutputDataAttributesStatus = "stopped"
+	V2WarehouseTablesResponseOutputDataAttributesStatusSyncing V2WarehouseTablesResponseOutputDataAttributesStatus = "syncing"
+	V2WarehouseTablesResponseOutputDataAttributesStatusUnknown V2WarehouseTablesResponseOutputDataAttributesStatus = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseTablesResponseOutputDataAttributesStatus enum.
+func (e V2WarehouseTablesResponseOutputDataAttributesStatus) Valid() bool {
+	switch e {
+	case V2WarehouseTablesResponseOutputDataAttributesStatusError:
+		return true
+	case V2WarehouseTablesResponseOutputDataAttributesStatusLive:
+		return true
+	case V2WarehouseTablesResponseOutputDataAttributesStatusStopped:
+		return true
+	case V2WarehouseTablesResponseOutputDataAttributesStatusSyncing:
+		return true
+	case V2WarehouseTablesResponseOutputDataAttributesStatusUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseTablesResponseOutputDataType.
+const (
+	V2WarehouseTablesResponseOutputDataTypeWarehouseTable V2WarehouseTablesResponseOutputDataType = "warehouse_table"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseTablesResponseOutputDataType enum.
+func (e V2WarehouseTablesResponseOutputDataType) Valid() bool {
+	switch e {
+	case V2WarehouseTablesResponseOutputDataTypeWarehouseTable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseTeardownResponseOutputDataAttributesLifecycleStatus.
+const (
+	V2WarehouseTeardownResponseOutputDataAttributesLifecycleStatusDeletionFailed V2WarehouseTeardownResponseOutputDataAttributesLifecycleStatus = "deletion_failed"
+	V2WarehouseTeardownResponseOutputDataAttributesLifecycleStatusDisabled       V2WarehouseTeardownResponseOutputDataAttributesLifecycleStatus = "disabled"
+	V2WarehouseTeardownResponseOutputDataAttributesLifecycleStatusDisabling      V2WarehouseTeardownResponseOutputDataAttributesLifecycleStatus = "disabling"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseTeardownResponseOutputDataAttributesLifecycleStatus enum.
+func (e V2WarehouseTeardownResponseOutputDataAttributesLifecycleStatus) Valid() bool {
+	switch e {
+	case V2WarehouseTeardownResponseOutputDataAttributesLifecycleStatusDeletionFailed:
+		return true
+	case V2WarehouseTeardownResponseOutputDataAttributesLifecycleStatusDisabled:
+		return true
+	case V2WarehouseTeardownResponseOutputDataAttributesLifecycleStatusDisabling:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for V2WarehouseTeardownResponseOutputDataType.
+const (
+	WarehouseTeardown V2WarehouseTeardownResponseOutputDataType = "warehouse_teardown"
+)
+
+// Valid indicates whether the value is a known member of the V2WarehouseTeardownResponseOutputDataType enum.
+func (e V2WarehouseTeardownResponseOutputDataType) Valid() bool {
+	switch e {
+	case WarehouseTeardown:
+		return true
+	default:
+		return false
+	}
+}
+
 // APIErrorObject defines model for APIErrorObject.
 type APIErrorObject struct {
 	Code        APIErrorObjectCode `json:"code"`
@@ -2815,6 +6889,56 @@ type APIErrorObject struct {
 
 // APIErrorObjectCode defines model for APIErrorObject.Code.
 type APIErrorObjectCode string
+
+// CloneStatusResponseOutput defines model for CloneStatusResponse_Output.
+type CloneStatusResponseOutput struct {
+	Data []struct {
+		Attributes struct {
+			InsertedAt *string `json:"inserted_at"`
+
+			// Status The cloning status
+			Status CloneStatusResponseOutputDataAttributesStatus `json:"status"`
+
+			// TargetProject The destination cloned project
+			TargetProject struct {
+				Name string `json:"name"`
+				Ref  string `json:"ref"`
+			} `json:"target_project"`
+			UpdatedAt *string `json:"updated_at"`
+		} `json:"attributes"`
+
+		// Type Resource type.
+		Type CloneStatusResponseOutputDataType `json:"type"`
+	} `json:"data"`
+}
+
+// CloneStatusResponseOutputDataAttributesStatus The cloning status
+type CloneStatusResponseOutputDataAttributesStatus string
+
+// CloneStatusResponseOutputDataType Resource type.
+type CloneStatusResponseOutputDataType string
+
+// CloneableBackupsResponseOutput defines model for CloneableBackupsResponse_Output.
+type CloneableBackupsResponseOutput struct {
+	Data []struct {
+		Attributes struct {
+			InsertedAt       string                                             `json:"inserted_at"`
+			IsPhysicalBackup bool                                               `json:"is_physical_backup"`
+			ProjectRef       string                                             `json:"project_ref"`
+			Status           CloneableBackupsResponseOutputDataAttributesStatus `json:"status"`
+		} `json:"attributes"`
+		Id float32 `json:"id"`
+
+		// Type Resource type.
+		Type CloneableBackupsResponseOutputDataType `json:"type"`
+	} `json:"data"`
+}
+
+// CloneableBackupsResponseOutputDataAttributesStatus defines model for CloneableBackupsResponseOutput.Data.Attributes.Status.
+type CloneableBackupsResponseOutputDataAttributesStatus string
+
+// CloneableBackupsResponseOutputDataType Resource type.
+type CloneableBackupsResponseOutputDataType string
 
 // CreateLogDrainRequestOpenApi defines model for CreateLogDrainRequestOpenApi.
 type CreateLogDrainRequestOpenApi struct {
@@ -2919,45 +7043,61 @@ type CreateLogDrainRequestOpenApi_Data_Attributes struct {
 // CreateLogDrainRequestOpenApiDataType Resource type.
 type CreateLogDrainRequestOpenApiDataType string
 
+// DownloadBackupBody defines model for DownloadBackupBody.
+type DownloadBackupBody struct {
+	Data struct {
+		Id float32 `json:"id"`
+
+		// Type Resource type.
+		Type DownloadBackupBodyDataType `json:"type"`
+	} `json:"data"`
+}
+
+// DownloadBackupBodyDataType Resource type.
+type DownloadBackupBodyDataType string
+
+// DownloadBackupResponseOutput defines model for DownloadBackupResponse_Output.
+type DownloadBackupResponseOutput struct {
+	Data struct {
+		Attributes struct {
+			FileUrl string `json:"file_url"`
+		} `json:"attributes"`
+		Id float32 `json:"id"`
+
+		// Type Resource type.
+		Type DownloadBackupResponseOutputDataType `json:"type"`
+	} `json:"data"`
+}
+
+// DownloadBackupResponseOutputDataType Resource type.
+type DownloadBackupResponseOutputDataType string
+
+// DownloadableBackupsResponseOutput defines model for DownloadableBackupsResponse_Output.
+type DownloadableBackupsResponseOutput struct {
+	Data []struct {
+		Attributes struct {
+			InsertedAt       string                                                `json:"inserted_at"`
+			IsPhysicalBackup bool                                                  `json:"is_physical_backup"`
+			ProjectRef       string                                                `json:"project_ref"`
+			Status           DownloadableBackupsResponseOutputDataAttributesStatus `json:"status"`
+		} `json:"attributes"`
+		Id float32 `json:"id"`
+
+		// Type Resource type.
+		Type DownloadableBackupsResponseOutputDataType `json:"type"`
+	} `json:"data"`
+}
+
+// DownloadableBackupsResponseOutputDataAttributesStatus defines model for DownloadableBackupsResponseOutput.Data.Attributes.Status.
+type DownloadableBackupsResponseOutputDataAttributesStatus string
+
+// DownloadableBackupsResponseOutputDataType Resource type.
+type DownloadableBackupsResponseOutputDataType string
+
 // ErrorResponseBody defines model for ErrorResponseBody.
 type ErrorResponseBody struct {
-	Error ErrorResponseBodyAPIErrorObject `json:"error"`
+	Error APIErrorObject `json:"error"`
 }
-
-// ErrorResponseBodyAPIErrorObject defines model for ErrorResponseBodyAPIErrorObject.
-type ErrorResponseBodyAPIErrorObject struct {
-	Code        ErrorResponseBodyAPIErrorObjectCode `json:"code"`
-	Description *string                             `json:"description,omitempty"`
-	Id          *string                             `json:"id,omitempty"`
-	Issues      *[]struct {
-		Code        string  `json:"code"`
-		Description *string `json:"description,omitempty"`
-		Id          *string `json:"id,omitempty"`
-		Links       *map[string]struct {
-			Describedby *string                 `json:"describedby,omitempty"`
-			Href        string                  `json:"href"`
-			Meta        *map[string]interface{} `json:"meta,omitempty"`
-			Rel         *string                 `json:"rel,omitempty"`
-			Title       *string                 `json:"title,omitempty"`
-			Type        *string                 `json:"type,omitempty"`
-		} `json:"links,omitempty"`
-		Message string                  `json:"message"`
-		Meta    *map[string]interface{} `json:"meta,omitempty"`
-	} `json:"issues,omitempty"`
-	Links *map[string]struct {
-		Describedby *string                 `json:"describedby,omitempty"`
-		Href        string                  `json:"href"`
-		Meta        *map[string]interface{} `json:"meta,omitempty"`
-		Rel         *string                 `json:"rel,omitempty"`
-		Title       *string                 `json:"title,omitempty"`
-		Type        *string                 `json:"type,omitempty"`
-	} `json:"links,omitempty"`
-	Message string                  `json:"message"`
-	Meta    *map[string]interface{} `json:"meta,omitempty"`
-}
-
-// ErrorResponseBodyAPIErrorObjectCode defines model for ErrorResponseBodyAPIErrorObject.Code.
-type ErrorResponseBodyAPIErrorObjectCode string
 
 // ListLogDrainsResponseOutput defines model for ListLogDrainsResponse_Output.
 type ListLogDrainsResponseOutput struct {
@@ -3024,7 +7164,7 @@ type ListLogDrainsResponseOutputDataAttributesConfig5 struct {
 	Host           *string `json:"host,omitempty"`
 	Port           *int    `json:"port,omitempty"`
 	StructuredData *string `json:"structured_data,omitempty"`
-	Tls            *bool   `json:"tls,omitempty"`
+	Tls            bool    `json:"tls"`
 }
 
 // ListLogDrainsResponseOutputDataAttributesConfig6 defines model for ListLogDrainsResponseOutput.Data.Attributes.Config.6.
@@ -3045,10 +7185,10 @@ type ListLogDrainsResponseOutputDataAttributesConfig7 struct {
 
 // ListLogDrainsResponseOutputDataAttributesConfig8 defines model for ListLogDrainsResponseOutput.Data.Attributes.Config.8.
 type ListLogDrainsResponseOutputDataAttributesConfig8 struct {
-	Endpoint *string            `json:"endpoint,omitempty"`
-	Gzip     *bool              `json:"gzip,omitempty"`
-	Headers  *map[string]string `json:"headers,omitempty"`
-	Protocol *string            `json:"protocol,omitempty"`
+	Endpoint *string           `json:"endpoint,omitempty"`
+	Gzip     bool              `json:"gzip"`
+	Headers  map[string]string `json:"headers"`
+	Protocol string            `json:"protocol"`
 }
 
 // ListLogDrainsResponseOutput_Data_Attributes_Config defines model for ListLogDrainsResponseOutput.Data.Attributes.Config.
@@ -3058,6 +7198,44 @@ type ListLogDrainsResponseOutput_Data_Attributes_Config struct {
 
 // ListLogDrainsResponseOutputDataType Resource type.
 type ListLogDrainsResponseOutputDataType string
+
+// ListSpansResponseOutput defines model for ListSpansResponse_Output.
+type ListSpansResponseOutput struct {
+	Data []struct {
+		Attributes struct {
+			// DurationNs Span duration in nanoseconds
+			DurationNs float32 `json:"duration_ns"`
+
+			// ParentSpanId Parent span ID, or null for a root span or when the parent is not visible
+			ParentSpanId *string `json:"parent_span_id"`
+			ServiceName  string  `json:"service_name"`
+
+			// SpanKind internal, client, server, producer or consumer
+			SpanKind string `json:"span_kind"`
+			SpanName string `json:"span_name"`
+
+			// StartTime Span start, ISO 8601 UTC
+			StartTime string `json:"start_time"`
+
+			// StatusCode unset, ok or error
+			StatusCode string `json:"status_code"`
+		} `json:"attributes"`
+		Id string `json:"id"`
+
+		// Type Resource type.
+		Type ListSpansResponseOutputDataType `json:"type"`
+	} `json:"data"`
+	Meta struct {
+		// Partial Spans that are untagged or sampled are missing
+		Partial ListSpansResponseOutputMetaPartial `json:"partial"`
+	} `json:"meta"`
+}
+
+// ListSpansResponseOutputDataType Resource type.
+type ListSpansResponseOutputDataType string
+
+// ListSpansResponseOutputMetaPartial Spans that are untagged or sampled are missing
+type ListSpansResponseOutputMetaPartial bool
 
 // LogDrainResponseOutput defines model for LogDrainResponse_Output.
 type LogDrainResponseOutput struct {
@@ -3124,7 +7302,7 @@ type LogDrainResponseOutputDataAttributesConfig5 struct {
 	Host           *string `json:"host,omitempty"`
 	Port           *int    `json:"port,omitempty"`
 	StructuredData *string `json:"structured_data,omitempty"`
-	Tls            *bool   `json:"tls,omitempty"`
+	Tls            bool    `json:"tls"`
 }
 
 // LogDrainResponseOutputDataAttributesConfig6 defines model for LogDrainResponseOutput.Data.Attributes.Config.6.
@@ -3145,10 +7323,10 @@ type LogDrainResponseOutputDataAttributesConfig7 struct {
 
 // LogDrainResponseOutputDataAttributesConfig8 defines model for LogDrainResponseOutput.Data.Attributes.Config.8.
 type LogDrainResponseOutputDataAttributesConfig8 struct {
-	Endpoint *string            `json:"endpoint,omitempty"`
-	Gzip     *bool              `json:"gzip,omitempty"`
-	Headers  *map[string]string `json:"headers,omitempty"`
-	Protocol *string            `json:"protocol,omitempty"`
+	Endpoint *string           `json:"endpoint,omitempty"`
+	Gzip     bool              `json:"gzip"`
+	Headers  map[string]string `json:"headers"`
+	Protocol string            `json:"protocol"`
 }
 
 // LogDrainResponseOutput_Data_Attributes_Config defines model for LogDrainResponseOutput.Data.Attributes.Config.
@@ -3385,17 +7563,11 @@ type V2ComputeInstanceResponseOutput struct {
 			InstancesError   *string `json:"instances_error,omitempty"`
 			SecretGeneration string  `json:"secret_generation"`
 			Spec             struct {
-				// Exposure Example: public
-				Exposure string `json:"exposure"`
-
-				// Instances Example: 1
-				Instances int `json:"instances"`
-
-				// Runtime Example: node
-				Runtime *string `json:"runtime,omitempty"`
-
-				// Size Example: 2gb-1vcpu
-				Size string `json:"size"`
+				Exposure     string                                                             `json:"exposure"`
+				Instances    int                                                                `json:"instances"`
+				Runtime      *string                                                            `json:"runtime,omitempty"`
+				SecretsScope *V2ComputeInstanceResponseOutput_Data_Attributes_Spec_SecretsScope `json:"secrets_scope,omitempty"`
+				Size         string                                                             `json:"size"`
 			} `json:"spec"`
 			StateReason *string `json:"state_reason,omitempty"`
 		} `json:"attributes"`
@@ -3412,6 +7584,19 @@ type V2ComputeInstanceResponseOutput struct {
 
 // V2ComputeInstanceResponseOutputDataAttributesBuildState defines model for V2ComputeInstanceResponseOutput.Data.Attributes.BuildState.
 type V2ComputeInstanceResponseOutputDataAttributesBuildState string
+
+// V2ComputeInstanceResponseOutputDataAttributesSpecSecretsScope0 defines model for V2ComputeInstanceResponseOutput.Data.Attributes.Spec.SecretsScope.0.
+type V2ComputeInstanceResponseOutputDataAttributesSpecSecretsScope0 string
+
+// V2ComputeInstanceResponseOutputDataAttributesSpecSecretsScope1 defines model for V2ComputeInstanceResponseOutput.Data.Attributes.Spec.SecretsScope.1.
+type V2ComputeInstanceResponseOutputDataAttributesSpecSecretsScope1 = []struct {
+	SecretName string `json:"secret_name"`
+}
+
+// V2ComputeInstanceResponseOutput_Data_Attributes_Spec_SecretsScope defines model for V2ComputeInstanceResponseOutput.Data.Attributes.Spec.SecretsScope.
+type V2ComputeInstanceResponseOutput_Data_Attributes_Spec_SecretsScope struct {
+	union json.RawMessage
+}
 
 // V2ComputeInstanceResponseOutputDataType Resource type.
 type V2ComputeInstanceResponseOutputDataType string
@@ -3820,7 +8005,8 @@ type V2DeployComputeInstanceRequest struct {
 				Instances int `json:"instances"`
 
 				// Runtime Example: node
-				Runtime *string `json:"runtime,omitempty"`
+				Runtime      *string                                                           `json:"runtime,omitempty"`
+				SecretsScope *V2DeployComputeInstanceRequest_Data_Attributes_Spec_SecretsScope `json:"secrets_scope,omitempty"`
 
 				// Size Example: 2gb-1vcpu
 				Size string `json:"size"`
@@ -3832,8 +8018,132 @@ type V2DeployComputeInstanceRequest struct {
 	} `json:"data"`
 }
 
+// V2DeployComputeInstanceRequestDataAttributesSpecSecretsScope0 defines model for V2DeployComputeInstanceRequest.Data.Attributes.Spec.SecretsScope.0.
+type V2DeployComputeInstanceRequestDataAttributesSpecSecretsScope0 string
+
+// V2DeployComputeInstanceRequestDataAttributesSpecSecretsScope1 defines model for V2DeployComputeInstanceRequest.Data.Attributes.Spec.SecretsScope.1.
+type V2DeployComputeInstanceRequestDataAttributesSpecSecretsScope1 = []struct {
+	SecretName string `json:"secret_name"`
+}
+
+// V2DeployComputeInstanceRequest_Data_Attributes_Spec_SecretsScope defines model for V2DeployComputeInstanceRequest.Data.Attributes.Spec.SecretsScope.
+type V2DeployComputeInstanceRequest_Data_Attributes_Spec_SecretsScope struct {
+	union json.RawMessage
+}
+
 // V2DeployComputeInstanceRequestDataType Resource type.
 type V2DeployComputeInstanceRequestDataType string
+
+// V2DeployEnvironmentResponseOutput defines model for V2DeployEnvironmentResponse_Output.
+type V2DeployEnvironmentResponseOutput struct {
+	Data []struct {
+		Attributes struct {
+			// BranchId ID of the branch.
+			BranchId openapi_types.UUID `json:"branch_id"`
+
+			// BranchName Name of the branch.
+			BranchName string `json:"branch_name"`
+
+			// ProjectRef Ref of the project backing the branch.
+			ProjectRef string `json:"project_ref"`
+
+			// SkippedReason Why no run was started: the branch is scheduled for deletion, its project is not `ACTIVE_HEALTHY` (for example paused) or it has no GitHub connection (the project is not connected to a repository or the branch tracks no git branch).
+			SkippedReason *V2DeployEnvironmentResponseOutputDataAttributesSkippedReason `json:"skipped_reason,omitempty"`
+
+			// WorkflowRunId ID of the run started on the branch. Poll it with `GET /v1/projects/{project_ref}/actions/{workflow_run_id}`.
+			WorkflowRunId *string `json:"workflow_run_id,omitempty"`
+		} `json:"attributes"`
+
+		// Type Resource type.
+		Type V2DeployEnvironmentResponseOutputDataType `json:"type"`
+	} `json:"data"`
+	Error *struct {
+		Code        V2DeployEnvironmentResponseOutputErrorCode `json:"code"`
+		Description *string                                    `json:"description,omitempty"`
+		Id          *string                                    `json:"id,omitempty"`
+		Issues      *[]struct {
+			Code        string  `json:"code"`
+			Description *string `json:"description,omitempty"`
+			Id          *string `json:"id,omitempty"`
+			Links       *map[string]struct {
+				Describedby *string                 `json:"describedby,omitempty"`
+				Href        string                  `json:"href"`
+				Meta        *map[string]interface{} `json:"meta,omitempty"`
+				Rel         *string                 `json:"rel,omitempty"`
+				Title       *string                 `json:"title,omitempty"`
+				Type        *string                 `json:"type,omitempty"`
+			} `json:"links,omitempty"`
+			Message string `json:"message"`
+			Meta    struct {
+				// BranchId ID of the branch.
+				BranchId openapi_types.UUID `json:"branch_id"`
+
+				// ProjectRef Ref of the project backing the branch.
+				ProjectRef string `json:"project_ref"`
+			} `json:"meta"`
+		} `json:"issues,omitempty"`
+		Links *map[string]struct {
+			Describedby *string                 `json:"describedby,omitempty"`
+			Href        string                  `json:"href"`
+			Meta        *map[string]interface{} `json:"meta,omitempty"`
+			Rel         *string                 `json:"rel,omitempty"`
+			Title       *string                 `json:"title,omitempty"`
+			Type        *string                 `json:"type,omitempty"`
+		} `json:"links,omitempty"`
+		Message string                  `json:"message"`
+		Meta    *map[string]interface{} `json:"meta,omitempty"`
+	} `json:"error,omitempty"`
+}
+
+// V2DeployEnvironmentResponseOutputDataAttributesSkippedReason Why no run was started: the branch is scheduled for deletion, its project is not `ACTIVE_HEALTHY` (for example paused) or it has no GitHub connection (the project is not connected to a repository or the branch tracks no git branch).
+type V2DeployEnvironmentResponseOutputDataAttributesSkippedReason string
+
+// V2DeployEnvironmentResponseOutputDataType Resource type.
+type V2DeployEnvironmentResponseOutputDataType string
+
+// V2DeployEnvironmentResponseOutputErrorCode defines model for V2DeployEnvironmentResponseOutput.Error.Code.
+type V2DeployEnvironmentResponseOutputErrorCode string
+
+// V2EnvironmentSecretResponseOutput defines model for V2EnvironmentSecretResponse_Output.
+type V2EnvironmentSecretResponseOutput struct {
+	Data struct {
+		Attributes struct {
+			CreatedAt time.Time `json:"created_at"`
+			UpdatedAt time.Time `json:"updated_at"`
+		} `json:"attributes"`
+
+		// Id Name of the variable or secret.
+		Id string `json:"id"`
+
+		// Type Resource type.
+		Type V2EnvironmentSecretResponseOutputDataType `json:"type"`
+	} `json:"data"`
+}
+
+// V2EnvironmentSecretResponseOutputDataType Resource type.
+type V2EnvironmentSecretResponseOutputDataType string
+
+// V2EnvironmentVariableResponseOutput defines model for V2EnvironmentVariableResponse_Output.
+type V2EnvironmentVariableResponseOutput struct {
+	Data struct {
+		Attributes struct {
+			CreatedAt time.Time `json:"created_at"`
+			UpdatedAt time.Time `json:"updated_at"`
+
+			// Value Value of the variable.
+			Value string `json:"value"`
+		} `json:"attributes"`
+
+		// Id Name of the variable or secret.
+		Id string `json:"id"`
+
+		// Type Resource type.
+		Type V2EnvironmentVariableResponseOutputDataType `json:"type"`
+	} `json:"data"`
+}
+
+// V2EnvironmentVariableResponseOutputDataType Resource type.
+type V2EnvironmentVariableResponseOutputDataType string
 
 // V2ListComputeInstancesResponseOutput defines model for V2ListComputeInstancesResponse_Output.
 type V2ListComputeInstancesResponseOutput struct {
@@ -3851,17 +8161,11 @@ type V2ListComputeInstancesResponseOutput struct {
 			InstancesError   *string `json:"instances_error,omitempty"`
 			SecretGeneration string  `json:"secret_generation"`
 			Spec             struct {
-				// Exposure Example: public
-				Exposure string `json:"exposure"`
-
-				// Instances Example: 1
-				Instances int `json:"instances"`
-
-				// Runtime Example: node
-				Runtime *string `json:"runtime,omitempty"`
-
-				// Size Example: 2gb-1vcpu
-				Size string `json:"size"`
+				Exposure     string                                                                  `json:"exposure"`
+				Instances    int                                                                     `json:"instances"`
+				Runtime      *string                                                                 `json:"runtime,omitempty"`
+				SecretsScope *V2ListComputeInstancesResponseOutput_Data_Attributes_Spec_SecretsScope `json:"secrets_scope,omitempty"`
+				Size         string                                                                  `json:"size"`
 			} `json:"spec"`
 			StateReason *string `json:"state_reason,omitempty"`
 		} `json:"attributes"`
@@ -3879,8 +8183,62 @@ type V2ListComputeInstancesResponseOutput struct {
 // V2ListComputeInstancesResponseOutputDataAttributesBuildState defines model for V2ListComputeInstancesResponseOutput.Data.Attributes.BuildState.
 type V2ListComputeInstancesResponseOutputDataAttributesBuildState string
 
+// V2ListComputeInstancesResponseOutputDataAttributesSpecSecretsScope0 defines model for V2ListComputeInstancesResponseOutput.Data.Attributes.Spec.SecretsScope.0.
+type V2ListComputeInstancesResponseOutputDataAttributesSpecSecretsScope0 string
+
+// V2ListComputeInstancesResponseOutputDataAttributesSpecSecretsScope1 defines model for V2ListComputeInstancesResponseOutput.Data.Attributes.Spec.SecretsScope.1.
+type V2ListComputeInstancesResponseOutputDataAttributesSpecSecretsScope1 = []struct {
+	SecretName string `json:"secret_name"`
+}
+
+// V2ListComputeInstancesResponseOutput_Data_Attributes_Spec_SecretsScope defines model for V2ListComputeInstancesResponseOutput.Data.Attributes.Spec.SecretsScope.
+type V2ListComputeInstancesResponseOutput_Data_Attributes_Spec_SecretsScope struct {
+	union json.RawMessage
+}
+
 // V2ListComputeInstancesResponseOutputDataType Resource type.
 type V2ListComputeInstancesResponseOutputDataType string
+
+// V2ListEnvironmentSecretsResponseOutput defines model for V2ListEnvironmentSecretsResponse_Output.
+type V2ListEnvironmentSecretsResponseOutput struct {
+	Data []struct {
+		Attributes struct {
+			CreatedAt time.Time `json:"created_at"`
+			UpdatedAt time.Time `json:"updated_at"`
+		} `json:"attributes"`
+
+		// Id Name of the variable or secret.
+		Id string `json:"id"`
+
+		// Type Resource type.
+		Type V2ListEnvironmentSecretsResponseOutputDataType `json:"type"`
+	} `json:"data"`
+}
+
+// V2ListEnvironmentSecretsResponseOutputDataType Resource type.
+type V2ListEnvironmentSecretsResponseOutputDataType string
+
+// V2ListEnvironmentVariablesResponseOutput defines model for V2ListEnvironmentVariablesResponse_Output.
+type V2ListEnvironmentVariablesResponseOutput struct {
+	Data []struct {
+		Attributes struct {
+			CreatedAt time.Time `json:"created_at"`
+			UpdatedAt time.Time `json:"updated_at"`
+
+			// Value Value of the variable.
+			Value string `json:"value"`
+		} `json:"attributes"`
+
+		// Id Name of the variable or secret.
+		Id string `json:"id"`
+
+		// Type Resource type.
+		Type V2ListEnvironmentVariablesResponseOutputDataType `json:"type"`
+	} `json:"data"`
+}
+
+// V2ListEnvironmentVariablesResponseOutputDataType Resource type.
+type V2ListEnvironmentVariablesResponseOutputDataType string
 
 // V2ListGitHubConnectionsResponseOutput defines model for V2ListGitHubConnectionsResponse_Output.
 type V2ListGitHubConnectionsResponseOutput struct {
@@ -3965,6 +8323,135 @@ type V2ListGitHubConnectionsResponseOutput struct {
 
 // V2ListGitHubConnectionsResponseOutputDataType Resource type.
 type V2ListGitHubConnectionsResponseOutputDataType string
+
+// V2ListInvitationsResponseOutput defines model for V2ListInvitationsResponse_Output.
+type V2ListInvitationsResponseOutput struct {
+	Data []struct {
+		Attributes struct {
+			// Email Email address of the invitation recipient.
+			//
+			// Example: hello@example.com
+			Email openapi_types.Email `json:"email"`
+
+			// ExpiresAt When the invitation link stops working (ISO 8601), 24 hours after `invited_at`. The invitation remains listed after this until it is deleted.
+			//
+			// Example: 2026-09-05T18:23:40.324Z
+			ExpiresAt string `json:"expires_at"`
+
+			// InvitedAt When the invitation was created (ISO 8601).
+			//
+			// Example: 2026-09-04T18:23:40.324Z
+			InvitedAt string `json:"invited_at"`
+
+			// Projects Projects the role is scoped to. Empty array for org-wide invitations.
+			Projects []struct {
+				// Name Project name
+				Name string `json:"name"`
+
+				// Ref Project ref
+				//
+				// Example: abcjuqabhgwjjutfvtpa
+				Ref string `json:"ref"`
+			} `json:"projects"`
+
+			// RequireSso Whether the invitation is bound to an SSO provider, so it can only be accepted by an SSO account from that provider. Pending invitations are unique per email and SSO binding; to re-create one, send the same `require_sso` value as the original request.
+			RequireSso bool `json:"require_sso"`
+
+			// Role Role the invitee will receive. For project-scoped invitations this is the base role name. Null if the role no longer exists.
+			//
+			// Example: developer
+			Role *V2ListInvitationsResponseOutputDataAttributesRole `json:"role"`
+		} `json:"attributes"`
+
+		// Id Invitation id
+		//
+		// Example: 1024
+		Id string `json:"id"`
+
+		// Type Resource type.
+		Type V2ListInvitationsResponseOutputDataType `json:"type"`
+	} `json:"data"`
+	Links struct {
+		// First URL path to the first page if available.
+		//
+		// Example: /v2/organizations/my-org/members/invitations?page[size]=10
+		First *string `json:"first,omitempty"`
+
+		// Last URL path to the last page if available.
+		//
+		// Example: /v2/organizations/my-org/members/invitations?page[size]=10&page[after]=019adf7d-4513-71ba-b264-21900edb4295
+		Last *string `json:"last,omitempty"`
+
+		// Next URL path to the next page.
+		//
+		// Example: /v2/organizations/my-org/members/invitations?page[size]=10&page[after]=019adf7d-4513-7062-b292-78b86cc470a4
+		Next *string `json:"next"`
+
+		// Prev URL path to the previous page.
+		//
+		// Example: /v2/organizations/my-org/members/invitations?page[size]=10&page[before]=019adf7d-4513-74c5-bb9a-f1bc0f7a95d7
+		Prev *string `json:"prev"`
+	} `json:"links"`
+}
+
+// V2ListInvitationsResponseOutputDataAttributesRole Role the invitee will receive. For project-scoped invitations this is the base role name. Null if the role no longer exists.
+//
+// Example: developer
+type V2ListInvitationsResponseOutputDataAttributesRole string
+
+// V2ListInvitationsResponseOutputDataType Resource type.
+type V2ListInvitationsResponseOutputDataType string
+
+// V2ListMaintenanceWindowsResponseOutput defines model for V2ListMaintenanceWindowsResponse_Output.
+type V2ListMaintenanceWindowsResponseOutput struct {
+	Data []struct {
+		Attributes struct {
+			// CurrentWindow The open occurrence, or null when the window is closed.
+			CurrentWindow *struct {
+				// EndAt End of the occurrence, exclusive.
+				EndAt time.Time `json:"end_at"`
+
+				// StartAt Start of the occurrence, inclusive.
+				StartAt time.Time `json:"start_at"`
+			} `json:"current_window"`
+
+			// NextWindows The next five occurrences that start after now, in order.
+			NextWindows []struct {
+				// EndAt End of the occurrence, exclusive.
+				EndAt time.Time `json:"end_at"`
+
+				// StartAt Start of the occurrence, inclusive.
+				StartAt time.Time `json:"start_at"`
+			} `json:"next_windows"`
+			Window struct {
+				// Day UTC day the window starts.
+				Day V2ListMaintenanceWindowsResponseOutputDataAttributesWindowDay `json:"day"`
+
+				// DurationMinutes Example: 120
+				DurationMinutes int `json:"duration_minutes"`
+
+				// StartUtc UTC start time.
+				//
+				// Example: 06:00
+				StartUtc string `json:"start_utc"`
+			} `json:"window"`
+		} `json:"attributes"`
+
+		// Id AWS region.
+		//
+		// Example: us-east-1
+		Id string `json:"id"`
+
+		// Type Resource type.
+		Type V2ListMaintenanceWindowsResponseOutputDataType `json:"type"`
+	} `json:"data"`
+}
+
+// V2ListMaintenanceWindowsResponseOutputDataAttributesWindowDay UTC day the window starts.
+type V2ListMaintenanceWindowsResponseOutputDataAttributesWindowDay string
+
+// V2ListMaintenanceWindowsResponseOutputDataType Resource type.
+type V2ListMaintenanceWindowsResponseOutputDataType string
 
 // V2ListMembersResponseOutput defines model for V2ListMembersResponse_Output.
 type V2ListMembersResponseOutput struct {
@@ -4057,6 +8544,9 @@ type V2ListNotebooksResponseOutput struct {
 				Id       float32 `json:"id"`
 				Username string  `json:"username"`
 			} `json:"updated_by"`
+
+			// Url Dashboard link for this notebook.
+			Url string `json:"url"`
 		} `json:"attributes"`
 		Id string `json:"id"`
 
@@ -4277,6 +8767,9 @@ type V2NotebookResponseOutput struct {
 				Id       float32 `json:"id"`
 				Username string  `json:"username"`
 			} `json:"updated_by"`
+
+			// Url Dashboard link for this notebook.
+			Url string `json:"url"`
 		} `json:"attributes"`
 		Id string `json:"id"`
 
@@ -4561,6 +9054,8 @@ type V2ProjectConfigResponseOutput struct {
 				// DbPool If `null`, no pool size is written to the project's PostgREST config and PostgREST's own default applies. The platform does not pick a value here.
 				DbPool                   *int `json:"db_pool"`
 				DbPoolAcquisitionTimeout int  `json:"db_pool_acquisition_timeout"`
+				DbPoolMaxIdletime        int  `json:"db_pool_max_idletime"`
+				DbPoolMaxLifetime        int  `json:"db_pool_max_lifetime"`
 
 				// DbSchema Schemas exposed through the Data API
 				DbSchema string `json:"db_schema"`
@@ -4579,6 +9074,15 @@ type V2ProjectConfigResponseOutput struct {
 					} `json:"allowed_cidrs"`
 					AppliedAt   *string                                                                           `json:"applied_at,omitempty"`
 					Entitlement V2ProjectConfigResponseOutputDataAttributesDatabaseNetworkRestrictionsEntitlement `json:"entitlement"`
+
+					// PendingAllowedCidrs Present when a change that was never applied is waiting for review. `allowed_cidrs` is the list the project enforces. Apply or reject the change with `POST /v1/projects/{ref}/network-restrictions/review`; submitting a new config also replaces it.
+					PendingAllowedCidrs *[]struct {
+						Address string                                                                                        `json:"address"`
+						Type    V2ProjectConfigResponseOutputDataAttributesDatabaseNetworkRestrictionsPendingAllowedCidrsType `json:"type"`
+					} `json:"pending_allowed_cidrs,omitempty"`
+
+					// PendingRequestedAt When the change in `pending_allowed_cidrs` was requested.
+					PendingRequestedAt *string `json:"pending_requested_at,omitempty"`
 
 					// Status Whether the allowlist below is applied to the project or only stored.
 					Status    V2ProjectConfigResponseOutputDataAttributesDatabaseNetworkRestrictionsStatus `json:"status"`
@@ -4724,6 +9228,9 @@ type V2ProjectConfigResponseOutputDataAttributesDatabaseNetworkRestrictionsAllow
 // V2ProjectConfigResponseOutputDataAttributesDatabaseNetworkRestrictionsEntitlement defines model for V2ProjectConfigResponseOutput.Data.Attributes.Database.NetworkRestrictions.Entitlement.
 type V2ProjectConfigResponseOutputDataAttributesDatabaseNetworkRestrictionsEntitlement string
 
+// V2ProjectConfigResponseOutputDataAttributesDatabaseNetworkRestrictionsPendingAllowedCidrsType defines model for V2ProjectConfigResponseOutput.Data.Attributes.Database.NetworkRestrictions.PendingAllowedCidrs.Type.
+type V2ProjectConfigResponseOutputDataAttributesDatabaseNetworkRestrictionsPendingAllowedCidrsType string
+
 // V2ProjectConfigResponseOutputDataAttributesDatabaseNetworkRestrictionsStatus Whether the allowlist below is applied to the project or only stored.
 type V2ProjectConfigResponseOutputDataAttributesDatabaseNetworkRestrictionsStatus string
 
@@ -4762,6 +9269,38 @@ type V2RunProjectAdvisorsBody_Data struct {
 	Type                 V2RunProjectAdvisorsBodyDataType `json:"type"`
 	AdditionalProperties map[string]interface{}           `json:"-"`
 }
+
+// V2SetEnvironmentSecretRequest defines model for V2SetEnvironmentSecretRequest.
+type V2SetEnvironmentSecretRequest struct {
+	Data struct {
+		Attributes struct {
+			// Value Value of the secret. It is encrypted at rest and never returned by the API. Must be a single line. Escape line breaks yourself, for example as `\n`.
+			Value string `json:"value"`
+		} `json:"attributes"`
+
+		// Type Resource type.
+		Type V2SetEnvironmentSecretRequestDataType `json:"type"`
+	} `json:"data"`
+}
+
+// V2SetEnvironmentSecretRequestDataType Resource type.
+type V2SetEnvironmentSecretRequestDataType string
+
+// V2SetEnvironmentVariableRequest defines model for V2SetEnvironmentVariableRequest.
+type V2SetEnvironmentVariableRequest struct {
+	Data struct {
+		Attributes struct {
+			// Value Value of the variable. Must be a single line. Escape line breaks yourself, for example as `\n`.
+			Value string `json:"value"`
+		} `json:"attributes"`
+
+		// Type Resource type.
+		Type V2SetEnvironmentVariableRequestDataType `json:"type"`
+	} `json:"data"`
+}
+
+// V2SetEnvironmentVariableRequestDataType Resource type.
+type V2SetEnvironmentVariableRequestDataType string
 
 // V2TransferProjectBody defines model for V2TransferProjectBody.
 type V2TransferProjectBody struct {
@@ -4944,6 +9483,1862 @@ type V2UpdateNotebookRequest_Data_Attributes_Content_Cells_Item struct {
 
 // V2UpdateNotebookRequestDataType Resource type.
 type V2UpdateNotebookRequestDataType string
+
+// V2WarehouseCapacityResponseOutput defines model for V2WarehouseCapacityResponse_Output.
+type V2WarehouseCapacityResponseOutput struct {
+	Data []struct {
+		Attributes struct {
+			Aggregation  V2WarehouseCapacityResponseOutputDataAttributesAggregation  `json:"aggregation"`
+			Availability V2WarehouseCapacityResponseOutputDataAttributesAvailability `json:"availability"`
+			Definition   string                                                      `json:"definition"`
+			Effective    struct {
+				End               float32 `json:"end"`
+				RateWindowSeconds float32 `json:"rate_window_seconds"`
+				Start             float32 `json:"start"`
+				Step              float32 `json:"step"`
+			} `json:"effective"`
+
+			// LastSampleAt Latest scraped sample timestamp in Unix seconds; not the query evaluation timestamp or proof of a successful recent health observation.
+			LastSampleAt *float32                                              `json:"last_sample_at"`
+			Metric       V2WarehouseCapacityResponseOutputDataAttributesMetric `json:"metric"`
+			ProjectRef   string                                                `json:"project_ref"`
+			Requested    struct {
+				End    float32                                                        `json:"end"`
+				Metric V2WarehouseCapacityResponseOutputDataAttributesRequestedMetric `json:"metric"`
+				Start  float32                                                        `json:"start"`
+				Step   *float32                                                       `json:"step,omitempty"`
+			} `json:"requested"`
+			ScrapeIntervalSeconds float32 `json:"scrape_interval_seconds"`
+			Series                []struct {
+				// Coverage Grid point coverage, not proof that every worker was scraped.
+				Coverage struct {
+					ExpectedPoints float32 `json:"expected_points"`
+					ReturnedPoints float32 `json:"returned_points"`
+				} `json:"coverage"`
+				Labels map[string]string `json:"labels"`
+				Points []struct {
+					Timestamp float32  `json:"timestamp"`
+					Value     *float32 `json:"value"`
+				} `json:"points"`
+			} `json:"series"`
+			Unit V2WarehouseCapacityResponseOutputDataAttributesUnit `json:"unit"`
+		} `json:"attributes"`
+		Id V2WarehouseCapacityResponseOutputDataId `json:"id"`
+
+		// Type Resource type.
+		Type V2WarehouseCapacityResponseOutputDataType `json:"type"`
+	} `json:"data"`
+}
+
+// V2WarehouseCapacityResponseOutputDataAttributesAggregation defines model for V2WarehouseCapacityResponseOutput.Data.Attributes.Aggregation.
+type V2WarehouseCapacityResponseOutputDataAttributesAggregation string
+
+// V2WarehouseCapacityResponseOutputDataAttributesAvailability defines model for V2WarehouseCapacityResponseOutput.Data.Attributes.Availability.
+type V2WarehouseCapacityResponseOutputDataAttributesAvailability string
+
+// V2WarehouseCapacityResponseOutputDataAttributesMetric defines model for V2WarehouseCapacityResponseOutput.Data.Attributes.Metric.
+type V2WarehouseCapacityResponseOutputDataAttributesMetric string
+
+// V2WarehouseCapacityResponseOutputDataAttributesRequestedMetric defines model for V2WarehouseCapacityResponseOutput.Data.Attributes.Requested.Metric.
+type V2WarehouseCapacityResponseOutputDataAttributesRequestedMetric string
+
+// V2WarehouseCapacityResponseOutputDataAttributesUnit defines model for V2WarehouseCapacityResponseOutput.Data.Attributes.Unit.
+type V2WarehouseCapacityResponseOutputDataAttributesUnit string
+
+// V2WarehouseCapacityResponseOutputDataId defines model for V2WarehouseCapacityResponseOutput.Data.Id.
+type V2WarehouseCapacityResponseOutputDataId string
+
+// V2WarehouseCapacityResponseOutputDataType Resource type.
+type V2WarehouseCapacityResponseOutputDataType string
+
+// V2WarehouseConnectionResponseOutput defines model for V2WarehouseConnectionResponse_Output.
+type V2WarehouseConnectionResponseOutput struct {
+	Data struct {
+		Attributes struct {
+			AccessMode V2WarehouseConnectionResponseOutputDataAttributesAccessMode `json:"access_mode"`
+
+			// Authentication How to authenticate. No credentials are returned; the password is never exposed by this API.
+			Authentication struct {
+				CredentialSource   V2WarehouseConnectionResponseOutputDataAttributesAuthenticationCredentialSource   `json:"credential_source"`
+				DefaultUsername    V2WarehouseConnectionResponseOutputDataAttributesAuthenticationDefaultUsername    `json:"default_username"`
+				MembershipGuidance string                                                                            `json:"membership_guidance"`
+				Method             V2WarehouseConnectionResponseOutputDataAttributesAuthenticationMethod             `json:"method"`
+				PasswordGuidance   string                                                                            `json:"password_guidance"`
+				RequiredMembership V2WarehouseConnectionResponseOutputDataAttributesAuthenticationRequiredMembership `json:"required_membership"`
+			} `json:"authentication"`
+
+			// Endpoint Arrow Flight SQL URI, grpc+tls://<host>:443. Null unless status is available or pending.
+			Endpoint *string `json:"endpoint"`
+
+			// Host Public hostname of the Flight SQL endpoint. Null unless status is available or pending.
+			Host *string `json:"host"`
+
+			// ObservedAt Time the API retrieved this information. This timestamp does not indicate when connectivity was last verified.
+			ObservedAt time.Time `json:"observed_at"`
+
+			// Port Public TLS port of the Flight SQL endpoint. Null unless status is available or pending.
+			Port *int `json:"port"`
+
+			// ProjectRef Project ref
+			//
+			// Example: abcdefghijklmnopqrst
+			ProjectRef        string                                                             `json:"project_ref"`
+			Protocol          V2WarehouseConnectionResponseOutputDataAttributesProtocol          `json:"protocol"`
+			QueryConnectivity V2WarehouseConnectionResponseOutputDataAttributesQueryConnectivity `json:"query_connectivity"`
+
+			// Region Assigned Warehouse compute region, which may differ from the source database region. Null when the project has no project-specific route.
+			Region *string `json:"region"`
+
+			// RoutingStatus DNS delivery status of the project route. Null when the project uses the shared legacy route.
+			RoutingStatus *V2WarehouseConnectionResponseOutputDataAttributesRoutingStatus `json:"routing_status"`
+
+			// Status Configured availability of the Warehouse endpoint, derived from routing and lifecycle state. It is not a connectivity probe: a ready route does not prove a query will succeed.
+			Status      V2WarehouseConnectionResponseOutputDataAttributesStatus      `json:"status"`
+			TlsRequired V2WarehouseConnectionResponseOutputDataAttributesTlsRequired `json:"tls_required"`
+
+			// UnavailableReason Why the endpoint is unavailable. Null unless status is unavailable.
+			UnavailableReason *V2WarehouseConnectionResponseOutputDataAttributesUnavailableReason `json:"unavailable_reason"`
+		} `json:"attributes"`
+
+		// Id Project ref
+		//
+		// Example: abcdefghijklmnopqrst
+		Id string `json:"id"`
+
+		// Type Resource type.
+		Type V2WarehouseConnectionResponseOutputDataType `json:"type"`
+	} `json:"data"`
+}
+
+// V2WarehouseConnectionResponseOutputDataAttributesAccessMode defines model for V2WarehouseConnectionResponseOutput.Data.Attributes.AccessMode.
+type V2WarehouseConnectionResponseOutputDataAttributesAccessMode string
+
+// V2WarehouseConnectionResponseOutputDataAttributesAuthenticationCredentialSource defines model for V2WarehouseConnectionResponseOutput.Data.Attributes.Authentication.CredentialSource.
+type V2WarehouseConnectionResponseOutputDataAttributesAuthenticationCredentialSource string
+
+// V2WarehouseConnectionResponseOutputDataAttributesAuthenticationDefaultUsername defines model for V2WarehouseConnectionResponseOutput.Data.Attributes.Authentication.DefaultUsername.
+type V2WarehouseConnectionResponseOutputDataAttributesAuthenticationDefaultUsername string
+
+// V2WarehouseConnectionResponseOutputDataAttributesAuthenticationMethod defines model for V2WarehouseConnectionResponseOutput.Data.Attributes.Authentication.Method.
+type V2WarehouseConnectionResponseOutputDataAttributesAuthenticationMethod string
+
+// V2WarehouseConnectionResponseOutputDataAttributesAuthenticationRequiredMembership defines model for V2WarehouseConnectionResponseOutput.Data.Attributes.Authentication.RequiredMembership.
+type V2WarehouseConnectionResponseOutputDataAttributesAuthenticationRequiredMembership string
+
+// V2WarehouseConnectionResponseOutputDataAttributesProtocol defines model for V2WarehouseConnectionResponseOutput.Data.Attributes.Protocol.
+type V2WarehouseConnectionResponseOutputDataAttributesProtocol string
+
+// V2WarehouseConnectionResponseOutputDataAttributesQueryConnectivity defines model for V2WarehouseConnectionResponseOutput.Data.Attributes.QueryConnectivity.
+type V2WarehouseConnectionResponseOutputDataAttributesQueryConnectivity string
+
+// V2WarehouseConnectionResponseOutputDataAttributesRoutingStatus DNS delivery status of the project route. Null when the project uses the shared legacy route.
+type V2WarehouseConnectionResponseOutputDataAttributesRoutingStatus string
+
+// V2WarehouseConnectionResponseOutputDataAttributesStatus Configured availability of the Warehouse endpoint, derived from routing and lifecycle state. It is not a connectivity probe: a ready route does not prove a query will succeed.
+type V2WarehouseConnectionResponseOutputDataAttributesStatus string
+
+// V2WarehouseConnectionResponseOutputDataAttributesTlsRequired defines model for V2WarehouseConnectionResponseOutput.Data.Attributes.TlsRequired.
+type V2WarehouseConnectionResponseOutputDataAttributesTlsRequired bool
+
+// V2WarehouseConnectionResponseOutputDataAttributesUnavailableReason Why the endpoint is unavailable. Null unless status is unavailable.
+type V2WarehouseConnectionResponseOutputDataAttributesUnavailableReason string
+
+// V2WarehouseConnectionResponseOutputDataType Resource type.
+type V2WarehouseConnectionResponseOutputDataType string
+
+// V2WarehouseContextResponseOutput defines model for V2WarehouseContextResponse_Output.
+type V2WarehouseContextResponseOutput struct {
+	Data struct {
+		Attributes struct {
+			// Capabilities Complete operations supported by this API, not caller authorization. Each operation still requires its feature, entitlement and project permission checks.
+			Capabilities struct {
+				Context bool `json:"context"`
+
+				// QueryExplain Whether the Management API supports a query-explain operation. SQL EXPLAIN through the Warehouse connection is independent of this flag.
+				QueryExplain       bool `json:"query_explain"`
+				ReplicationAdd     bool `json:"replication_add"`
+				ReplicationRemove  bool `json:"replication_remove"`
+				ReplicationRestart bool `json:"replication_restart"`
+				TableLayoutRead    bool `json:"table_layout_read"`
+				TableLayoutUpdate  bool `json:"table_layout_update"`
+				TableResync        bool `json:"table_resync"`
+
+				// WorkloadMetrics Query statistics and capacity inspection are supported by the Management API. Metric availability is reported separately.
+				WorkloadMetrics bool `json:"workload_metrics"`
+			} `json:"capabilities"`
+
+			// Compute Configured Warehouse compute and region, which may differ from the source database region. Live availability and capacity are not reported.
+			Compute struct {
+				// ObservedAt Time the API retrieved this information. This timestamp does not indicate when data was measured or last synchronized.
+				ObservedAt        *time.Time                                                              `json:"observed_at"`
+				Region            *string                                                                 `json:"region"`
+				RoutingStatus     *V2WarehouseContextResponseOutputDataAttributesComputeRoutingStatus     `json:"routing_status"`
+				Status            V2WarehouseContextResponseOutputDataAttributesComputeStatus             `json:"status"`
+				UnavailableReason *V2WarehouseContextResponseOutputDataAttributesComputeUnavailableReason `json:"unavailable_reason"`
+			} `json:"compute"`
+
+			// ConfiguredReadiness Readiness inferred from configuration and replication observations; no query is executed.
+			ConfiguredReadiness V2WarehouseContextResponseOutputDataAttributesConfiguredReadiness `json:"configured_readiness"`
+
+			// Enabled Whether Warehouse is enabled, independently of selected table count. Null means provisioning could not be determined.
+			Enabled   *bool `json:"enabled"`
+			Lifecycle *struct {
+				DeleteData bool                                                          `json:"delete_data"`
+				Status     V2WarehouseContextResponseOutputDataAttributesLifecycleStatus `json:"status"`
+				UpdatedAt  time.Time                                                     `json:"updated_at"`
+			} `json:"lifecycle"`
+			ObservedAt time.Time `json:"observed_at"`
+			Pipeline   *struct {
+				// Diagnostic Safe classification of the current runtime failure. Includes static customer guidance, without exit codes, provider messages or worker logs; does not establish its underlying cause. Unrecognized or malformed diagnostics are returned as `null`.
+				Diagnostic *struct {
+					Code    V2WarehouseContextResponseOutputDataAttributesPipelineDiagnosticCode `json:"code"`
+					Message string                                                               `json:"message"`
+				} `json:"diagnostic"`
+				Id string `json:"id"`
+
+				// ObservedAt Time the API retrieved this information. This timestamp does not indicate when data was measured or last synchronized.
+				ObservedAt        *time.Time                                                               `json:"observed_at"`
+				Status            V2WarehouseContextResponseOutputDataAttributesPipelineStatus             `json:"status"`
+				UnavailableReason *V2WarehouseContextResponseOutputDataAttributesPipelineUnavailableReason `json:"unavailable_reason"`
+			} `json:"pipeline"`
+
+			// ProjectRef Project ref
+			//
+			// Example: abcdefghijklmnopqrst
+			ProjectRef        string                                                          `json:"project_ref"`
+			QueryConnectivity V2WarehouseContextResponseOutputDataAttributesQueryConnectivity `json:"query_connectivity"`
+			Replication       struct {
+				// ApplyLag Slot health can remain visible during runtime recovery. Lag measurements and feedback age are unavailable unless the pipeline is started.
+				ApplyLag *struct {
+					Active        bool                                                                        `json:"active"`
+					FeedbackAgeMs *float32                                                                    `json:"feedback_age_ms"`
+					FlushLagBytes *int                                                                        `json:"flush_lag_bytes"`
+					FlushLagMs    *float32                                                                    `json:"flush_lag_ms"`
+					WalStatus     *V2WarehouseContextResponseOutputDataAttributesReplicationApplyLagWalStatus `json:"wal_status"`
+					WriteLagMs    *float32                                                                    `json:"write_lag_ms"`
+				} `json:"apply_lag"`
+
+				// ObservedAt Time the API retrieved this information. This timestamp does not indicate when data was measured or last synchronized.
+				ObservedAt        *time.Time                                                                  `json:"observed_at"`
+				Status            V2WarehouseContextResponseOutputDataAttributesReplicationStatus             `json:"status"`
+				UnavailableReason *V2WarehouseContextResponseOutputDataAttributesReplicationUnavailableReason `json:"unavailable_reason"`
+			} `json:"replication"`
+
+			// Status Warehouse setup and replication status. Ready means the Warehouse connection is configured and tables are replicating ongoing changes. It does not guarantee that a query will succeed.
+			Status V2WarehouseContextResponseOutputDataAttributesStatus `json:"status"`
+			Tables struct {
+				Items []struct {
+					Error *struct {
+						Reason      string                                                                          `json:"reason"`
+						RetryPolicy V2WarehouseContextResponseOutput_Data_Attributes_Tables_Items_Error_RetryPolicy `json:"retry_policy"`
+						Solution    *string                                                                         `json:"solution"`
+					} `json:"error"`
+					Id               int                                                                        `json:"id"`
+					Name             string                                                                     `json:"name"`
+					ReplicationState *V2WarehouseContextResponseOutputDataAttributesTablesItemsReplicationState `json:"replication_state"`
+					Schema           string                                                                     `json:"schema"`
+					StateObservation V2WarehouseContextResponseOutputDataAttributesTablesItemsStateObservation  `json:"state_observation"`
+
+					// SyncLag Postgres replication feedback. Null means Postgres reported no value; lag times also become null shortly after a caught-up slot sees no new WAL, while flush_lag_bytes, the WAL not yet confirmed flushed, reads 0. Feedback age measures time since the last response and does not establish how current query results are.
+					SyncLag *struct {
+						Active        bool                                                                       `json:"active"`
+						FeedbackAgeMs *float32                                                                   `json:"feedback_age_ms"`
+						FlushLagBytes *int                                                                       `json:"flush_lag_bytes"`
+						FlushLagMs    *float32                                                                   `json:"flush_lag_ms"`
+						WalStatus     *V2WarehouseContextResponseOutputDataAttributesTablesItemsSyncLagWalStatus `json:"wal_status"`
+						WriteLagMs    *float32                                                                   `json:"write_lag_ms"`
+					} `json:"sync_lag"`
+				} `json:"items"`
+
+				// ObservedAt Time the API retrieved this information. This timestamp does not indicate when data was measured or last synchronized.
+				ObservedAt *time.Time `json:"observed_at"`
+
+				// Progress Observed states of the selected tables, not completion or percentage of a specific mutation. Last-known states may predate a restart or resync. Null when the selection is unavailable.
+				Progress *struct {
+					CopiedTable  int                                                                     `json:"copied_table"`
+					CopyingTable int                                                                     `json:"copying_table"`
+					Error        int                                                                     `json:"error"`
+					FollowingWal int                                                                     `json:"following_wal"`
+					Observation  V2WarehouseContextResponseOutputDataAttributesTablesProgressObservation `json:"observation"`
+					Queued       int                                                                     `json:"queued"`
+					Selected     int                                                                     `json:"selected"`
+					Unknown      int                                                                     `json:"unknown"`
+				} `json:"progress"`
+				Status            V2WarehouseContextResponseOutputDataAttributesTablesStatus             `json:"status"`
+				UnavailableReason *V2WarehouseContextResponseOutputDataAttributesTablesUnavailableReason `json:"unavailable_reason"`
+			} `json:"tables"`
+		} `json:"attributes"`
+
+		// Id Project ref
+		//
+		// Example: abcdefghijklmnopqrst
+		Id string `json:"id"`
+
+		// Type Resource type.
+		Type V2WarehouseContextResponseOutputDataType `json:"type"`
+	} `json:"data"`
+}
+
+// V2WarehouseContextResponseOutputDataAttributesComputeRoutingStatus defines model for V2WarehouseContextResponseOutput.Data.Attributes.Compute.RoutingStatus.
+type V2WarehouseContextResponseOutputDataAttributesComputeRoutingStatus string
+
+// V2WarehouseContextResponseOutputDataAttributesComputeStatus defines model for V2WarehouseContextResponseOutput.Data.Attributes.Compute.Status.
+type V2WarehouseContextResponseOutputDataAttributesComputeStatus string
+
+// V2WarehouseContextResponseOutputDataAttributesComputeUnavailableReason defines model for V2WarehouseContextResponseOutput.Data.Attributes.Compute.UnavailableReason.
+type V2WarehouseContextResponseOutputDataAttributesComputeUnavailableReason string
+
+// V2WarehouseContextResponseOutputDataAttributesConfiguredReadiness Readiness inferred from configuration and replication observations; no query is executed.
+type V2WarehouseContextResponseOutputDataAttributesConfiguredReadiness string
+
+// V2WarehouseContextResponseOutputDataAttributesLifecycleStatus defines model for V2WarehouseContextResponseOutput.Data.Attributes.Lifecycle.Status.
+type V2WarehouseContextResponseOutputDataAttributesLifecycleStatus string
+
+// V2WarehouseContextResponseOutputDataAttributesPipelineDiagnosticCode defines model for V2WarehouseContextResponseOutput.Data.Attributes.Pipeline.Diagnostic.Code.
+type V2WarehouseContextResponseOutputDataAttributesPipelineDiagnosticCode string
+
+// V2WarehouseContextResponseOutputDataAttributesPipelineStatus defines model for V2WarehouseContextResponseOutput.Data.Attributes.Pipeline.Status.
+type V2WarehouseContextResponseOutputDataAttributesPipelineStatus string
+
+// V2WarehouseContextResponseOutputDataAttributesPipelineUnavailableReason defines model for V2WarehouseContextResponseOutput.Data.Attributes.Pipeline.UnavailableReason.
+type V2WarehouseContextResponseOutputDataAttributesPipelineUnavailableReason string
+
+// V2WarehouseContextResponseOutputDataAttributesQueryConnectivity defines model for V2WarehouseContextResponseOutput.Data.Attributes.QueryConnectivity.
+type V2WarehouseContextResponseOutputDataAttributesQueryConnectivity string
+
+// V2WarehouseContextResponseOutputDataAttributesReplicationApplyLagWalStatus defines model for V2WarehouseContextResponseOutput.Data.Attributes.Replication.ApplyLag.WalStatus.
+type V2WarehouseContextResponseOutputDataAttributesReplicationApplyLagWalStatus string
+
+// V2WarehouseContextResponseOutputDataAttributesReplicationStatus defines model for V2WarehouseContextResponseOutput.Data.Attributes.Replication.Status.
+type V2WarehouseContextResponseOutputDataAttributesReplicationStatus string
+
+// V2WarehouseContextResponseOutputDataAttributesReplicationUnavailableReason defines model for V2WarehouseContextResponseOutput.Data.Attributes.Replication.UnavailableReason.
+type V2WarehouseContextResponseOutputDataAttributesReplicationUnavailableReason string
+
+// V2WarehouseContextResponseOutputDataAttributesStatus Warehouse setup and replication status. Ready means the Warehouse connection is configured and tables are replicating ongoing changes. It does not guarantee that a query will succeed.
+type V2WarehouseContextResponseOutputDataAttributesStatus string
+
+// V2WarehouseContextResponseOutputDataAttributesTablesItemsErrorRetryPolicy0 defines model for V2WarehouseContextResponseOutput.Data.Attributes.Tables.Items.Error.RetryPolicy.0.
+type V2WarehouseContextResponseOutputDataAttributesTablesItemsErrorRetryPolicy0 struct {
+	Policy V2WarehouseContextResponseOutputDataAttributesTablesItemsErrorRetryPolicy0Policy `json:"policy"`
+}
+
+// V2WarehouseContextResponseOutputDataAttributesTablesItemsErrorRetryPolicy0Policy defines model for V2WarehouseContextResponseOutput.Data.Attributes.Tables.Items.Error.RetryPolicy.0.Policy.
+type V2WarehouseContextResponseOutputDataAttributesTablesItemsErrorRetryPolicy0Policy string
+
+// V2WarehouseContextResponseOutputDataAttributesTablesItemsErrorRetryPolicy1 defines model for V2WarehouseContextResponseOutput.Data.Attributes.Tables.Items.Error.RetryPolicy.1.
+type V2WarehouseContextResponseOutputDataAttributesTablesItemsErrorRetryPolicy1 struct {
+	Policy V2WarehouseContextResponseOutputDataAttributesTablesItemsErrorRetryPolicy1Policy `json:"policy"`
+}
+
+// V2WarehouseContextResponseOutputDataAttributesTablesItemsErrorRetryPolicy1Policy defines model for V2WarehouseContextResponseOutput.Data.Attributes.Tables.Items.Error.RetryPolicy.1.Policy.
+type V2WarehouseContextResponseOutputDataAttributesTablesItemsErrorRetryPolicy1Policy string
+
+// V2WarehouseContextResponseOutputDataAttributesTablesItemsErrorRetryPolicy2 defines model for V2WarehouseContextResponseOutput.Data.Attributes.Tables.Items.Error.RetryPolicy.2.
+type V2WarehouseContextResponseOutputDataAttributesTablesItemsErrorRetryPolicy2 struct {
+	NextRetry string                                                                           `json:"next_retry"`
+	Policy    V2WarehouseContextResponseOutputDataAttributesTablesItemsErrorRetryPolicy2Policy `json:"policy"`
+}
+
+// V2WarehouseContextResponseOutputDataAttributesTablesItemsErrorRetryPolicy2Policy defines model for V2WarehouseContextResponseOutput.Data.Attributes.Tables.Items.Error.RetryPolicy.2.Policy.
+type V2WarehouseContextResponseOutputDataAttributesTablesItemsErrorRetryPolicy2Policy string
+
+// V2WarehouseContextResponseOutput_Data_Attributes_Tables_Items_Error_RetryPolicy defines model for V2WarehouseContextResponseOutput.Data.Attributes.Tables.Items.Error.RetryPolicy.
+type V2WarehouseContextResponseOutput_Data_Attributes_Tables_Items_Error_RetryPolicy struct {
+	union json.RawMessage
+}
+
+// V2WarehouseContextResponseOutputDataAttributesTablesItemsReplicationState defines model for V2WarehouseContextResponseOutput.Data.Attributes.Tables.Items.ReplicationState.
+type V2WarehouseContextResponseOutputDataAttributesTablesItemsReplicationState string
+
+// V2WarehouseContextResponseOutputDataAttributesTablesItemsStateObservation defines model for V2WarehouseContextResponseOutput.Data.Attributes.Tables.Items.StateObservation.
+type V2WarehouseContextResponseOutputDataAttributesTablesItemsStateObservation string
+
+// V2WarehouseContextResponseOutputDataAttributesTablesItemsSyncLagWalStatus defines model for V2WarehouseContextResponseOutput.Data.Attributes.Tables.Items.SyncLag.WalStatus.
+type V2WarehouseContextResponseOutputDataAttributesTablesItemsSyncLagWalStatus string
+
+// V2WarehouseContextResponseOutputDataAttributesTablesProgressObservation defines model for V2WarehouseContextResponseOutput.Data.Attributes.Tables.Progress.Observation.
+type V2WarehouseContextResponseOutputDataAttributesTablesProgressObservation string
+
+// V2WarehouseContextResponseOutputDataAttributesTablesStatus defines model for V2WarehouseContextResponseOutput.Data.Attributes.Tables.Status.
+type V2WarehouseContextResponseOutputDataAttributesTablesStatus string
+
+// V2WarehouseContextResponseOutputDataAttributesTablesUnavailableReason defines model for V2WarehouseContextResponseOutput.Data.Attributes.Tables.UnavailableReason.
+type V2WarehouseContextResponseOutputDataAttributesTablesUnavailableReason string
+
+// V2WarehouseContextResponseOutputDataType Resource type.
+type V2WarehouseContextResponseOutputDataType string
+
+// V2WarehouseEnableAcceptedResponseOutput defines model for V2WarehouseEnableAcceptedResponse_Output.
+type V2WarehouseEnableAcceptedResponseOutput struct {
+	Data struct {
+		Attributes struct {
+			Accepted V2WarehouseEnableAcceptedResponseOutputDataAttributesAccepted `json:"accepted"`
+
+			// PipelineId Warehouse replication pipeline ID, or null when Warehouse disable has been requested
+			//
+			// Example: 03dg2o5teb2eucxr9ggh3uie6
+			PipelineId     *string `json:"pipeline_id"`
+			SelectedTables []struct {
+				Id     int    `json:"id"`
+				Name   string `json:"name"`
+				Schema string `json:"schema"`
+			} `json:"selected_tables"`
+
+			// SelectionId Identity of the accepted selection. Pass to the current setup read to reject a changed selection while waiting.
+			SelectionId string `json:"selection_id"`
+
+			// Tables Tables with Warehouse copies
+			Tables []struct {
+				// CopyName DuckLake table path with individually quoted identifiers, including the configured project namespace when present
+				//
+				// Example: "abcjuqabhgwjjutfvtpa"."public"."orders"
+				CopyName string `json:"copy_name"`
+
+				// LagMs Replication lag in milliseconds, when available
+				//
+				// Example: 12000
+				LagMs *int `json:"lag_ms,omitempty"`
+
+				// LastSyncedAt Last sync timestamp, when available
+				//
+				// Example: 2026-06-23T17:48:00Z
+				LastSyncedAt *time.Time `json:"last_synced_at,omitempty"`
+
+				// Name Postgres table name
+				//
+				// Example: orders
+				Name string `json:"name"`
+
+				// Schema Postgres schema name
+				//
+				// Example: public
+				Schema string `json:"schema"`
+
+				// State Warehouse copy sync state derived from replication status
+				//
+				// Example: live
+				State V2WarehouseEnableAcceptedResponseOutputDataAttributesTablesState `json:"state"`
+
+				// WarehouseSizeBytes Warehouse table size in bytes, when available
+				//
+				// Example: 197912092672
+				WarehouseSizeBytes *int `json:"warehouse_size_bytes,omitempty"`
+			} `json:"tables"`
+		} `json:"attributes"`
+		Id string `json:"id"`
+
+		// Type Resource type.
+		Type V2WarehouseEnableAcceptedResponseOutputDataType `json:"type"`
+	} `json:"data"`
+}
+
+// V2WarehouseEnableAcceptedResponseOutputDataAttributesAccepted defines model for V2WarehouseEnableAcceptedResponseOutput.Data.Attributes.Accepted.
+type V2WarehouseEnableAcceptedResponseOutputDataAttributesAccepted bool
+
+// V2WarehouseEnableAcceptedResponseOutputDataAttributesTablesState Warehouse copy sync state derived from replication status
+//
+// Example: live
+type V2WarehouseEnableAcceptedResponseOutputDataAttributesTablesState string
+
+// V2WarehouseEnableAcceptedResponseOutputDataType Resource type.
+type V2WarehouseEnableAcceptedResponseOutputDataType string
+
+// V2WarehouseEnableRequest defines model for V2WarehouseEnableRequest.
+type V2WarehouseEnableRequest struct {
+	Data struct {
+		Attributes struct {
+			// DestinationProjectRef Supabase project to use for both the DuckLake PostgreSQL catalog and Supabase Storage. Defaults to this project on first setup and to the configured destination on later requests. The destination must be active and healthy, and another project requires SQL and Storage admin write permissions. An existing destination cannot be changed through setup. Ignored when targets is empty.
+			//
+			// Example: zyxwvutsrqponmlkjihg
+			DestinationProjectRef *string `json:"destination_project_ref,omitempty"`
+
+			// InstallFdw Whether to configure and install the Warehouse FDW in the project database. Defaults to false. Ignored when targets is empty.
+			//
+			// Example: false
+			InstallFdw *bool `json:"install_fdw,omitempty"`
+
+			// Schema Source PostgreSQL schema. Without tables, selects its currently eligible tables only.
+			//
+			// Example: public
+			Schema string `json:"schema"`
+
+			// Tables Table names in schema. Omit to select the currently eligible tables in that schema.
+			Tables *[]string `json:"tables,omitempty"`
+
+			// WarehouseRegion Optional Warehouse compute region, independent of the source and catalog regions. Defaults to the existing assignment, or ap-southeast-1 in staging and eu-west-1 in production for a new assignment. DNS routing requires a registered cluster in that environment. Unsupported regions and changes to an existing assignment are rejected. Ignored when targets is empty.
+			//
+			// Example: ap-southeast-1
+			WarehouseRegion *string `json:"warehouse_region,omitempty"`
+		} `json:"attributes"`
+
+		// Type Resource type.
+		Type V2WarehouseEnableRequestDataType `json:"type"`
+	} `json:"data"`
+}
+
+// V2WarehouseEnableRequestDataType Resource type.
+type V2WarehouseEnableRequestDataType string
+
+// V2WarehouseIngestionStatsResponseOutput defines model for V2WarehouseIngestionStatsResponse_Output.
+type V2WarehouseIngestionStatsResponseOutput struct {
+	Data []struct {
+		Attributes struct {
+			Aggregation  V2WarehouseIngestionStatsResponseOutputDataAttributesAggregation  `json:"aggregation"`
+			Availability V2WarehouseIngestionStatsResponseOutputDataAttributesAvailability `json:"availability"`
+			Definition   string                                                            `json:"definition"`
+			Effective    struct {
+				End               float32 `json:"end"`
+				RateWindowSeconds float32 `json:"rate_window_seconds"`
+				Start             float32 `json:"start"`
+				Step              float32 `json:"step"`
+			} `json:"effective"`
+
+			// LastSampleAt Latest scraped sample timestamp in Unix seconds; not the query evaluation timestamp or proof of a successful recent health observation.
+			LastSampleAt *float32                                                    `json:"last_sample_at"`
+			Metric       V2WarehouseIngestionStatsResponseOutputDataAttributesMetric `json:"metric"`
+			ProjectRef   string                                                      `json:"project_ref"`
+			Requested    struct {
+				End    float32                                                              `json:"end"`
+				Metric V2WarehouseIngestionStatsResponseOutputDataAttributesRequestedMetric `json:"metric"`
+				Start  float32                                                              `json:"start"`
+				Step   *float32                                                             `json:"step,omitempty"`
+			} `json:"requested"`
+			ScrapeIntervalSeconds float32 `json:"scrape_interval_seconds"`
+			Series                []struct {
+				// Coverage Grid point coverage, not proof that every worker was scraped.
+				Coverage struct {
+					ExpectedPoints float32 `json:"expected_points"`
+					ReturnedPoints float32 `json:"returned_points"`
+				} `json:"coverage"`
+				Labels map[string]string `json:"labels"`
+				Points []struct {
+					Timestamp float32  `json:"timestamp"`
+					Value     *float32 `json:"value"`
+				} `json:"points"`
+			} `json:"series"`
+			Unit V2WarehouseIngestionStatsResponseOutputDataAttributesUnit `json:"unit"`
+		} `json:"attributes"`
+		Id V2WarehouseIngestionStatsResponseOutputDataId `json:"id"`
+
+		// Type Resource type.
+		Type V2WarehouseIngestionStatsResponseOutputDataType `json:"type"`
+	} `json:"data"`
+}
+
+// V2WarehouseIngestionStatsResponseOutputDataAttributesAggregation defines model for V2WarehouseIngestionStatsResponseOutput.Data.Attributes.Aggregation.
+type V2WarehouseIngestionStatsResponseOutputDataAttributesAggregation string
+
+// V2WarehouseIngestionStatsResponseOutputDataAttributesAvailability defines model for V2WarehouseIngestionStatsResponseOutput.Data.Attributes.Availability.
+type V2WarehouseIngestionStatsResponseOutputDataAttributesAvailability string
+
+// V2WarehouseIngestionStatsResponseOutputDataAttributesMetric defines model for V2WarehouseIngestionStatsResponseOutput.Data.Attributes.Metric.
+type V2WarehouseIngestionStatsResponseOutputDataAttributesMetric string
+
+// V2WarehouseIngestionStatsResponseOutputDataAttributesRequestedMetric defines model for V2WarehouseIngestionStatsResponseOutput.Data.Attributes.Requested.Metric.
+type V2WarehouseIngestionStatsResponseOutputDataAttributesRequestedMetric string
+
+// V2WarehouseIngestionStatsResponseOutputDataAttributesUnit defines model for V2WarehouseIngestionStatsResponseOutput.Data.Attributes.Unit.
+type V2WarehouseIngestionStatsResponseOutputDataAttributesUnit string
+
+// V2WarehouseIngestionStatsResponseOutputDataId defines model for V2WarehouseIngestionStatsResponseOutput.Data.Id.
+type V2WarehouseIngestionStatsResponseOutputDataId string
+
+// V2WarehouseIngestionStatsResponseOutputDataType Resource type.
+type V2WarehouseIngestionStatsResponseOutputDataType string
+
+// V2WarehouseQueryStatsResponseOutput defines model for V2WarehouseQueryStatsResponse_Output.
+type V2WarehouseQueryStatsResponseOutput struct {
+	Data []struct {
+		Attributes struct {
+			Aggregation  V2WarehouseQueryStatsResponseOutputDataAttributesAggregation  `json:"aggregation"`
+			Availability V2WarehouseQueryStatsResponseOutputDataAttributesAvailability `json:"availability"`
+			Definition   string                                                        `json:"definition"`
+			Effective    struct {
+				End               float32 `json:"end"`
+				RateWindowSeconds float32 `json:"rate_window_seconds"`
+				Start             float32 `json:"start"`
+				Step              float32 `json:"step"`
+			} `json:"effective"`
+
+			// LastSampleAt Latest scraped sample timestamp in Unix seconds; not the query evaluation timestamp or proof of a successful recent health observation.
+			LastSampleAt *float32                                                `json:"last_sample_at"`
+			Metric       V2WarehouseQueryStatsResponseOutputDataAttributesMetric `json:"metric"`
+			ProjectRef   string                                                  `json:"project_ref"`
+			Requested    struct {
+				End    float32                                                          `json:"end"`
+				Metric V2WarehouseQueryStatsResponseOutputDataAttributesRequestedMetric `json:"metric"`
+				Start  float32                                                          `json:"start"`
+				Step   *float32                                                         `json:"step,omitempty"`
+			} `json:"requested"`
+			ScrapeIntervalSeconds float32 `json:"scrape_interval_seconds"`
+			Series                []struct {
+				// Coverage Grid point coverage, not proof that every worker was scraped.
+				Coverage struct {
+					ExpectedPoints float32 `json:"expected_points"`
+					ReturnedPoints float32 `json:"returned_points"`
+				} `json:"coverage"`
+				Labels map[string]string `json:"labels"`
+				Points []struct {
+					Timestamp float32  `json:"timestamp"`
+					Value     *float32 `json:"value"`
+				} `json:"points"`
+			} `json:"series"`
+			Unit V2WarehouseQueryStatsResponseOutputDataAttributesUnit `json:"unit"`
+		} `json:"attributes"`
+		Id V2WarehouseQueryStatsResponseOutputDataId `json:"id"`
+
+		// Type Resource type.
+		Type V2WarehouseQueryStatsResponseOutputDataType `json:"type"`
+	} `json:"data"`
+}
+
+// V2WarehouseQueryStatsResponseOutputDataAttributesAggregation defines model for V2WarehouseQueryStatsResponseOutput.Data.Attributes.Aggregation.
+type V2WarehouseQueryStatsResponseOutputDataAttributesAggregation string
+
+// V2WarehouseQueryStatsResponseOutputDataAttributesAvailability defines model for V2WarehouseQueryStatsResponseOutput.Data.Attributes.Availability.
+type V2WarehouseQueryStatsResponseOutputDataAttributesAvailability string
+
+// V2WarehouseQueryStatsResponseOutputDataAttributesMetric defines model for V2WarehouseQueryStatsResponseOutput.Data.Attributes.Metric.
+type V2WarehouseQueryStatsResponseOutputDataAttributesMetric string
+
+// V2WarehouseQueryStatsResponseOutputDataAttributesRequestedMetric defines model for V2WarehouseQueryStatsResponseOutput.Data.Attributes.Requested.Metric.
+type V2WarehouseQueryStatsResponseOutputDataAttributesRequestedMetric string
+
+// V2WarehouseQueryStatsResponseOutputDataAttributesUnit defines model for V2WarehouseQueryStatsResponseOutput.Data.Attributes.Unit.
+type V2WarehouseQueryStatsResponseOutputDataAttributesUnit string
+
+// V2WarehouseQueryStatsResponseOutputDataId defines model for V2WarehouseQueryStatsResponseOutput.Data.Id.
+type V2WarehouseQueryStatsResponseOutputDataId string
+
+// V2WarehouseQueryStatsResponseOutputDataType Resource type.
+type V2WarehouseQueryStatsResponseOutputDataType string
+
+// V2WarehouseReplicationRequest defines model for V2WarehouseReplicationRequest.
+type V2WarehouseReplicationRequest struct {
+	Data struct {
+		Attributes struct {
+			// Schema Literal source PostgreSQL schema. Omit table to select its current tables.
+			Schema string `json:"schema"`
+
+			// Table Literal source table name. Omit to select the schema.
+			Table *string `json:"table,omitempty"`
+		} `json:"attributes"`
+
+		// Type Resource type.
+		Type V2WarehouseReplicationRequestDataType `json:"type"`
+	} `json:"data"`
+}
+
+// V2WarehouseReplicationRequestDataType Resource type.
+type V2WarehouseReplicationRequestDataType string
+
+// V2WarehouseReplicationResponseOutput defines model for V2WarehouseReplicationResponse_Output.
+type V2WarehouseReplicationResponseOutput struct {
+	Data struct {
+		Attributes struct {
+			Action         V2WarehouseReplicationResponseOutputDataAttributesAction `json:"action"`
+			AffectedTables []struct {
+				Id     int    `json:"id"`
+				Name   string `json:"name"`
+				Schema string `json:"schema"`
+			} `json:"affected_tables"`
+
+			// ApplicationStatus Immediate orchestration result. Restart acceptance does not establish runtime application or copy completion.
+			ApplicationStatus    V2WarehouseReplicationResponseOutputDataAttributesApplicationStatus    `json:"application_status"`
+			Changed              bool                                                                   `json:"changed"`
+			IncludesFutureTables V2WarehouseReplicationResponseOutputDataAttributesIncludesFutureTables `json:"includes_future_tables"`
+			PipelineId           string                                                                 `json:"pipeline_id"`
+			PipelineStatusBefore string                                                                 `json:"pipeline_status_before"`
+			SelectedTableCount   int                                                                    `json:"selected_table_count"`
+			SourceDataPreserved  V2WarehouseReplicationResponseOutputDataAttributesSourceDataPreserved  `json:"source_data_preserved"`
+
+			// Tables Resulting configured selection, with best-effort replication observations.
+			Tables []struct {
+				CopyName         string   `json:"copy_name"`
+				Id               int      `json:"id"`
+				LagMs            *float32 `json:"lag_ms"`
+				Name             string   `json:"name"`
+				ReplicationState *string  `json:"replication_state"`
+				Schema           string   `json:"schema"`
+
+				// State Last observed table state; null when unavailable. Does not establish completion of this request.
+				State *V2WarehouseReplicationResponseOutputDataAttributesTablesState `json:"state"`
+			} `json:"tables"`
+			UnchangedTables []struct {
+				Id     int    `json:"id"`
+				Name   string `json:"name"`
+				Schema string `json:"schema"`
+			} `json:"unchanged_tables"`
+			WarehouseDataRetained V2WarehouseReplicationResponseOutputDataAttributesWarehouseDataRetained `json:"warehouse_data_retained"`
+			WarehouseEnabled      V2WarehouseReplicationResponseOutputDataAttributesWarehouseEnabled      `json:"warehouse_enabled"`
+		} `json:"attributes"`
+		Id string `json:"id"`
+
+		// Type Resource type.
+		Type V2WarehouseReplicationResponseOutputDataType `json:"type"`
+	} `json:"data"`
+}
+
+// V2WarehouseReplicationResponseOutputDataAttributesAction defines model for V2WarehouseReplicationResponseOutput.Data.Attributes.Action.
+type V2WarehouseReplicationResponseOutputDataAttributesAction string
+
+// V2WarehouseReplicationResponseOutputDataAttributesApplicationStatus Immediate orchestration result. Restart acceptance does not establish runtime application or copy completion.
+type V2WarehouseReplicationResponseOutputDataAttributesApplicationStatus string
+
+// V2WarehouseReplicationResponseOutputDataAttributesIncludesFutureTables defines model for V2WarehouseReplicationResponseOutput.Data.Attributes.IncludesFutureTables.
+type V2WarehouseReplicationResponseOutputDataAttributesIncludesFutureTables bool
+
+// V2WarehouseReplicationResponseOutputDataAttributesSourceDataPreserved defines model for V2WarehouseReplicationResponseOutput.Data.Attributes.SourceDataPreserved.
+type V2WarehouseReplicationResponseOutputDataAttributesSourceDataPreserved bool
+
+// V2WarehouseReplicationResponseOutputDataAttributesTablesState Last observed table state; null when unavailable. Does not establish completion of this request.
+type V2WarehouseReplicationResponseOutputDataAttributesTablesState string
+
+// V2WarehouseReplicationResponseOutputDataAttributesWarehouseDataRetained defines model for V2WarehouseReplicationResponseOutput.Data.Attributes.WarehouseDataRetained.
+type V2WarehouseReplicationResponseOutputDataAttributesWarehouseDataRetained bool
+
+// V2WarehouseReplicationResponseOutputDataAttributesWarehouseEnabled defines model for V2WarehouseReplicationResponseOutput.Data.Attributes.WarehouseEnabled.
+type V2WarehouseReplicationResponseOutputDataAttributesWarehouseEnabled bool
+
+// V2WarehouseReplicationResponseOutputDataType Resource type.
+type V2WarehouseReplicationResponseOutputDataType string
+
+// V2WarehouseRestartResponseOutput defines model for V2WarehouseRestartResponse_Output.
+type V2WarehouseRestartResponseOutput struct {
+	Data struct {
+		Attributes struct {
+			Action V2WarehouseRestartResponseOutputDataAttributesAction `json:"action"`
+
+			// ApplicationStatus The runtime request was accepted. This does not establish resumed replication or completed initial copies.
+			ApplicationStatus    V2WarehouseRestartResponseOutputDataAttributesApplicationStatus `json:"application_status"`
+			PipelineId           string                                                          `json:"pipeline_id"`
+			PipelineStatusBefore string                                                          `json:"pipeline_status_before"`
+		} `json:"attributes"`
+		Id string `json:"id"`
+
+		// Type Resource type.
+		Type V2WarehouseRestartResponseOutputDataType `json:"type"`
+	} `json:"data"`
+}
+
+// V2WarehouseRestartResponseOutputDataAttributesAction defines model for V2WarehouseRestartResponseOutput.Data.Attributes.Action.
+type V2WarehouseRestartResponseOutputDataAttributesAction string
+
+// V2WarehouseRestartResponseOutputDataAttributesApplicationStatus The runtime request was accepted. This does not establish resumed replication or completed initial copies.
+type V2WarehouseRestartResponseOutputDataAttributesApplicationStatus string
+
+// V2WarehouseRestartResponseOutputDataType Resource type.
+type V2WarehouseRestartResponseOutputDataType string
+
+// V2WarehouseResyncRequest defines model for V2WarehouseResyncRequest.
+type V2WarehouseResyncRequest struct {
+	Data struct {
+		Attributes struct {
+			// Schema Literal source PostgreSQL schema of the table.
+			Schema string `json:"schema"`
+
+			// Table Literal name of the single source table to reset and recopy.
+			Table string `json:"table"`
+		} `json:"attributes"`
+
+		// Type Resource type.
+		Type V2WarehouseResyncRequestDataType `json:"type"`
+	} `json:"data"`
+}
+
+// V2WarehouseResyncRequestDataType Resource type.
+type V2WarehouseResyncRequestDataType string
+
+// V2WarehouseResyncResponseOutput defines model for V2WarehouseResyncResponse_Output.
+type V2WarehouseResyncResponseOutput struct {
+	Data struct {
+		Attributes struct {
+			// ApplicationStatus ETL reset replication state. Destination rebuild and recopy may still be pending.
+			ApplicationStatus V2WarehouseResyncResponseOutputDataAttributesApplicationStatus `json:"application_status"`
+
+			// PipelineId Pipeline ID
+			//
+			// Example: 03dg2o5teb2eucxr9ggh3uie6
+			PipelineId          string                                                           `json:"pipeline_id"`
+			SourceDataPreserved V2WarehouseResyncResponseOutputDataAttributesSourceDataPreserved `json:"source_data_preserved"`
+			SourceTable         struct {
+				Id     int    `json:"id"`
+				Name   string `json:"name"`
+				Schema string `json:"schema"`
+			} `json:"source_table"`
+
+			// Tables Rolled back tables
+			Tables []struct {
+				// NewState Table replication state
+				NewState V2WarehouseResyncResponseOutput_Data_Attributes_Tables_NewState `json:"new_state"`
+
+				// TableId Table id (Postgres OID)
+				//
+				// Example: 16408
+				TableId int `json:"table_id"`
+			} `json:"tables"`
+		} `json:"attributes"`
+		Id string `json:"id"`
+
+		// Type Resource type.
+		Type V2WarehouseResyncResponseOutputDataType `json:"type"`
+	} `json:"data"`
+}
+
+// V2WarehouseResyncResponseOutputDataAttributesApplicationStatus ETL reset replication state. Destination rebuild and recopy may still be pending.
+type V2WarehouseResyncResponseOutputDataAttributesApplicationStatus string
+
+// V2WarehouseResyncResponseOutputDataAttributesSourceDataPreserved defines model for V2WarehouseResyncResponseOutput.Data.Attributes.SourceDataPreserved.
+type V2WarehouseResyncResponseOutputDataAttributesSourceDataPreserved bool
+
+// V2WarehouseResyncResponseOutputDataAttributesTablesNewState0 defines model for V2WarehouseResyncResponseOutput.Data.Attributes.Tables.NewState.0.
+type V2WarehouseResyncResponseOutputDataAttributesTablesNewState0 struct {
+	Name V2WarehouseResyncResponseOutputDataAttributesTablesNewState0Name `json:"name"`
+}
+
+// V2WarehouseResyncResponseOutputDataAttributesTablesNewState0Name defines model for V2WarehouseResyncResponseOutput.Data.Attributes.Tables.NewState.0.Name.
+type V2WarehouseResyncResponseOutputDataAttributesTablesNewState0Name string
+
+// V2WarehouseResyncResponseOutputDataAttributesTablesNewState1 defines model for V2WarehouseResyncResponseOutput.Data.Attributes.Tables.NewState.1.
+type V2WarehouseResyncResponseOutputDataAttributesTablesNewState1 struct {
+	Name V2WarehouseResyncResponseOutputDataAttributesTablesNewState1Name `json:"name"`
+}
+
+// V2WarehouseResyncResponseOutputDataAttributesTablesNewState1Name defines model for V2WarehouseResyncResponseOutput.Data.Attributes.Tables.NewState.1.Name.
+type V2WarehouseResyncResponseOutputDataAttributesTablesNewState1Name string
+
+// V2WarehouseResyncResponseOutputDataAttributesTablesNewState2 defines model for V2WarehouseResyncResponseOutput.Data.Attributes.Tables.NewState.2.
+type V2WarehouseResyncResponseOutputDataAttributesTablesNewState2 struct {
+	Name V2WarehouseResyncResponseOutputDataAttributesTablesNewState2Name `json:"name"`
+}
+
+// V2WarehouseResyncResponseOutputDataAttributesTablesNewState2Name defines model for V2WarehouseResyncResponseOutput.Data.Attributes.Tables.NewState.2.Name.
+type V2WarehouseResyncResponseOutputDataAttributesTablesNewState2Name string
+
+// V2WarehouseResyncResponseOutputDataAttributesTablesNewState3 defines model for V2WarehouseResyncResponseOutput.Data.Attributes.Tables.NewState.3.
+type V2WarehouseResyncResponseOutputDataAttributesTablesNewState3 struct {
+	Name V2WarehouseResyncResponseOutputDataAttributesTablesNewState3Name `json:"name"`
+}
+
+// V2WarehouseResyncResponseOutputDataAttributesTablesNewState3Name defines model for V2WarehouseResyncResponseOutput.Data.Attributes.Tables.NewState.3.Name.
+type V2WarehouseResyncResponseOutputDataAttributesTablesNewState3Name string
+
+// V2WarehouseResyncResponseOutputDataAttributesTablesNewState4 defines model for V2WarehouseResyncResponseOutput.Data.Attributes.Tables.NewState.4.
+type V2WarehouseResyncResponseOutputDataAttributesTablesNewState4 struct {
+	Name        V2WarehouseResyncResponseOutputDataAttributesTablesNewState4Name              `json:"name"`
+	Reason      string                                                                        `json:"reason"`
+	RetryPolicy V2WarehouseResyncResponseOutput_Data_Attributes_Tables_NewState_4_RetryPolicy `json:"retry_policy"`
+	Solution    *string                                                                       `json:"solution,omitempty"`
+}
+
+// V2WarehouseResyncResponseOutputDataAttributesTablesNewState4Name defines model for V2WarehouseResyncResponseOutput.Data.Attributes.Tables.NewState.4.Name.
+type V2WarehouseResyncResponseOutputDataAttributesTablesNewState4Name string
+
+// V2WarehouseResyncResponseOutputDataAttributesTablesNewState4RetryPolicy0 defines model for V2WarehouseResyncResponseOutput.Data.Attributes.Tables.NewState.4.RetryPolicy.0.
+type V2WarehouseResyncResponseOutputDataAttributesTablesNewState4RetryPolicy0 struct {
+	Policy V2WarehouseResyncResponseOutputDataAttributesTablesNewState4RetryPolicy0Policy `json:"policy"`
+}
+
+// V2WarehouseResyncResponseOutputDataAttributesTablesNewState4RetryPolicy0Policy defines model for V2WarehouseResyncResponseOutput.Data.Attributes.Tables.NewState.4.RetryPolicy.0.Policy.
+type V2WarehouseResyncResponseOutputDataAttributesTablesNewState4RetryPolicy0Policy string
+
+// V2WarehouseResyncResponseOutputDataAttributesTablesNewState4RetryPolicy1 defines model for V2WarehouseResyncResponseOutput.Data.Attributes.Tables.NewState.4.RetryPolicy.1.
+type V2WarehouseResyncResponseOutputDataAttributesTablesNewState4RetryPolicy1 struct {
+	Policy V2WarehouseResyncResponseOutputDataAttributesTablesNewState4RetryPolicy1Policy `json:"policy"`
+}
+
+// V2WarehouseResyncResponseOutputDataAttributesTablesNewState4RetryPolicy1Policy defines model for V2WarehouseResyncResponseOutput.Data.Attributes.Tables.NewState.4.RetryPolicy.1.Policy.
+type V2WarehouseResyncResponseOutputDataAttributesTablesNewState4RetryPolicy1Policy string
+
+// V2WarehouseResyncResponseOutputDataAttributesTablesNewState4RetryPolicy2 defines model for V2WarehouseResyncResponseOutput.Data.Attributes.Tables.NewState.4.RetryPolicy.2.
+type V2WarehouseResyncResponseOutputDataAttributesTablesNewState4RetryPolicy2 struct {
+	// NextRetry Next retry time (RFC 3339 timestamp)
+	//
+	// Example: 2025-01-02T03:04:05Z
+	NextRetry string                                                                         `json:"next_retry"`
+	Policy    V2WarehouseResyncResponseOutputDataAttributesTablesNewState4RetryPolicy2Policy `json:"policy"`
+}
+
+// V2WarehouseResyncResponseOutputDataAttributesTablesNewState4RetryPolicy2Policy defines model for V2WarehouseResyncResponseOutput.Data.Attributes.Tables.NewState.4.RetryPolicy.2.Policy.
+type V2WarehouseResyncResponseOutputDataAttributesTablesNewState4RetryPolicy2Policy string
+
+// V2WarehouseResyncResponseOutput_Data_Attributes_Tables_NewState_4_RetryPolicy defines model for V2WarehouseResyncResponseOutput.Data.Attributes.Tables.NewState.4.RetryPolicy.
+type V2WarehouseResyncResponseOutput_Data_Attributes_Tables_NewState_4_RetryPolicy struct {
+	union json.RawMessage
+}
+
+// V2WarehouseResyncResponseOutput_Data_Attributes_Tables_NewState Table replication state
+type V2WarehouseResyncResponseOutput_Data_Attributes_Tables_NewState struct {
+	union json.RawMessage
+}
+
+// V2WarehouseResyncResponseOutputDataType Resource type.
+type V2WarehouseResyncResponseOutputDataType string
+
+// V2WarehouseSetupAcceptedResponseOutput defines model for V2WarehouseSetupAcceptedResponse_Output.
+type V2WarehouseSetupAcceptedResponseOutput struct {
+	Data struct {
+		Attributes struct {
+			Accepted V2WarehouseSetupAcceptedResponseOutputDataAttributesAccepted `json:"accepted"`
+
+			// PipelineId Warehouse replication pipeline ID, or null when Warehouse disable has been requested
+			//
+			// Example: 03dg2o5teb2eucxr9ggh3uie6
+			PipelineId     *string `json:"pipeline_id"`
+			SelectedTables []struct {
+				Id     int    `json:"id"`
+				Name   string `json:"name"`
+				Schema string `json:"schema"`
+			} `json:"selected_tables"`
+
+			// Tables Tables with Warehouse copies
+			Tables []struct {
+				// CopyName DuckLake table path with individually quoted identifiers, including the configured project namespace when present
+				//
+				// Example: "abcjuqabhgwjjutfvtpa"."public"."orders"
+				CopyName string `json:"copy_name"`
+
+				// LagMs Replication lag in milliseconds, when available
+				//
+				// Example: 12000
+				LagMs *int `json:"lag_ms,omitempty"`
+
+				// LastSyncedAt Last sync timestamp, when available
+				//
+				// Example: 2026-06-23T17:48:00Z
+				LastSyncedAt *time.Time `json:"last_synced_at,omitempty"`
+
+				// Name Postgres table name
+				//
+				// Example: orders
+				Name string `json:"name"`
+
+				// Schema Postgres schema name
+				//
+				// Example: public
+				Schema string `json:"schema"`
+
+				// State Warehouse copy sync state derived from replication status
+				//
+				// Example: live
+				State V2WarehouseSetupAcceptedResponseOutputDataAttributesTablesState `json:"state"`
+
+				// WarehouseSizeBytes Warehouse table size in bytes, when available
+				//
+				// Example: 197912092672
+				WarehouseSizeBytes *int `json:"warehouse_size_bytes,omitempty"`
+			} `json:"tables"`
+		} `json:"attributes"`
+		Id string `json:"id"`
+
+		// Type Resource type.
+		Type V2WarehouseSetupAcceptedResponseOutputDataType `json:"type"`
+	} `json:"data"`
+}
+
+// V2WarehouseSetupAcceptedResponseOutputDataAttributesAccepted defines model for V2WarehouseSetupAcceptedResponseOutput.Data.Attributes.Accepted.
+type V2WarehouseSetupAcceptedResponseOutputDataAttributesAccepted bool
+
+// V2WarehouseSetupAcceptedResponseOutputDataAttributesTablesState Warehouse copy sync state derived from replication status
+//
+// Example: live
+type V2WarehouseSetupAcceptedResponseOutputDataAttributesTablesState string
+
+// V2WarehouseSetupAcceptedResponseOutputDataType Resource type.
+type V2WarehouseSetupAcceptedResponseOutputDataType string
+
+// V2WarehouseSetupRequest defines model for V2WarehouseSetupRequest.
+type V2WarehouseSetupRequest struct {
+	Data struct {
+		Attributes struct {
+			// DestinationProjectRef Supabase project to use for both the DuckLake PostgreSQL catalog and Supabase Storage. Defaults to this project on first setup and to the configured destination on later requests. The destination must be active and healthy, and another project requires SQL and Storage admin write permissions. An existing destination cannot be changed through setup. Ignored when targets is empty.
+			//
+			// Example: zyxwvutsrqponmlkjihg
+			DestinationProjectRef *string `json:"destination_project_ref,omitempty"`
+
+			// InstallFdw Whether to configure and install the Warehouse FDW in the project database. Defaults to false. Ignored when targets is empty.
+			//
+			// Example: false
+			InstallFdw *bool `json:"install_fdw,omitempty"`
+
+			// Targets Complete selection of schemas and individual tables to copy, replacing the previous selection. Schema targets expand to the eligible tables present when the request is processed. An empty array asynchronously disables Warehouse while retaining its data. Prefer DELETE to disable Warehouse; poll setup-status for completion.
+			Targets []V2WarehouseSetupRequest_Data_Attributes_Targets_Item `json:"targets"`
+
+			// WarehouseRegion Optional Warehouse compute region, independent of the source and catalog regions. Defaults to the existing assignment, or ap-southeast-1 in staging and eu-west-1 in production for a new assignment. DNS routing requires a registered cluster in that environment. Unsupported regions and changes to an existing assignment are rejected. Ignored when targets is empty.
+			//
+			// Example: ap-southeast-1
+			WarehouseRegion *string `json:"warehouse_region,omitempty"`
+		} `json:"attributes"`
+
+		// Type Resource type.
+		Type V2WarehouseSetupRequestDataType `json:"type"`
+	} `json:"data"`
+}
+
+// V2WarehouseSetupRequestDataAttributesTargets0 defines model for V2WarehouseSetupRequest.Data.Attributes.Targets.0.
+type V2WarehouseSetupRequestDataAttributesTargets0 struct {
+	// Schema Postgres schema whose currently eligible tables should be copied
+	//
+	// Example: public
+	Schema string                                            `json:"schema"`
+	Type   V2WarehouseSetupRequestDataAttributesTargets0Type `json:"type"`
+}
+
+// V2WarehouseSetupRequestDataAttributesTargets0Type defines model for V2WarehouseSetupRequest.Data.Attributes.Targets.0.Type.
+type V2WarehouseSetupRequestDataAttributesTargets0Type string
+
+// V2WarehouseSetupRequestDataAttributesTargets1 defines model for V2WarehouseSetupRequest.Data.Attributes.Targets.1.
+type V2WarehouseSetupRequestDataAttributesTargets1 struct {
+	// Name Postgres table name
+	//
+	// Example: orders
+	Name string `json:"name"`
+
+	// Schema Postgres schema name
+	//
+	// Example: public
+	Schema string                                            `json:"schema"`
+	Type   V2WarehouseSetupRequestDataAttributesTargets1Type `json:"type"`
+}
+
+// V2WarehouseSetupRequestDataAttributesTargets1Type defines model for V2WarehouseSetupRequest.Data.Attributes.Targets.1.Type.
+type V2WarehouseSetupRequestDataAttributesTargets1Type string
+
+// V2WarehouseSetupRequest_Data_Attributes_Targets_Item defines model for V2WarehouseSetupRequest.data.attributes.targets.Item.
+type V2WarehouseSetupRequest_Data_Attributes_Targets_Item struct {
+	union json.RawMessage
+}
+
+// V2WarehouseSetupRequestDataType Resource type.
+type V2WarehouseSetupRequestDataType string
+
+// V2WarehouseSetupStatusResponseOutput defines model for V2WarehouseSetupStatusResponse_Output.
+type V2WarehouseSetupStatusResponseOutput struct {
+	Data struct {
+		Attributes struct {
+			// DeleteData Whether the current disable request deletes DuckLake data.
+			DeleteData *bool `json:"delete_data,omitempty"`
+
+			// Dns Warehouse DNS delivery status. Ready means the DNS API accepted the route; client DNS caches may still be updating.
+			Dns *struct {
+				Hostname string                                                      `json:"hostname"`
+				Region   string                                                      `json:"region"`
+				Status   V2WarehouseSetupStatusResponseOutputDataAttributesDnsStatus `json:"status"`
+			} `json:"dns,omitempty"`
+
+			// Error Warehouse cleanup failure, when present.
+			Error *string `json:"error,omitempty"`
+
+			// FdwStatus Project database FDW setup markers; null during or after teardown, when setup inspection is inapplicable.
+			FdwStatus *struct {
+				// ExtensionAvailable Whether fdw_warehouse is available to install on the project database instance
+				//
+				// Example: true
+				ExtensionAvailable bool `json:"extension_available"`
+
+				// ExtensionInstalled Whether the fdw_warehouse extension exists in the project database
+				//
+				// Example: true
+				ExtensionInstalled bool `json:"extension_installed"`
+
+				// ForeignSchemaImported Whether the Warehouse foreign schema import has exposed the Warehouse snapshots table
+				//
+				// Example: true
+				ForeignSchemaImported bool `json:"foreign_schema_imported"`
+
+				// SchemaCreated Whether the local Warehouse schema exists in the project database
+				//
+				// Example: true
+				SchemaCreated bool `json:"schema_created"`
+
+				// ServerConfigured Whether the Warehouse foreign server exists in the project database
+				//
+				// Example: true
+				ServerConfigured bool `json:"server_configured"`
+
+				// WrapperInstalled Whether the Warehouse foreign data wrapper exists in the project database
+				//
+				// Example: true
+				WrapperInstalled bool `json:"wrapper_installed"`
+			} `json:"fdw_status"`
+
+			// PipelineId Warehouse replication pipeline ID when it exists
+			//
+			// Example: 03dg2o5teb2eucxr9ggh3uie6
+			PipelineId       *string `json:"pipeline_id,omitempty"`
+			ReplicationState string  `json:"replication_state"`
+
+			// SetupStatus Overall Warehouse lifecycle status, using persisted state during teardown and replication state during setup
+			//
+			// Example: copying
+			SetupStatus V2WarehouseSetupStatusResponseOutputDataAttributesSetupStatus `json:"setup_status"`
+
+			// Status Current enablement readiness. Success requires initial copy, a running pipeline and ready routing; this is not a historical operation result or a query connectivity check.
+			Status V2WarehouseSetupStatusResponseOutputDataAttributesStatus `json:"status"`
+
+			// StatusError Reason current enablement readiness failed. Separate from Studio setup or cleanup errors.
+			StatusError *string `json:"status_error,omitempty"`
+
+			// Steps Warehouse setup phases in execution order
+			Steps []struct {
+				// Message Best-effort progress or error message derived from Warehouse state
+				//
+				// Example: Pending initial copy: public.orders:copying_table
+				Message *string `json:"message,omitempty"`
+
+				// Name Observable Warehouse setup phase
+				//
+				// Example: warehouse_copy
+				Name V2WarehouseSetupStatusResponseOutputDataAttributesStepsName `json:"name"`
+
+				// Status Derived Warehouse setup step status
+				//
+				// Example: running
+				Status V2WarehouseSetupStatusResponseOutputDataAttributesStepsStatus `json:"status"`
+			} `json:"steps"`
+			Tables []struct {
+				// CopyName DuckLake table path with individually quoted identifiers, including the configured project namespace when present
+				//
+				// Example: "abcjuqabhgwjjutfvtpa"."public"."orders"
+				CopyName string `json:"copy_name"`
+				Id       int    `json:"id"`
+
+				// LagMs Replication lag in milliseconds, when available
+				//
+				// Example: 12000
+				LagMs *int `json:"lag_ms,omitempty"`
+
+				// LastSyncedAt Last sync timestamp, when available
+				//
+				// Example: 2026-06-23T17:48:00Z
+				LastSyncedAt *time.Time `json:"last_synced_at,omitempty"`
+
+				// Name Postgres table name
+				//
+				// Example: orders
+				Name             string  `json:"name"`
+				ReplicationState *string `json:"replication_state"`
+
+				// Schema Postgres schema name
+				//
+				// Example: public
+				Schema string `json:"schema"`
+
+				// State Warehouse copy sync state derived from replication status
+				//
+				// Example: live
+				State V2WarehouseSetupStatusResponseOutputDataAttributesTablesState `json:"state"`
+
+				// WarehouseSizeBytes Warehouse table size in bytes, when available
+				//
+				// Example: 197912092672
+				WarehouseSizeBytes *int `json:"warehouse_size_bytes,omitempty"`
+			} `json:"tables"`
+		} `json:"attributes"`
+		Id string `json:"id"`
+
+		// Type Resource type.
+		Type V2WarehouseSetupStatusResponseOutputDataType `json:"type"`
+	} `json:"data"`
+}
+
+// V2WarehouseSetupStatusResponseOutputDataAttributesDnsStatus defines model for V2WarehouseSetupStatusResponseOutput.Data.Attributes.Dns.Status.
+type V2WarehouseSetupStatusResponseOutputDataAttributesDnsStatus string
+
+// V2WarehouseSetupStatusResponseOutputDataAttributesSetupStatus Overall Warehouse lifecycle status, using persisted state during teardown and replication state during setup
+//
+// Example: copying
+type V2WarehouseSetupStatusResponseOutputDataAttributesSetupStatus string
+
+// V2WarehouseSetupStatusResponseOutputDataAttributesStatus Current enablement readiness. Success requires initial copy, a running pipeline and ready routing; this is not a historical operation result or a query connectivity check.
+type V2WarehouseSetupStatusResponseOutputDataAttributesStatus string
+
+// V2WarehouseSetupStatusResponseOutputDataAttributesStepsName Observable Warehouse setup phase
+//
+// Example: warehouse_copy
+type V2WarehouseSetupStatusResponseOutputDataAttributesStepsName string
+
+// V2WarehouseSetupStatusResponseOutputDataAttributesStepsStatus Derived Warehouse setup step status
+//
+// Example: running
+type V2WarehouseSetupStatusResponseOutputDataAttributesStepsStatus string
+
+// V2WarehouseSetupStatusResponseOutputDataAttributesTablesState Warehouse copy sync state derived from replication status
+//
+// Example: live
+type V2WarehouseSetupStatusResponseOutputDataAttributesTablesState string
+
+// V2WarehouseSetupStatusResponseOutputDataType Resource type.
+type V2WarehouseSetupStatusResponseOutputDataType string
+
+// V2WarehouseStorageStatsResponseOutput defines model for V2WarehouseStorageStatsResponse_Output.
+type V2WarehouseStorageStatsResponseOutput struct {
+	Data []struct {
+		Attributes struct {
+			Aggregation  V2WarehouseStorageStatsResponseOutputDataAttributesAggregation  `json:"aggregation"`
+			Availability V2WarehouseStorageStatsResponseOutputDataAttributesAvailability `json:"availability"`
+			Definition   string                                                          `json:"definition"`
+			Effective    struct {
+				End               float32 `json:"end"`
+				RateWindowSeconds float32 `json:"rate_window_seconds"`
+				Start             float32 `json:"start"`
+				Step              float32 `json:"step"`
+			} `json:"effective"`
+
+			// LastSampleAt Latest scraped sample timestamp in Unix seconds; not the query evaluation timestamp or proof of a successful recent health observation.
+			LastSampleAt *float32                                                  `json:"last_sample_at"`
+			Metric       V2WarehouseStorageStatsResponseOutputDataAttributesMetric `json:"metric"`
+
+			// ObservationFreshness Present for sampled ETL health: successful source-observation freshness is unknown. last_sample_at reports scrape receipt only, not a successful catalog or table sample.
+			ObservationFreshness *V2WarehouseStorageStatsResponseOutputDataAttributesObservationFreshness `json:"observation_freshness,omitempty"`
+			ProjectRef           string                                                                   `json:"project_ref"`
+			Requested            struct {
+				End    float32                                                            `json:"end"`
+				Metric V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetric `json:"metric"`
+				Start  float32                                                            `json:"start"`
+				Step   *float32                                                           `json:"step,omitempty"`
+			} `json:"requested"`
+			ScrapeIntervalSeconds float32 `json:"scrape_interval_seconds"`
+			Series                []struct {
+				// Coverage Grid point coverage, not proof that every worker was scraped.
+				Coverage struct {
+					ExpectedPoints float32 `json:"expected_points"`
+					ReturnedPoints float32 `json:"returned_points"`
+				} `json:"coverage"`
+				Labels map[string]string `json:"labels"`
+				Points []struct {
+					Timestamp float32  `json:"timestamp"`
+					Value     *float32 `json:"value"`
+				} `json:"points"`
+			} `json:"series"`
+			Unit V2WarehouseStorageStatsResponseOutputDataAttributesUnit `json:"unit"`
+		} `json:"attributes"`
+		Id V2WarehouseStorageStatsResponseOutputDataId `json:"id"`
+
+		// Type Resource type.
+		Type V2WarehouseStorageStatsResponseOutputDataType `json:"type"`
+	} `json:"data"`
+}
+
+// V2WarehouseStorageStatsResponseOutputDataAttributesAggregation defines model for V2WarehouseStorageStatsResponseOutput.Data.Attributes.Aggregation.
+type V2WarehouseStorageStatsResponseOutputDataAttributesAggregation string
+
+// V2WarehouseStorageStatsResponseOutputDataAttributesAvailability defines model for V2WarehouseStorageStatsResponseOutput.Data.Attributes.Availability.
+type V2WarehouseStorageStatsResponseOutputDataAttributesAvailability string
+
+// V2WarehouseStorageStatsResponseOutputDataAttributesMetric defines model for V2WarehouseStorageStatsResponseOutput.Data.Attributes.Metric.
+type V2WarehouseStorageStatsResponseOutputDataAttributesMetric string
+
+// V2WarehouseStorageStatsResponseOutputDataAttributesObservationFreshness Present for sampled ETL health: successful source-observation freshness is unknown. last_sample_at reports scrape receipt only, not a successful catalog or table sample.
+type V2WarehouseStorageStatsResponseOutputDataAttributesObservationFreshness string
+
+// V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetric defines model for V2WarehouseStorageStatsResponseOutput.Data.Attributes.Requested.Metric.
+type V2WarehouseStorageStatsResponseOutputDataAttributesRequestedMetric string
+
+// V2WarehouseStorageStatsResponseOutputDataAttributesUnit defines model for V2WarehouseStorageStatsResponseOutput.Data.Attributes.Unit.
+type V2WarehouseStorageStatsResponseOutputDataAttributesUnit string
+
+// V2WarehouseStorageStatsResponseOutputDataId defines model for V2WarehouseStorageStatsResponseOutput.Data.Id.
+type V2WarehouseStorageStatsResponseOutputDataId string
+
+// V2WarehouseStorageStatsResponseOutputDataType Resource type.
+type V2WarehouseStorageStatsResponseOutputDataType string
+
+// V2WarehouseTableLayoutResponseOutput defines model for V2WarehouseTableLayoutResponse_Output.
+type V2WarehouseTableLayoutResponseOutput struct {
+	Data struct {
+		Attributes struct {
+			// ApplicationStatus Backend orchestration state. Runtime acceptance does not establish that the desired layout has been observed in the catalog.
+			ApplicationStatus string `json:"application_status"`
+
+			// Desired Saved layout rules. The replicator applies them on start and hourly, so they can differ from the observed layout.
+			Desired struct {
+				// PartitionBy Configured partition keys in order. An empty list explicitly clears partitioning; null leaves it unmanaged.
+				PartitionBy *[]struct {
+					// Column Source column name.
+					Column    string                                                                             `json:"column"`
+					Transform V2WarehouseTableLayoutResponseOutput_Data_Attributes_Desired_PartitionBy_Transform `json:"transform"`
+				} `json:"partition_by"`
+
+				// SortBy Configured sort order. none explicitly clears sorting, primary_key sorts by the source primary-key columns in key order, and columns lists them. Null leaves sorting unmanaged.
+				SortBy V2WarehouseTableLayoutResponseOutput_Data_Attributes_Desired_SortBy `json:"sort_by"`
+			} `json:"desired"`
+
+			// Name Source PostgreSQL table name.
+			Name string `json:"name"`
+
+			// ObservationStatus observed when the DuckLake catalog was read, table_missing when the catalog has no table for it yet, unavailable when the catalog could not be read, and not_requested when an update returned without reading the catalog.
+			ObservationStatus V2WarehouseTableLayoutResponseOutputDataAttributesObservationStatus `json:"observation_status"`
+
+			// Observed Layout recorded in the DuckLake catalog, null unless observation_status is observed. Catalog metadata governs files written after it changes and does not establish that existing files are sorted or partitioned.
+			Observed *struct {
+				// ObservedAt Time the catalog metadata was read.
+				ObservedAt time.Time `json:"observed_at"`
+
+				// PartitionBy Active partition keys in key order, with transforms as the catalog reports them, for example bucket(16).
+				PartitionBy []struct {
+					Column    string `json:"column"`
+					Transform string `json:"transform"`
+				} `json:"partition_by"`
+
+				// SortBy Active sort expressions in key order, as the catalog reports them.
+				SortBy []struct {
+					Direction  string `json:"direction"`
+					Expression string `json:"expression"`
+					Nulls      string `json:"nulls"`
+				} `json:"sort_by"`
+			} `json:"observed"`
+
+			// PipelineId Warehouse replication pipeline identity.
+			PipelineId string `json:"pipeline_id"`
+
+			// ResetTable Whether this update reset source replication state. False for unchanged layouts and reads; reads do not retain reset history. True does not establish completion of recopy.
+			ResetTable bool `json:"reset_table"`
+
+			// Schema Source PostgreSQL schema of the table.
+			Schema string `json:"schema"`
+		} `json:"attributes"`
+
+		// Id Source PostgreSQL table OID, as returned by the Warehouse tables list.
+		//
+		// Example: 16385
+		Id string `json:"id"`
+
+		// Type Resource type.
+		Type V2WarehouseTableLayoutResponseOutputDataType `json:"type"`
+	} `json:"data"`
+}
+
+// V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform0 defines model for V2WarehouseTableLayoutResponseOutput.Data.Attributes.Desired.PartitionBy.Transform.0.
+type V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform0 struct {
+	Kind V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform0Kind `json:"kind"`
+}
+
+// V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform0Kind defines model for V2WarehouseTableLayoutResponseOutput.Data.Attributes.Desired.PartitionBy.Transform.0.Kind.
+type V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform0Kind string
+
+// V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform1 defines model for V2WarehouseTableLayoutResponseOutput.Data.Attributes.Desired.PartitionBy.Transform.1.
+type V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform1 struct {
+	Kind V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform1Kind `json:"kind"`
+}
+
+// V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform1Kind defines model for V2WarehouseTableLayoutResponseOutput.Data.Attributes.Desired.PartitionBy.Transform.1.Kind.
+type V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform1Kind string
+
+// V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform2 defines model for V2WarehouseTableLayoutResponseOutput.Data.Attributes.Desired.PartitionBy.Transform.2.
+type V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform2 struct {
+	Kind V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform2Kind `json:"kind"`
+}
+
+// V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform2Kind defines model for V2WarehouseTableLayoutResponseOutput.Data.Attributes.Desired.PartitionBy.Transform.2.Kind.
+type V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform2Kind string
+
+// V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform3 defines model for V2WarehouseTableLayoutResponseOutput.Data.Attributes.Desired.PartitionBy.Transform.3.
+type V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform3 struct {
+	Kind V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform3Kind `json:"kind"`
+}
+
+// V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform3Kind defines model for V2WarehouseTableLayoutResponseOutput.Data.Attributes.Desired.PartitionBy.Transform.3.Kind.
+type V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform3Kind string
+
+// V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform4 defines model for V2WarehouseTableLayoutResponseOutput.Data.Attributes.Desired.PartitionBy.Transform.4.
+type V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform4 struct {
+	Kind V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform4Kind `json:"kind"`
+}
+
+// V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform4Kind defines model for V2WarehouseTableLayoutResponseOutput.Data.Attributes.Desired.PartitionBy.Transform.4.Kind.
+type V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform4Kind string
+
+// V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform5 defines model for V2WarehouseTableLayoutResponseOutput.Data.Attributes.Desired.PartitionBy.Transform.5.
+type V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform5 struct {
+	// Count Number of hash buckets.
+	Count int                                                                                `json:"count"`
+	Kind  V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform5Kind `json:"kind"`
+}
+
+// V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform5Kind defines model for V2WarehouseTableLayoutResponseOutput.Data.Attributes.Desired.PartitionBy.Transform.5.Kind.
+type V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform5Kind string
+
+// V2WarehouseTableLayoutResponseOutput_Data_Attributes_Desired_PartitionBy_Transform defines model for V2WarehouseTableLayoutResponseOutput.Data.Attributes.Desired.PartitionBy.Transform.
+type V2WarehouseTableLayoutResponseOutput_Data_Attributes_Desired_PartitionBy_Transform struct {
+	union json.RawMessage
+}
+
+// V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy0 defines model for V2WarehouseTableLayoutResponseOutput.Data.Attributes.Desired.SortBy.0.
+type V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy0 struct {
+	union json.RawMessage
+}
+
+// V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy00 defines model for V2WarehouseTableLayoutResponseOutput.Data.Attributes.Desired.SortBy.0.0.
+type V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy00 struct {
+	Kind V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy00Kind `json:"kind"`
+}
+
+// V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy00Kind defines model for V2WarehouseTableLayoutResponseOutput.Data.Attributes.Desired.SortBy.0.0.Kind.
+type V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy00Kind string
+
+// V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy01 defines model for V2WarehouseTableLayoutResponseOutput.Data.Attributes.Desired.SortBy.0.1.
+type V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy01 struct {
+	Kind V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy01Kind `json:"kind"`
+}
+
+// V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy01Kind defines model for V2WarehouseTableLayoutResponseOutput.Data.Attributes.Desired.SortBy.0.1.Kind.
+type V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy01Kind string
+
+// V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy02 defines model for V2WarehouseTableLayoutResponseOutput.Data.Attributes.Desired.SortBy.0.2.
+type V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy02 struct {
+	Columns []struct {
+		Direction V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy02ColumnsDirection `json:"direction"`
+
+		// Name Source column name.
+		Name string `json:"name"`
+
+		// Nulls Null placement. Null uses DuckLake's default placement.
+		Nulls *V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy02ColumnsNulls `json:"nulls"`
+	} `json:"columns"`
+	Kind V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy02Kind `json:"kind"`
+}
+
+// V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy02ColumnsDirection defines model for V2WarehouseTableLayoutResponseOutput.Data.Attributes.Desired.SortBy.0.2.Columns.Direction.
+type V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy02ColumnsDirection string
+
+// V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy02ColumnsNulls Null placement. Null uses DuckLake's default placement.
+type V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy02ColumnsNulls string
+
+// V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy02Kind defines model for V2WarehouseTableLayoutResponseOutput.Data.Attributes.Desired.SortBy.0.2.Kind.
+type V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy02Kind string
+
+// V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy1 defines model for V2WarehouseTableLayoutResponseOutput.Data.Attributes.Desired.SortBy.1.
+type V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy1 = map[string]interface{}
+
+// V2WarehouseTableLayoutResponseOutput_Data_Attributes_Desired_SortBy Configured sort order. none explicitly clears sorting, primary_key sorts by the source primary-key columns in key order, and columns lists them. Null leaves sorting unmanaged.
+type V2WarehouseTableLayoutResponseOutput_Data_Attributes_Desired_SortBy struct {
+	union json.RawMessage
+}
+
+// V2WarehouseTableLayoutResponseOutputDataAttributesObservationStatus observed when the DuckLake catalog was read, table_missing when the catalog has no table for it yet, unavailable when the catalog could not be read, and not_requested when an update returned without reading the catalog.
+type V2WarehouseTableLayoutResponseOutputDataAttributesObservationStatus string
+
+// V2WarehouseTableLayoutResponseOutputDataType Resource type.
+type V2WarehouseTableLayoutResponseOutputDataType string
+
+// V2WarehouseTableLayoutUpdateRequest defines model for V2WarehouseTableLayoutUpdateRequest.
+type V2WarehouseTableLayoutUpdateRequest struct {
+	Data struct {
+		Attributes V2WarehouseTableLayoutUpdateRequest_Data_Attributes `json:"attributes"`
+
+		// Type Resource type.
+		Type V2WarehouseTableLayoutUpdateRequestDataType `json:"type"`
+	} `json:"data"`
+}
+
+// V2WarehouseTableLayoutUpdateRequestDataAttributes0 defines model for V2WarehouseTableLayoutUpdateRequest.Data.Attributes.0.
+type V2WarehouseTableLayoutUpdateRequestDataAttributes0 struct {
+	// PartitionBy Omit to preserve the saved partitioning. Null makes partitioning unmanaged. An empty list explicitly clears partitioning. Otherwise, supply all ordered partition keys. Day example: `[{"column":"event_at","transform":{"kind":"day"}}]`. Bucket example: `[{"column":"tenant_id","transform":{"kind":"bucket","count":8}}]`. Use `[]` to clear or `null` to stop managing partitioning.
+	PartitionBy *[]struct {
+		// Column Source column name.
+		Column    string                                                                      `json:"column"`
+		Transform V2WarehouseTableLayoutUpdateRequest_Data_Attributes_0_PartitionBy_Transform `json:"transform"`
+	} `json:"partition_by,omitempty"`
+
+	// ResetTable Defaults to false, preserving historical files and replication progress. When the layout changes, true resets the table and copies it again. This requires initial sync to be enabled. Reads are disrupted during the copy. An unchanged layout never resets the table.
+	ResetTable *bool `json:"reset_table,omitempty"`
+
+	// SortBy Omit to preserve the saved sorting. Null makes sorting unmanaged. The none selector explicitly clears sorting. Otherwise, supply the complete sort selector. Example: `{"kind":"columns","columns":[{"name":"tenant_id","direction":"asc"},{"name":"event_at","direction":"desc","nulls":"last"}]}`. Sort by the primary key with `{"kind":"primary_key"}` or clear sorting with `{"kind":"none"}`.
+	SortBy V2WarehouseTableLayoutUpdateRequest_Data_Attributes_0_SortBy `json:"sort_by"`
+}
+
+// V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform0 defines model for V2WarehouseTableLayoutUpdateRequest.Data.Attributes.0.PartitionBy.Transform.0.
+type V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform0 struct {
+	Kind V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform0Kind `json:"kind"`
+}
+
+// V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform0Kind defines model for V2WarehouseTableLayoutUpdateRequest.Data.Attributes.0.PartitionBy.Transform.0.Kind.
+type V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform0Kind string
+
+// V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform1 defines model for V2WarehouseTableLayoutUpdateRequest.Data.Attributes.0.PartitionBy.Transform.1.
+type V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform1 struct {
+	Kind V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform1Kind `json:"kind"`
+}
+
+// V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform1Kind defines model for V2WarehouseTableLayoutUpdateRequest.Data.Attributes.0.PartitionBy.Transform.1.Kind.
+type V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform1Kind string
+
+// V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform2 defines model for V2WarehouseTableLayoutUpdateRequest.Data.Attributes.0.PartitionBy.Transform.2.
+type V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform2 struct {
+	Kind V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform2Kind `json:"kind"`
+}
+
+// V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform2Kind defines model for V2WarehouseTableLayoutUpdateRequest.Data.Attributes.0.PartitionBy.Transform.2.Kind.
+type V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform2Kind string
+
+// V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform3 defines model for V2WarehouseTableLayoutUpdateRequest.Data.Attributes.0.PartitionBy.Transform.3.
+type V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform3 struct {
+	Kind V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform3Kind `json:"kind"`
+}
+
+// V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform3Kind defines model for V2WarehouseTableLayoutUpdateRequest.Data.Attributes.0.PartitionBy.Transform.3.Kind.
+type V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform3Kind string
+
+// V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform4 defines model for V2WarehouseTableLayoutUpdateRequest.Data.Attributes.0.PartitionBy.Transform.4.
+type V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform4 struct {
+	Kind V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform4Kind `json:"kind"`
+}
+
+// V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform4Kind defines model for V2WarehouseTableLayoutUpdateRequest.Data.Attributes.0.PartitionBy.Transform.4.Kind.
+type V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform4Kind string
+
+// V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform5 defines model for V2WarehouseTableLayoutUpdateRequest.Data.Attributes.0.PartitionBy.Transform.5.
+type V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform5 struct {
+	// Count Number of hash buckets.
+	Count int                                                                         `json:"count"`
+	Kind  V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform5Kind `json:"kind"`
+}
+
+// V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform5Kind defines model for V2WarehouseTableLayoutUpdateRequest.Data.Attributes.0.PartitionBy.Transform.5.Kind.
+type V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform5Kind string
+
+// V2WarehouseTableLayoutUpdateRequest_Data_Attributes_0_PartitionBy_Transform defines model for V2WarehouseTableLayoutUpdateRequest.Data.Attributes.0.PartitionBy.Transform.
+type V2WarehouseTableLayoutUpdateRequest_Data_Attributes_0_PartitionBy_Transform struct {
+	union json.RawMessage
+}
+
+// V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy0 defines model for V2WarehouseTableLayoutUpdateRequest.Data.Attributes.0.SortBy.0.
+type V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy0 struct {
+	union json.RawMessage
+}
+
+// V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy00 defines model for V2WarehouseTableLayoutUpdateRequest.Data.Attributes.0.SortBy.0.0.
+type V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy00 struct {
+	Kind V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy00Kind `json:"kind"`
+}
+
+// V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy00Kind defines model for V2WarehouseTableLayoutUpdateRequest.Data.Attributes.0.SortBy.0.0.Kind.
+type V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy00Kind string
+
+// V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy01 defines model for V2WarehouseTableLayoutUpdateRequest.Data.Attributes.0.SortBy.0.1.
+type V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy01 struct {
+	Kind V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy01Kind `json:"kind"`
+}
+
+// V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy01Kind defines model for V2WarehouseTableLayoutUpdateRequest.Data.Attributes.0.SortBy.0.1.Kind.
+type V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy01Kind string
+
+// V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy02 defines model for V2WarehouseTableLayoutUpdateRequest.Data.Attributes.0.SortBy.0.2.
+type V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy02 struct {
+	Columns []struct {
+		Direction V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy02ColumnsDirection `json:"direction"`
+
+		// Name Source column name.
+		Name string `json:"name"`
+
+		// Nulls Null placement. Null uses DuckLake's default placement.
+		Nulls *V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy02ColumnsNulls `json:"nulls,omitempty"`
+	} `json:"columns"`
+	Kind V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy02Kind `json:"kind"`
+}
+
+// V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy02ColumnsDirection defines model for V2WarehouseTableLayoutUpdateRequest.Data.Attributes.0.SortBy.0.2.Columns.Direction.
+type V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy02ColumnsDirection string
+
+// V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy02ColumnsNulls Null placement. Null uses DuckLake's default placement.
+type V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy02ColumnsNulls string
+
+// V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy02Kind defines model for V2WarehouseTableLayoutUpdateRequest.Data.Attributes.0.SortBy.0.2.Kind.
+type V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy02Kind string
+
+// V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy1 defines model for V2WarehouseTableLayoutUpdateRequest.Data.Attributes.0.SortBy.1.
+type V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy1 = map[string]interface{}
+
+// V2WarehouseTableLayoutUpdateRequest_Data_Attributes_0_SortBy Omit to preserve the saved sorting. Null makes sorting unmanaged. The none selector explicitly clears sorting. Otherwise, supply the complete sort selector. Example: `{"kind":"columns","columns":[{"name":"tenant_id","direction":"asc"},{"name":"event_at","direction":"desc","nulls":"last"}]}`. Sort by the primary key with `{"kind":"primary_key"}` or clear sorting with `{"kind":"none"}`.
+type V2WarehouseTableLayoutUpdateRequest_Data_Attributes_0_SortBy struct {
+	union json.RawMessage
+}
+
+// V2WarehouseTableLayoutUpdateRequestDataAttributes1 defines model for V2WarehouseTableLayoutUpdateRequest.Data.Attributes.1.
+type V2WarehouseTableLayoutUpdateRequestDataAttributes1 struct {
+	// PartitionBy Omit to preserve the saved partitioning. Null makes partitioning unmanaged. An empty list explicitly clears partitioning. Otherwise, supply all ordered partition keys. Day example: `[{"column":"event_at","transform":{"kind":"day"}}]`. Bucket example: `[{"column":"tenant_id","transform":{"kind":"bucket","count":8}}]`. Use `[]` to clear or `null` to stop managing partitioning.
+	PartitionBy *[]struct {
+		// Column Source column name.
+		Column    string                                                                      `json:"column"`
+		Transform V2WarehouseTableLayoutUpdateRequest_Data_Attributes_1_PartitionBy_Transform `json:"transform"`
+	} `json:"partition_by"`
+
+	// ResetTable Defaults to false, preserving historical files and replication progress. When the layout changes, true resets the table and copies it again. This requires initial sync to be enabled. Reads are disrupted during the copy. An unchanged layout never resets the table.
+	ResetTable *bool `json:"reset_table,omitempty"`
+
+	// SortBy Omit to preserve the saved sorting. Null makes sorting unmanaged. The none selector explicitly clears sorting. Otherwise, supply the complete sort selector. Example: `{"kind":"columns","columns":[{"name":"tenant_id","direction":"asc"},{"name":"event_at","direction":"desc","nulls":"last"}]}`. Sort by the primary key with `{"kind":"primary_key"}` or clear sorting with `{"kind":"none"}`.
+	SortBy *V2WarehouseTableLayoutUpdateRequest_Data_Attributes_1_SortBy `json:"sort_by,omitempty"`
+}
+
+// V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform0 defines model for V2WarehouseTableLayoutUpdateRequest.Data.Attributes.1.PartitionBy.Transform.0.
+type V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform0 struct {
+	Kind V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform0Kind `json:"kind"`
+}
+
+// V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform0Kind defines model for V2WarehouseTableLayoutUpdateRequest.Data.Attributes.1.PartitionBy.Transform.0.Kind.
+type V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform0Kind string
+
+// V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform1 defines model for V2WarehouseTableLayoutUpdateRequest.Data.Attributes.1.PartitionBy.Transform.1.
+type V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform1 struct {
+	Kind V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform1Kind `json:"kind"`
+}
+
+// V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform1Kind defines model for V2WarehouseTableLayoutUpdateRequest.Data.Attributes.1.PartitionBy.Transform.1.Kind.
+type V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform1Kind string
+
+// V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform2 defines model for V2WarehouseTableLayoutUpdateRequest.Data.Attributes.1.PartitionBy.Transform.2.
+type V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform2 struct {
+	Kind V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform2Kind `json:"kind"`
+}
+
+// V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform2Kind defines model for V2WarehouseTableLayoutUpdateRequest.Data.Attributes.1.PartitionBy.Transform.2.Kind.
+type V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform2Kind string
+
+// V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform3 defines model for V2WarehouseTableLayoutUpdateRequest.Data.Attributes.1.PartitionBy.Transform.3.
+type V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform3 struct {
+	Kind V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform3Kind `json:"kind"`
+}
+
+// V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform3Kind defines model for V2WarehouseTableLayoutUpdateRequest.Data.Attributes.1.PartitionBy.Transform.3.Kind.
+type V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform3Kind string
+
+// V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform4 defines model for V2WarehouseTableLayoutUpdateRequest.Data.Attributes.1.PartitionBy.Transform.4.
+type V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform4 struct {
+	Kind V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform4Kind `json:"kind"`
+}
+
+// V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform4Kind defines model for V2WarehouseTableLayoutUpdateRequest.Data.Attributes.1.PartitionBy.Transform.4.Kind.
+type V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform4Kind string
+
+// V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform5 defines model for V2WarehouseTableLayoutUpdateRequest.Data.Attributes.1.PartitionBy.Transform.5.
+type V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform5 struct {
+	// Count Number of hash buckets.
+	Count int                                                                         `json:"count"`
+	Kind  V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform5Kind `json:"kind"`
+}
+
+// V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform5Kind defines model for V2WarehouseTableLayoutUpdateRequest.Data.Attributes.1.PartitionBy.Transform.5.Kind.
+type V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform5Kind string
+
+// V2WarehouseTableLayoutUpdateRequest_Data_Attributes_1_PartitionBy_Transform defines model for V2WarehouseTableLayoutUpdateRequest.Data.Attributes.1.PartitionBy.Transform.
+type V2WarehouseTableLayoutUpdateRequest_Data_Attributes_1_PartitionBy_Transform struct {
+	union json.RawMessage
+}
+
+// V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy0 defines model for V2WarehouseTableLayoutUpdateRequest.Data.Attributes.1.SortBy.0.
+type V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy0 struct {
+	union json.RawMessage
+}
+
+// V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy00 defines model for V2WarehouseTableLayoutUpdateRequest.Data.Attributes.1.SortBy.0.0.
+type V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy00 struct {
+	Kind V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy00Kind `json:"kind"`
+}
+
+// V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy00Kind defines model for V2WarehouseTableLayoutUpdateRequest.Data.Attributes.1.SortBy.0.0.Kind.
+type V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy00Kind string
+
+// V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy01 defines model for V2WarehouseTableLayoutUpdateRequest.Data.Attributes.1.SortBy.0.1.
+type V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy01 struct {
+	Kind V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy01Kind `json:"kind"`
+}
+
+// V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy01Kind defines model for V2WarehouseTableLayoutUpdateRequest.Data.Attributes.1.SortBy.0.1.Kind.
+type V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy01Kind string
+
+// V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy02 defines model for V2WarehouseTableLayoutUpdateRequest.Data.Attributes.1.SortBy.0.2.
+type V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy02 struct {
+	Columns []struct {
+		Direction V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy02ColumnsDirection `json:"direction"`
+
+		// Name Source column name.
+		Name string `json:"name"`
+
+		// Nulls Null placement. Null uses DuckLake's default placement.
+		Nulls *V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy02ColumnsNulls `json:"nulls,omitempty"`
+	} `json:"columns"`
+	Kind V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy02Kind `json:"kind"`
+}
+
+// V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy02ColumnsDirection defines model for V2WarehouseTableLayoutUpdateRequest.Data.Attributes.1.SortBy.0.2.Columns.Direction.
+type V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy02ColumnsDirection string
+
+// V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy02ColumnsNulls Null placement. Null uses DuckLake's default placement.
+type V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy02ColumnsNulls string
+
+// V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy02Kind defines model for V2WarehouseTableLayoutUpdateRequest.Data.Attributes.1.SortBy.0.2.Kind.
+type V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy02Kind string
+
+// V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy1 defines model for V2WarehouseTableLayoutUpdateRequest.Data.Attributes.1.SortBy.1.
+type V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy1 = map[string]interface{}
+
+// V2WarehouseTableLayoutUpdateRequest_Data_Attributes_1_SortBy Omit to preserve the saved sorting. Null makes sorting unmanaged. The none selector explicitly clears sorting. Otherwise, supply the complete sort selector. Example: `{"kind":"columns","columns":[{"name":"tenant_id","direction":"asc"},{"name":"event_at","direction":"desc","nulls":"last"}]}`. Sort by the primary key with `{"kind":"primary_key"}` or clear sorting with `{"kind":"none"}`.
+type V2WarehouseTableLayoutUpdateRequest_Data_Attributes_1_SortBy struct {
+	union json.RawMessage
+}
+
+// V2WarehouseTableLayoutUpdateRequest_Data_Attributes defines model for V2WarehouseTableLayoutUpdateRequest.Data.Attributes.
+type V2WarehouseTableLayoutUpdateRequest_Data_Attributes struct {
+	union json.RawMessage
+}
+
+// V2WarehouseTableLayoutUpdateRequestDataType Resource type.
+type V2WarehouseTableLayoutUpdateRequestDataType string
+
+// V2WarehouseTableResponseOutput defines model for V2WarehouseTableResponse_Output.
+type V2WarehouseTableResponseOutput struct {
+	Data struct {
+		Attributes struct {
+			// LagMs Flush lag in milliseconds that Postgres reports for the slot in replication_feedback. Null when there is no feedback or Postgres reports no recent measurement, which includes a caught-up slot without new WAL; replication_feedback.flush_lag_bytes reads 0 in that case.
+			LagMs *float32 `json:"lag_ms"`
+
+			// Name Source PostgreSQL table name.
+			Name string `json:"name"`
+
+			// ObservedAt Time the API retrieved the replication state of the table. It does not indicate when data was last synchronized.
+			ObservedAt *time.Time `json:"observed_at"`
+
+			// ReplicationFeedback Postgres feedback from the replication slot named in source. Null when no feedback is available, including while the pipeline is stopped. Feedback age measures time since the slot last responded and does not establish how current query results are.
+			ReplicationFeedback *struct {
+				Active        bool     `json:"active"`
+				FeedbackAgeMs *float32 `json:"feedback_age_ms"`
+				FlushLagBytes *int     `json:"flush_lag_bytes"`
+				FlushLagMs    *float32 `json:"flush_lag_ms"`
+
+				// Source Replication slot that reported the feedback: the table's own sync slot until it follows changes, or the pipeline apply slot once it does.
+				Source     V2WarehouseTableResponseOutputDataAttributesReplicationFeedbackSource     `json:"source"`
+				WalStatus  *V2WarehouseTableResponseOutputDataAttributesReplicationFeedbackWalStatus `json:"wal_status"`
+				WriteLagMs *float32                                                                  `json:"write_lag_ms"`
+			} `json:"replication_feedback"`
+
+			// ReplicationState Last replication state the pipeline recorded for the table, also while the pipeline is stopped. Null when none was observed.
+			ReplicationState *V2WarehouseTableResponseOutputDataAttributesReplicationState `json:"replication_state"`
+
+			// Schema Source PostgreSQL schema of the table.
+			Schema string `json:"schema"`
+
+			// Status Replication status. error means the table failed to replicate; stopped means the pipeline is stopped, stopping or failed, so the table receives no changes; live means the table follows changes; syncing means it is queued, copying or catching up; unknown means the pipeline status or the table state was not observed, for example before replication starts.
+			Status V2WarehouseTableResponseOutputDataAttributesStatus `json:"status"`
+
+			// WarehouseName Quoted, fully qualified name of the replicated table in the Warehouse.
+			WarehouseName string `json:"warehouse_name"`
+		} `json:"attributes"`
+
+		// Id Source PostgreSQL table OID, as returned by the Warehouse tables list.
+		//
+		// Example: 16385
+		Id string `json:"id"`
+
+		// Type Resource type.
+		Type V2WarehouseTableResponseOutputDataType `json:"type"`
+	} `json:"data"`
+}
+
+// V2WarehouseTableResponseOutputDataAttributesReplicationFeedbackSource Replication slot that reported the feedback: the table's own sync slot until it follows changes, or the pipeline apply slot once it does.
+type V2WarehouseTableResponseOutputDataAttributesReplicationFeedbackSource string
+
+// V2WarehouseTableResponseOutputDataAttributesReplicationFeedbackWalStatus defines model for V2WarehouseTableResponseOutput.Data.Attributes.ReplicationFeedback.WalStatus.
+type V2WarehouseTableResponseOutputDataAttributesReplicationFeedbackWalStatus string
+
+// V2WarehouseTableResponseOutputDataAttributesReplicationState Last replication state the pipeline recorded for the table, also while the pipeline is stopped. Null when none was observed.
+type V2WarehouseTableResponseOutputDataAttributesReplicationState string
+
+// V2WarehouseTableResponseOutputDataAttributesStatus Replication status. error means the table failed to replicate; stopped means the pipeline is stopped, stopping or failed, so the table receives no changes; live means the table follows changes; syncing means it is queued, copying or catching up; unknown means the pipeline status or the table state was not observed, for example before replication starts.
+type V2WarehouseTableResponseOutputDataAttributesStatus string
+
+// V2WarehouseTableResponseOutputDataType Resource type.
+type V2WarehouseTableResponseOutputDataType string
+
+// V2WarehouseTablesResponseOutput defines model for V2WarehouseTablesResponse_Output.
+type V2WarehouseTablesResponseOutput struct {
+	Data []struct {
+		Attributes struct {
+			// LagMs Flush lag in milliseconds that Postgres reports for the slot in replication_feedback. Null when there is no feedback or Postgres reports no recent measurement, which includes a caught-up slot without new WAL; replication_feedback.flush_lag_bytes reads 0 in that case.
+			LagMs *float32 `json:"lag_ms"`
+
+			// Name Source PostgreSQL table name.
+			Name string `json:"name"`
+
+			// ObservedAt Time the API retrieved the replication state of the table. It does not indicate when data was last synchronized.
+			ObservedAt *time.Time `json:"observed_at"`
+
+			// ReplicationFeedback Postgres feedback from the replication slot named in source. Null when no feedback is available, including while the pipeline is stopped. Feedback age measures time since the slot last responded and does not establish how current query results are.
+			ReplicationFeedback *struct {
+				Active        bool     `json:"active"`
+				FeedbackAgeMs *float32 `json:"feedback_age_ms"`
+				FlushLagBytes *int     `json:"flush_lag_bytes"`
+				FlushLagMs    *float32 `json:"flush_lag_ms"`
+
+				// Source Replication slot that reported the feedback: the table's own sync slot until it follows changes, or the pipeline apply slot once it does.
+				Source     V2WarehouseTablesResponseOutputDataAttributesReplicationFeedbackSource     `json:"source"`
+				WalStatus  *V2WarehouseTablesResponseOutputDataAttributesReplicationFeedbackWalStatus `json:"wal_status"`
+				WriteLagMs *float32                                                                   `json:"write_lag_ms"`
+			} `json:"replication_feedback"`
+
+			// ReplicationState Last replication state the pipeline recorded for the table, also while the pipeline is stopped. Null when none was observed.
+			ReplicationState *V2WarehouseTablesResponseOutputDataAttributesReplicationState `json:"replication_state"`
+
+			// Schema Source PostgreSQL schema of the table.
+			Schema string `json:"schema"`
+
+			// Status Replication status. error means the table failed to replicate; stopped means the pipeline is stopped, stopping or failed, so the table receives no changes; live means the table follows changes; syncing means it is queued, copying or catching up; unknown means the pipeline status or the table state was not observed, for example before replication starts.
+			Status V2WarehouseTablesResponseOutputDataAttributesStatus `json:"status"`
+
+			// WarehouseName Quoted, fully qualified name of the replicated table in the Warehouse.
+			WarehouseName string `json:"warehouse_name"`
+		} `json:"attributes"`
+
+		// Id Source PostgreSQL table OID, as returned by the Warehouse tables list.
+		//
+		// Example: 16385
+		Id string `json:"id"`
+
+		// Type Resource type.
+		Type V2WarehouseTablesResponseOutputDataType `json:"type"`
+	} `json:"data"`
+}
+
+// V2WarehouseTablesResponseOutputDataAttributesReplicationFeedbackSource Replication slot that reported the feedback: the table's own sync slot until it follows changes, or the pipeline apply slot once it does.
+type V2WarehouseTablesResponseOutputDataAttributesReplicationFeedbackSource string
+
+// V2WarehouseTablesResponseOutputDataAttributesReplicationFeedbackWalStatus defines model for V2WarehouseTablesResponseOutput.Data.Attributes.ReplicationFeedback.WalStatus.
+type V2WarehouseTablesResponseOutputDataAttributesReplicationFeedbackWalStatus string
+
+// V2WarehouseTablesResponseOutputDataAttributesReplicationState Last replication state the pipeline recorded for the table, also while the pipeline is stopped. Null when none was observed.
+type V2WarehouseTablesResponseOutputDataAttributesReplicationState string
+
+// V2WarehouseTablesResponseOutputDataAttributesStatus Replication status. error means the table failed to replicate; stopped means the pipeline is stopped, stopping or failed, so the table receives no changes; live means the table follows changes; syncing means it is queued, copying or catching up; unknown means the pipeline status or the table state was not observed, for example before replication starts.
+type V2WarehouseTablesResponseOutputDataAttributesStatus string
+
+// V2WarehouseTablesResponseOutputDataType Resource type.
+type V2WarehouseTablesResponseOutputDataType string
+
+// V2WarehouseTeardownResponseOutput defines model for V2WarehouseTeardownResponse_Output.
+type V2WarehouseTeardownResponseOutput struct {
+	Data struct {
+		Attributes struct {
+			// CleanupError Last cleanup failure, or null when none was recorded. Failed cleanup can leave partially removed resources; retry disable with the same data policy.
+			CleanupError *string `json:"cleanup_error"`
+
+			// DeleteData Whether this cleanup permanently deletes managed Warehouse data. Source Postgres tables are preserved in both modes.
+			DeleteData      bool                                                           `json:"delete_data"`
+			LifecycleStatus V2WarehouseTeardownResponseOutputDataAttributesLifecycleStatus `json:"lifecycle_status"`
+			UpdatedAt       time.Time                                                      `json:"updated_at"`
+		} `json:"attributes"`
+		Id openapi_types.UUID `json:"id"`
+
+		// Type Resource type.
+		Type V2WarehouseTeardownResponseOutputDataType `json:"type"`
+	} `json:"data"`
+}
+
+// V2WarehouseTeardownResponseOutputDataAttributesLifecycleStatus defines model for V2WarehouseTeardownResponseOutput.Data.Attributes.LifecycleStatus.
+type V2WarehouseTeardownResponseOutputDataAttributesLifecycleStatus string
+
+// V2WarehouseTeardownResponseOutputDataType Resource type.
+type V2WarehouseTeardownResponseOutputDataType string
 
 // Getter for additional properties for CreateLogDrainRequestOpenApi_Data_Attributes. Returns the specified
 // element and whether it was found
@@ -8212,6 +14607,68 @@ func (t *UpdateLogDrainRequestOpenApi_Data_Attributes_Config) UnmarshalJSON(b []
 	return err
 }
 
+// AsV2ComputeInstanceResponseOutputDataAttributesSpecSecretsScope0 returns the union data inside the V2ComputeInstanceResponseOutput_Data_Attributes_Spec_SecretsScope as a V2ComputeInstanceResponseOutputDataAttributesSpecSecretsScope0
+func (t V2ComputeInstanceResponseOutput_Data_Attributes_Spec_SecretsScope) AsV2ComputeInstanceResponseOutputDataAttributesSpecSecretsScope0() (V2ComputeInstanceResponseOutputDataAttributesSpecSecretsScope0, error) {
+	var body V2ComputeInstanceResponseOutputDataAttributesSpecSecretsScope0
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromV2ComputeInstanceResponseOutputDataAttributesSpecSecretsScope0 overwrites any union data inside the V2ComputeInstanceResponseOutput_Data_Attributes_Spec_SecretsScope as the provided V2ComputeInstanceResponseOutputDataAttributesSpecSecretsScope0
+func (t *V2ComputeInstanceResponseOutput_Data_Attributes_Spec_SecretsScope) FromV2ComputeInstanceResponseOutputDataAttributesSpecSecretsScope0(v V2ComputeInstanceResponseOutputDataAttributesSpecSecretsScope0) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeV2ComputeInstanceResponseOutputDataAttributesSpecSecretsScope0 performs a merge with any union data inside the V2ComputeInstanceResponseOutput_Data_Attributes_Spec_SecretsScope, using the provided V2ComputeInstanceResponseOutputDataAttributesSpecSecretsScope0
+func (t *V2ComputeInstanceResponseOutput_Data_Attributes_Spec_SecretsScope) MergeV2ComputeInstanceResponseOutputDataAttributesSpecSecretsScope0(v V2ComputeInstanceResponseOutputDataAttributesSpecSecretsScope0) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsV2ComputeInstanceResponseOutputDataAttributesSpecSecretsScope1 returns the union data inside the V2ComputeInstanceResponseOutput_Data_Attributes_Spec_SecretsScope as a V2ComputeInstanceResponseOutputDataAttributesSpecSecretsScope1
+func (t V2ComputeInstanceResponseOutput_Data_Attributes_Spec_SecretsScope) AsV2ComputeInstanceResponseOutputDataAttributesSpecSecretsScope1() (V2ComputeInstanceResponseOutputDataAttributesSpecSecretsScope1, error) {
+	var body V2ComputeInstanceResponseOutputDataAttributesSpecSecretsScope1
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromV2ComputeInstanceResponseOutputDataAttributesSpecSecretsScope1 overwrites any union data inside the V2ComputeInstanceResponseOutput_Data_Attributes_Spec_SecretsScope as the provided V2ComputeInstanceResponseOutputDataAttributesSpecSecretsScope1
+func (t *V2ComputeInstanceResponseOutput_Data_Attributes_Spec_SecretsScope) FromV2ComputeInstanceResponseOutputDataAttributesSpecSecretsScope1(v V2ComputeInstanceResponseOutputDataAttributesSpecSecretsScope1) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeV2ComputeInstanceResponseOutputDataAttributesSpecSecretsScope1 performs a merge with any union data inside the V2ComputeInstanceResponseOutput_Data_Attributes_Spec_SecretsScope, using the provided V2ComputeInstanceResponseOutputDataAttributesSpecSecretsScope1
+func (t *V2ComputeInstanceResponseOutput_Data_Attributes_Spec_SecretsScope) MergeV2ComputeInstanceResponseOutputDataAttributesSpecSecretsScope1(v V2ComputeInstanceResponseOutputDataAttributesSpecSecretsScope1) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t V2ComputeInstanceResponseOutput_Data_Attributes_Spec_SecretsScope) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *V2ComputeInstanceResponseOutput_Data_Attributes_Spec_SecretsScope) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
 // AsV2CreateNotebookRequestDataAttributesContentCells2TimeRange0 returns the union data inside the V2CreateNotebookRequest_Data_Attributes_Content_Cells_2_TimeRange as a V2CreateNotebookRequestDataAttributesContentCells2TimeRange0
 func (t V2CreateNotebookRequest_Data_Attributes_Content_Cells_2_TimeRange) AsV2CreateNotebookRequestDataAttributesContentCells2TimeRange0() (V2CreateNotebookRequestDataAttributesContentCells2TimeRange0, error) {
 	var body V2CreateNotebookRequestDataAttributesContentCells2TimeRange0
@@ -8358,6 +14815,130 @@ func (t V2CreateNotebookRequest_Data_Attributes_Content_Cells_Item) MarshalJSON(
 }
 
 func (t *V2CreateNotebookRequest_Data_Attributes_Content_Cells_Item) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsV2DeployComputeInstanceRequestDataAttributesSpecSecretsScope0 returns the union data inside the V2DeployComputeInstanceRequest_Data_Attributes_Spec_SecretsScope as a V2DeployComputeInstanceRequestDataAttributesSpecSecretsScope0
+func (t V2DeployComputeInstanceRequest_Data_Attributes_Spec_SecretsScope) AsV2DeployComputeInstanceRequestDataAttributesSpecSecretsScope0() (V2DeployComputeInstanceRequestDataAttributesSpecSecretsScope0, error) {
+	var body V2DeployComputeInstanceRequestDataAttributesSpecSecretsScope0
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromV2DeployComputeInstanceRequestDataAttributesSpecSecretsScope0 overwrites any union data inside the V2DeployComputeInstanceRequest_Data_Attributes_Spec_SecretsScope as the provided V2DeployComputeInstanceRequestDataAttributesSpecSecretsScope0
+func (t *V2DeployComputeInstanceRequest_Data_Attributes_Spec_SecretsScope) FromV2DeployComputeInstanceRequestDataAttributesSpecSecretsScope0(v V2DeployComputeInstanceRequestDataAttributesSpecSecretsScope0) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeV2DeployComputeInstanceRequestDataAttributesSpecSecretsScope0 performs a merge with any union data inside the V2DeployComputeInstanceRequest_Data_Attributes_Spec_SecretsScope, using the provided V2DeployComputeInstanceRequestDataAttributesSpecSecretsScope0
+func (t *V2DeployComputeInstanceRequest_Data_Attributes_Spec_SecretsScope) MergeV2DeployComputeInstanceRequestDataAttributesSpecSecretsScope0(v V2DeployComputeInstanceRequestDataAttributesSpecSecretsScope0) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsV2DeployComputeInstanceRequestDataAttributesSpecSecretsScope1 returns the union data inside the V2DeployComputeInstanceRequest_Data_Attributes_Spec_SecretsScope as a V2DeployComputeInstanceRequestDataAttributesSpecSecretsScope1
+func (t V2DeployComputeInstanceRequest_Data_Attributes_Spec_SecretsScope) AsV2DeployComputeInstanceRequestDataAttributesSpecSecretsScope1() (V2DeployComputeInstanceRequestDataAttributesSpecSecretsScope1, error) {
+	var body V2DeployComputeInstanceRequestDataAttributesSpecSecretsScope1
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromV2DeployComputeInstanceRequestDataAttributesSpecSecretsScope1 overwrites any union data inside the V2DeployComputeInstanceRequest_Data_Attributes_Spec_SecretsScope as the provided V2DeployComputeInstanceRequestDataAttributesSpecSecretsScope1
+func (t *V2DeployComputeInstanceRequest_Data_Attributes_Spec_SecretsScope) FromV2DeployComputeInstanceRequestDataAttributesSpecSecretsScope1(v V2DeployComputeInstanceRequestDataAttributesSpecSecretsScope1) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeV2DeployComputeInstanceRequestDataAttributesSpecSecretsScope1 performs a merge with any union data inside the V2DeployComputeInstanceRequest_Data_Attributes_Spec_SecretsScope, using the provided V2DeployComputeInstanceRequestDataAttributesSpecSecretsScope1
+func (t *V2DeployComputeInstanceRequest_Data_Attributes_Spec_SecretsScope) MergeV2DeployComputeInstanceRequestDataAttributesSpecSecretsScope1(v V2DeployComputeInstanceRequestDataAttributesSpecSecretsScope1) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t V2DeployComputeInstanceRequest_Data_Attributes_Spec_SecretsScope) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *V2DeployComputeInstanceRequest_Data_Attributes_Spec_SecretsScope) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsV2ListComputeInstancesResponseOutputDataAttributesSpecSecretsScope0 returns the union data inside the V2ListComputeInstancesResponseOutput_Data_Attributes_Spec_SecretsScope as a V2ListComputeInstancesResponseOutputDataAttributesSpecSecretsScope0
+func (t V2ListComputeInstancesResponseOutput_Data_Attributes_Spec_SecretsScope) AsV2ListComputeInstancesResponseOutputDataAttributesSpecSecretsScope0() (V2ListComputeInstancesResponseOutputDataAttributesSpecSecretsScope0, error) {
+	var body V2ListComputeInstancesResponseOutputDataAttributesSpecSecretsScope0
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromV2ListComputeInstancesResponseOutputDataAttributesSpecSecretsScope0 overwrites any union data inside the V2ListComputeInstancesResponseOutput_Data_Attributes_Spec_SecretsScope as the provided V2ListComputeInstancesResponseOutputDataAttributesSpecSecretsScope0
+func (t *V2ListComputeInstancesResponseOutput_Data_Attributes_Spec_SecretsScope) FromV2ListComputeInstancesResponseOutputDataAttributesSpecSecretsScope0(v V2ListComputeInstancesResponseOutputDataAttributesSpecSecretsScope0) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeV2ListComputeInstancesResponseOutputDataAttributesSpecSecretsScope0 performs a merge with any union data inside the V2ListComputeInstancesResponseOutput_Data_Attributes_Spec_SecretsScope, using the provided V2ListComputeInstancesResponseOutputDataAttributesSpecSecretsScope0
+func (t *V2ListComputeInstancesResponseOutput_Data_Attributes_Spec_SecretsScope) MergeV2ListComputeInstancesResponseOutputDataAttributesSpecSecretsScope0(v V2ListComputeInstancesResponseOutputDataAttributesSpecSecretsScope0) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsV2ListComputeInstancesResponseOutputDataAttributesSpecSecretsScope1 returns the union data inside the V2ListComputeInstancesResponseOutput_Data_Attributes_Spec_SecretsScope as a V2ListComputeInstancesResponseOutputDataAttributesSpecSecretsScope1
+func (t V2ListComputeInstancesResponseOutput_Data_Attributes_Spec_SecretsScope) AsV2ListComputeInstancesResponseOutputDataAttributesSpecSecretsScope1() (V2ListComputeInstancesResponseOutputDataAttributesSpecSecretsScope1, error) {
+	var body V2ListComputeInstancesResponseOutputDataAttributesSpecSecretsScope1
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromV2ListComputeInstancesResponseOutputDataAttributesSpecSecretsScope1 overwrites any union data inside the V2ListComputeInstancesResponseOutput_Data_Attributes_Spec_SecretsScope as the provided V2ListComputeInstancesResponseOutputDataAttributesSpecSecretsScope1
+func (t *V2ListComputeInstancesResponseOutput_Data_Attributes_Spec_SecretsScope) FromV2ListComputeInstancesResponseOutputDataAttributesSpecSecretsScope1(v V2ListComputeInstancesResponseOutputDataAttributesSpecSecretsScope1) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeV2ListComputeInstancesResponseOutputDataAttributesSpecSecretsScope1 performs a merge with any union data inside the V2ListComputeInstancesResponseOutput_Data_Attributes_Spec_SecretsScope, using the provided V2ListComputeInstancesResponseOutputDataAttributesSpecSecretsScope1
+func (t *V2ListComputeInstancesResponseOutput_Data_Attributes_Spec_SecretsScope) MergeV2ListComputeInstancesResponseOutputDataAttributesSpecSecretsScope1(v V2ListComputeInstancesResponseOutputDataAttributesSpecSecretsScope1) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t V2ListComputeInstancesResponseOutput_Data_Attributes_Spec_SecretsScope) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *V2ListComputeInstancesResponseOutput_Data_Attributes_Spec_SecretsScope) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }
@@ -8658,6 +15239,1394 @@ func (t V2UpdateNotebookRequest_Data_Attributes_Content_Cells_Item) MarshalJSON(
 }
 
 func (t *V2UpdateNotebookRequest_Data_Attributes_Content_Cells_Item) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsV2WarehouseContextResponseOutputDataAttributesTablesItemsErrorRetryPolicy0 returns the union data inside the V2WarehouseContextResponseOutput_Data_Attributes_Tables_Items_Error_RetryPolicy as a V2WarehouseContextResponseOutputDataAttributesTablesItemsErrorRetryPolicy0
+func (t V2WarehouseContextResponseOutput_Data_Attributes_Tables_Items_Error_RetryPolicy) AsV2WarehouseContextResponseOutputDataAttributesTablesItemsErrorRetryPolicy0() (V2WarehouseContextResponseOutputDataAttributesTablesItemsErrorRetryPolicy0, error) {
+	var body V2WarehouseContextResponseOutputDataAttributesTablesItemsErrorRetryPolicy0
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromV2WarehouseContextResponseOutputDataAttributesTablesItemsErrorRetryPolicy0 overwrites any union data inside the V2WarehouseContextResponseOutput_Data_Attributes_Tables_Items_Error_RetryPolicy as the provided V2WarehouseContextResponseOutputDataAttributesTablesItemsErrorRetryPolicy0
+func (t *V2WarehouseContextResponseOutput_Data_Attributes_Tables_Items_Error_RetryPolicy) FromV2WarehouseContextResponseOutputDataAttributesTablesItemsErrorRetryPolicy0(v V2WarehouseContextResponseOutputDataAttributesTablesItemsErrorRetryPolicy0) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeV2WarehouseContextResponseOutputDataAttributesTablesItemsErrorRetryPolicy0 performs a merge with any union data inside the V2WarehouseContextResponseOutput_Data_Attributes_Tables_Items_Error_RetryPolicy, using the provided V2WarehouseContextResponseOutputDataAttributesTablesItemsErrorRetryPolicy0
+func (t *V2WarehouseContextResponseOutput_Data_Attributes_Tables_Items_Error_RetryPolicy) MergeV2WarehouseContextResponseOutputDataAttributesTablesItemsErrorRetryPolicy0(v V2WarehouseContextResponseOutputDataAttributesTablesItemsErrorRetryPolicy0) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsV2WarehouseContextResponseOutputDataAttributesTablesItemsErrorRetryPolicy1 returns the union data inside the V2WarehouseContextResponseOutput_Data_Attributes_Tables_Items_Error_RetryPolicy as a V2WarehouseContextResponseOutputDataAttributesTablesItemsErrorRetryPolicy1
+func (t V2WarehouseContextResponseOutput_Data_Attributes_Tables_Items_Error_RetryPolicy) AsV2WarehouseContextResponseOutputDataAttributesTablesItemsErrorRetryPolicy1() (V2WarehouseContextResponseOutputDataAttributesTablesItemsErrorRetryPolicy1, error) {
+	var body V2WarehouseContextResponseOutputDataAttributesTablesItemsErrorRetryPolicy1
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromV2WarehouseContextResponseOutputDataAttributesTablesItemsErrorRetryPolicy1 overwrites any union data inside the V2WarehouseContextResponseOutput_Data_Attributes_Tables_Items_Error_RetryPolicy as the provided V2WarehouseContextResponseOutputDataAttributesTablesItemsErrorRetryPolicy1
+func (t *V2WarehouseContextResponseOutput_Data_Attributes_Tables_Items_Error_RetryPolicy) FromV2WarehouseContextResponseOutputDataAttributesTablesItemsErrorRetryPolicy1(v V2WarehouseContextResponseOutputDataAttributesTablesItemsErrorRetryPolicy1) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeV2WarehouseContextResponseOutputDataAttributesTablesItemsErrorRetryPolicy1 performs a merge with any union data inside the V2WarehouseContextResponseOutput_Data_Attributes_Tables_Items_Error_RetryPolicy, using the provided V2WarehouseContextResponseOutputDataAttributesTablesItemsErrorRetryPolicy1
+func (t *V2WarehouseContextResponseOutput_Data_Attributes_Tables_Items_Error_RetryPolicy) MergeV2WarehouseContextResponseOutputDataAttributesTablesItemsErrorRetryPolicy1(v V2WarehouseContextResponseOutputDataAttributesTablesItemsErrorRetryPolicy1) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsV2WarehouseContextResponseOutputDataAttributesTablesItemsErrorRetryPolicy2 returns the union data inside the V2WarehouseContextResponseOutput_Data_Attributes_Tables_Items_Error_RetryPolicy as a V2WarehouseContextResponseOutputDataAttributesTablesItemsErrorRetryPolicy2
+func (t V2WarehouseContextResponseOutput_Data_Attributes_Tables_Items_Error_RetryPolicy) AsV2WarehouseContextResponseOutputDataAttributesTablesItemsErrorRetryPolicy2() (V2WarehouseContextResponseOutputDataAttributesTablesItemsErrorRetryPolicy2, error) {
+	var body V2WarehouseContextResponseOutputDataAttributesTablesItemsErrorRetryPolicy2
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromV2WarehouseContextResponseOutputDataAttributesTablesItemsErrorRetryPolicy2 overwrites any union data inside the V2WarehouseContextResponseOutput_Data_Attributes_Tables_Items_Error_RetryPolicy as the provided V2WarehouseContextResponseOutputDataAttributesTablesItemsErrorRetryPolicy2
+func (t *V2WarehouseContextResponseOutput_Data_Attributes_Tables_Items_Error_RetryPolicy) FromV2WarehouseContextResponseOutputDataAttributesTablesItemsErrorRetryPolicy2(v V2WarehouseContextResponseOutputDataAttributesTablesItemsErrorRetryPolicy2) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeV2WarehouseContextResponseOutputDataAttributesTablesItemsErrorRetryPolicy2 performs a merge with any union data inside the V2WarehouseContextResponseOutput_Data_Attributes_Tables_Items_Error_RetryPolicy, using the provided V2WarehouseContextResponseOutputDataAttributesTablesItemsErrorRetryPolicy2
+func (t *V2WarehouseContextResponseOutput_Data_Attributes_Tables_Items_Error_RetryPolicy) MergeV2WarehouseContextResponseOutputDataAttributesTablesItemsErrorRetryPolicy2(v V2WarehouseContextResponseOutputDataAttributesTablesItemsErrorRetryPolicy2) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t V2WarehouseContextResponseOutput_Data_Attributes_Tables_Items_Error_RetryPolicy) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *V2WarehouseContextResponseOutput_Data_Attributes_Tables_Items_Error_RetryPolicy) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsV2WarehouseResyncResponseOutputDataAttributesTablesNewState4RetryPolicy0 returns the union data inside the V2WarehouseResyncResponseOutput_Data_Attributes_Tables_NewState_4_RetryPolicy as a V2WarehouseResyncResponseOutputDataAttributesTablesNewState4RetryPolicy0
+func (t V2WarehouseResyncResponseOutput_Data_Attributes_Tables_NewState_4_RetryPolicy) AsV2WarehouseResyncResponseOutputDataAttributesTablesNewState4RetryPolicy0() (V2WarehouseResyncResponseOutputDataAttributesTablesNewState4RetryPolicy0, error) {
+	var body V2WarehouseResyncResponseOutputDataAttributesTablesNewState4RetryPolicy0
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromV2WarehouseResyncResponseOutputDataAttributesTablesNewState4RetryPolicy0 overwrites any union data inside the V2WarehouseResyncResponseOutput_Data_Attributes_Tables_NewState_4_RetryPolicy as the provided V2WarehouseResyncResponseOutputDataAttributesTablesNewState4RetryPolicy0
+func (t *V2WarehouseResyncResponseOutput_Data_Attributes_Tables_NewState_4_RetryPolicy) FromV2WarehouseResyncResponseOutputDataAttributesTablesNewState4RetryPolicy0(v V2WarehouseResyncResponseOutputDataAttributesTablesNewState4RetryPolicy0) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeV2WarehouseResyncResponseOutputDataAttributesTablesNewState4RetryPolicy0 performs a merge with any union data inside the V2WarehouseResyncResponseOutput_Data_Attributes_Tables_NewState_4_RetryPolicy, using the provided V2WarehouseResyncResponseOutputDataAttributesTablesNewState4RetryPolicy0
+func (t *V2WarehouseResyncResponseOutput_Data_Attributes_Tables_NewState_4_RetryPolicy) MergeV2WarehouseResyncResponseOutputDataAttributesTablesNewState4RetryPolicy0(v V2WarehouseResyncResponseOutputDataAttributesTablesNewState4RetryPolicy0) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsV2WarehouseResyncResponseOutputDataAttributesTablesNewState4RetryPolicy1 returns the union data inside the V2WarehouseResyncResponseOutput_Data_Attributes_Tables_NewState_4_RetryPolicy as a V2WarehouseResyncResponseOutputDataAttributesTablesNewState4RetryPolicy1
+func (t V2WarehouseResyncResponseOutput_Data_Attributes_Tables_NewState_4_RetryPolicy) AsV2WarehouseResyncResponseOutputDataAttributesTablesNewState4RetryPolicy1() (V2WarehouseResyncResponseOutputDataAttributesTablesNewState4RetryPolicy1, error) {
+	var body V2WarehouseResyncResponseOutputDataAttributesTablesNewState4RetryPolicy1
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromV2WarehouseResyncResponseOutputDataAttributesTablesNewState4RetryPolicy1 overwrites any union data inside the V2WarehouseResyncResponseOutput_Data_Attributes_Tables_NewState_4_RetryPolicy as the provided V2WarehouseResyncResponseOutputDataAttributesTablesNewState4RetryPolicy1
+func (t *V2WarehouseResyncResponseOutput_Data_Attributes_Tables_NewState_4_RetryPolicy) FromV2WarehouseResyncResponseOutputDataAttributesTablesNewState4RetryPolicy1(v V2WarehouseResyncResponseOutputDataAttributesTablesNewState4RetryPolicy1) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeV2WarehouseResyncResponseOutputDataAttributesTablesNewState4RetryPolicy1 performs a merge with any union data inside the V2WarehouseResyncResponseOutput_Data_Attributes_Tables_NewState_4_RetryPolicy, using the provided V2WarehouseResyncResponseOutputDataAttributesTablesNewState4RetryPolicy1
+func (t *V2WarehouseResyncResponseOutput_Data_Attributes_Tables_NewState_4_RetryPolicy) MergeV2WarehouseResyncResponseOutputDataAttributesTablesNewState4RetryPolicy1(v V2WarehouseResyncResponseOutputDataAttributesTablesNewState4RetryPolicy1) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsV2WarehouseResyncResponseOutputDataAttributesTablesNewState4RetryPolicy2 returns the union data inside the V2WarehouseResyncResponseOutput_Data_Attributes_Tables_NewState_4_RetryPolicy as a V2WarehouseResyncResponseOutputDataAttributesTablesNewState4RetryPolicy2
+func (t V2WarehouseResyncResponseOutput_Data_Attributes_Tables_NewState_4_RetryPolicy) AsV2WarehouseResyncResponseOutputDataAttributesTablesNewState4RetryPolicy2() (V2WarehouseResyncResponseOutputDataAttributesTablesNewState4RetryPolicy2, error) {
+	var body V2WarehouseResyncResponseOutputDataAttributesTablesNewState4RetryPolicy2
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromV2WarehouseResyncResponseOutputDataAttributesTablesNewState4RetryPolicy2 overwrites any union data inside the V2WarehouseResyncResponseOutput_Data_Attributes_Tables_NewState_4_RetryPolicy as the provided V2WarehouseResyncResponseOutputDataAttributesTablesNewState4RetryPolicy2
+func (t *V2WarehouseResyncResponseOutput_Data_Attributes_Tables_NewState_4_RetryPolicy) FromV2WarehouseResyncResponseOutputDataAttributesTablesNewState4RetryPolicy2(v V2WarehouseResyncResponseOutputDataAttributesTablesNewState4RetryPolicy2) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeV2WarehouseResyncResponseOutputDataAttributesTablesNewState4RetryPolicy2 performs a merge with any union data inside the V2WarehouseResyncResponseOutput_Data_Attributes_Tables_NewState_4_RetryPolicy, using the provided V2WarehouseResyncResponseOutputDataAttributesTablesNewState4RetryPolicy2
+func (t *V2WarehouseResyncResponseOutput_Data_Attributes_Tables_NewState_4_RetryPolicy) MergeV2WarehouseResyncResponseOutputDataAttributesTablesNewState4RetryPolicy2(v V2WarehouseResyncResponseOutputDataAttributesTablesNewState4RetryPolicy2) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t V2WarehouseResyncResponseOutput_Data_Attributes_Tables_NewState_4_RetryPolicy) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *V2WarehouseResyncResponseOutput_Data_Attributes_Tables_NewState_4_RetryPolicy) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsV2WarehouseResyncResponseOutputDataAttributesTablesNewState0 returns the union data inside the V2WarehouseResyncResponseOutput_Data_Attributes_Tables_NewState as a V2WarehouseResyncResponseOutputDataAttributesTablesNewState0
+func (t V2WarehouseResyncResponseOutput_Data_Attributes_Tables_NewState) AsV2WarehouseResyncResponseOutputDataAttributesTablesNewState0() (V2WarehouseResyncResponseOutputDataAttributesTablesNewState0, error) {
+	var body V2WarehouseResyncResponseOutputDataAttributesTablesNewState0
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromV2WarehouseResyncResponseOutputDataAttributesTablesNewState0 overwrites any union data inside the V2WarehouseResyncResponseOutput_Data_Attributes_Tables_NewState as the provided V2WarehouseResyncResponseOutputDataAttributesTablesNewState0
+func (t *V2WarehouseResyncResponseOutput_Data_Attributes_Tables_NewState) FromV2WarehouseResyncResponseOutputDataAttributesTablesNewState0(v V2WarehouseResyncResponseOutputDataAttributesTablesNewState0) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeV2WarehouseResyncResponseOutputDataAttributesTablesNewState0 performs a merge with any union data inside the V2WarehouseResyncResponseOutput_Data_Attributes_Tables_NewState, using the provided V2WarehouseResyncResponseOutputDataAttributesTablesNewState0
+func (t *V2WarehouseResyncResponseOutput_Data_Attributes_Tables_NewState) MergeV2WarehouseResyncResponseOutputDataAttributesTablesNewState0(v V2WarehouseResyncResponseOutputDataAttributesTablesNewState0) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsV2WarehouseResyncResponseOutputDataAttributesTablesNewState1 returns the union data inside the V2WarehouseResyncResponseOutput_Data_Attributes_Tables_NewState as a V2WarehouseResyncResponseOutputDataAttributesTablesNewState1
+func (t V2WarehouseResyncResponseOutput_Data_Attributes_Tables_NewState) AsV2WarehouseResyncResponseOutputDataAttributesTablesNewState1() (V2WarehouseResyncResponseOutputDataAttributesTablesNewState1, error) {
+	var body V2WarehouseResyncResponseOutputDataAttributesTablesNewState1
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromV2WarehouseResyncResponseOutputDataAttributesTablesNewState1 overwrites any union data inside the V2WarehouseResyncResponseOutput_Data_Attributes_Tables_NewState as the provided V2WarehouseResyncResponseOutputDataAttributesTablesNewState1
+func (t *V2WarehouseResyncResponseOutput_Data_Attributes_Tables_NewState) FromV2WarehouseResyncResponseOutputDataAttributesTablesNewState1(v V2WarehouseResyncResponseOutputDataAttributesTablesNewState1) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeV2WarehouseResyncResponseOutputDataAttributesTablesNewState1 performs a merge with any union data inside the V2WarehouseResyncResponseOutput_Data_Attributes_Tables_NewState, using the provided V2WarehouseResyncResponseOutputDataAttributesTablesNewState1
+func (t *V2WarehouseResyncResponseOutput_Data_Attributes_Tables_NewState) MergeV2WarehouseResyncResponseOutputDataAttributesTablesNewState1(v V2WarehouseResyncResponseOutputDataAttributesTablesNewState1) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsV2WarehouseResyncResponseOutputDataAttributesTablesNewState2 returns the union data inside the V2WarehouseResyncResponseOutput_Data_Attributes_Tables_NewState as a V2WarehouseResyncResponseOutputDataAttributesTablesNewState2
+func (t V2WarehouseResyncResponseOutput_Data_Attributes_Tables_NewState) AsV2WarehouseResyncResponseOutputDataAttributesTablesNewState2() (V2WarehouseResyncResponseOutputDataAttributesTablesNewState2, error) {
+	var body V2WarehouseResyncResponseOutputDataAttributesTablesNewState2
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromV2WarehouseResyncResponseOutputDataAttributesTablesNewState2 overwrites any union data inside the V2WarehouseResyncResponseOutput_Data_Attributes_Tables_NewState as the provided V2WarehouseResyncResponseOutputDataAttributesTablesNewState2
+func (t *V2WarehouseResyncResponseOutput_Data_Attributes_Tables_NewState) FromV2WarehouseResyncResponseOutputDataAttributesTablesNewState2(v V2WarehouseResyncResponseOutputDataAttributesTablesNewState2) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeV2WarehouseResyncResponseOutputDataAttributesTablesNewState2 performs a merge with any union data inside the V2WarehouseResyncResponseOutput_Data_Attributes_Tables_NewState, using the provided V2WarehouseResyncResponseOutputDataAttributesTablesNewState2
+func (t *V2WarehouseResyncResponseOutput_Data_Attributes_Tables_NewState) MergeV2WarehouseResyncResponseOutputDataAttributesTablesNewState2(v V2WarehouseResyncResponseOutputDataAttributesTablesNewState2) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsV2WarehouseResyncResponseOutputDataAttributesTablesNewState3 returns the union data inside the V2WarehouseResyncResponseOutput_Data_Attributes_Tables_NewState as a V2WarehouseResyncResponseOutputDataAttributesTablesNewState3
+func (t V2WarehouseResyncResponseOutput_Data_Attributes_Tables_NewState) AsV2WarehouseResyncResponseOutputDataAttributesTablesNewState3() (V2WarehouseResyncResponseOutputDataAttributesTablesNewState3, error) {
+	var body V2WarehouseResyncResponseOutputDataAttributesTablesNewState3
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromV2WarehouseResyncResponseOutputDataAttributesTablesNewState3 overwrites any union data inside the V2WarehouseResyncResponseOutput_Data_Attributes_Tables_NewState as the provided V2WarehouseResyncResponseOutputDataAttributesTablesNewState3
+func (t *V2WarehouseResyncResponseOutput_Data_Attributes_Tables_NewState) FromV2WarehouseResyncResponseOutputDataAttributesTablesNewState3(v V2WarehouseResyncResponseOutputDataAttributesTablesNewState3) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeV2WarehouseResyncResponseOutputDataAttributesTablesNewState3 performs a merge with any union data inside the V2WarehouseResyncResponseOutput_Data_Attributes_Tables_NewState, using the provided V2WarehouseResyncResponseOutputDataAttributesTablesNewState3
+func (t *V2WarehouseResyncResponseOutput_Data_Attributes_Tables_NewState) MergeV2WarehouseResyncResponseOutputDataAttributesTablesNewState3(v V2WarehouseResyncResponseOutputDataAttributesTablesNewState3) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsV2WarehouseResyncResponseOutputDataAttributesTablesNewState4 returns the union data inside the V2WarehouseResyncResponseOutput_Data_Attributes_Tables_NewState as a V2WarehouseResyncResponseOutputDataAttributesTablesNewState4
+func (t V2WarehouseResyncResponseOutput_Data_Attributes_Tables_NewState) AsV2WarehouseResyncResponseOutputDataAttributesTablesNewState4() (V2WarehouseResyncResponseOutputDataAttributesTablesNewState4, error) {
+	var body V2WarehouseResyncResponseOutputDataAttributesTablesNewState4
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromV2WarehouseResyncResponseOutputDataAttributesTablesNewState4 overwrites any union data inside the V2WarehouseResyncResponseOutput_Data_Attributes_Tables_NewState as the provided V2WarehouseResyncResponseOutputDataAttributesTablesNewState4
+func (t *V2WarehouseResyncResponseOutput_Data_Attributes_Tables_NewState) FromV2WarehouseResyncResponseOutputDataAttributesTablesNewState4(v V2WarehouseResyncResponseOutputDataAttributesTablesNewState4) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeV2WarehouseResyncResponseOutputDataAttributesTablesNewState4 performs a merge with any union data inside the V2WarehouseResyncResponseOutput_Data_Attributes_Tables_NewState, using the provided V2WarehouseResyncResponseOutputDataAttributesTablesNewState4
+func (t *V2WarehouseResyncResponseOutput_Data_Attributes_Tables_NewState) MergeV2WarehouseResyncResponseOutputDataAttributesTablesNewState4(v V2WarehouseResyncResponseOutputDataAttributesTablesNewState4) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t V2WarehouseResyncResponseOutput_Data_Attributes_Tables_NewState) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *V2WarehouseResyncResponseOutput_Data_Attributes_Tables_NewState) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsV2WarehouseSetupRequestDataAttributesTargets0 returns the union data inside the V2WarehouseSetupRequest_Data_Attributes_Targets_Item as a V2WarehouseSetupRequestDataAttributesTargets0
+func (t V2WarehouseSetupRequest_Data_Attributes_Targets_Item) AsV2WarehouseSetupRequestDataAttributesTargets0() (V2WarehouseSetupRequestDataAttributesTargets0, error) {
+	var body V2WarehouseSetupRequestDataAttributesTargets0
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromV2WarehouseSetupRequestDataAttributesTargets0 overwrites any union data inside the V2WarehouseSetupRequest_Data_Attributes_Targets_Item as the provided V2WarehouseSetupRequestDataAttributesTargets0
+func (t *V2WarehouseSetupRequest_Data_Attributes_Targets_Item) FromV2WarehouseSetupRequestDataAttributesTargets0(v V2WarehouseSetupRequestDataAttributesTargets0) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeV2WarehouseSetupRequestDataAttributesTargets0 performs a merge with any union data inside the V2WarehouseSetupRequest_Data_Attributes_Targets_Item, using the provided V2WarehouseSetupRequestDataAttributesTargets0
+func (t *V2WarehouseSetupRequest_Data_Attributes_Targets_Item) MergeV2WarehouseSetupRequestDataAttributesTargets0(v V2WarehouseSetupRequestDataAttributesTargets0) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsV2WarehouseSetupRequestDataAttributesTargets1 returns the union data inside the V2WarehouseSetupRequest_Data_Attributes_Targets_Item as a V2WarehouseSetupRequestDataAttributesTargets1
+func (t V2WarehouseSetupRequest_Data_Attributes_Targets_Item) AsV2WarehouseSetupRequestDataAttributesTargets1() (V2WarehouseSetupRequestDataAttributesTargets1, error) {
+	var body V2WarehouseSetupRequestDataAttributesTargets1
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromV2WarehouseSetupRequestDataAttributesTargets1 overwrites any union data inside the V2WarehouseSetupRequest_Data_Attributes_Targets_Item as the provided V2WarehouseSetupRequestDataAttributesTargets1
+func (t *V2WarehouseSetupRequest_Data_Attributes_Targets_Item) FromV2WarehouseSetupRequestDataAttributesTargets1(v V2WarehouseSetupRequestDataAttributesTargets1) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeV2WarehouseSetupRequestDataAttributesTargets1 performs a merge with any union data inside the V2WarehouseSetupRequest_Data_Attributes_Targets_Item, using the provided V2WarehouseSetupRequestDataAttributesTargets1
+func (t *V2WarehouseSetupRequest_Data_Attributes_Targets_Item) MergeV2WarehouseSetupRequestDataAttributesTargets1(v V2WarehouseSetupRequestDataAttributesTargets1) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t V2WarehouseSetupRequest_Data_Attributes_Targets_Item) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *V2WarehouseSetupRequest_Data_Attributes_Targets_Item) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsV2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform0 returns the union data inside the V2WarehouseTableLayoutResponseOutput_Data_Attributes_Desired_PartitionBy_Transform as a V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform0
+func (t V2WarehouseTableLayoutResponseOutput_Data_Attributes_Desired_PartitionBy_Transform) AsV2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform0() (V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform0, error) {
+	var body V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform0
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromV2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform0 overwrites any union data inside the V2WarehouseTableLayoutResponseOutput_Data_Attributes_Desired_PartitionBy_Transform as the provided V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform0
+func (t *V2WarehouseTableLayoutResponseOutput_Data_Attributes_Desired_PartitionBy_Transform) FromV2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform0(v V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform0) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeV2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform0 performs a merge with any union data inside the V2WarehouseTableLayoutResponseOutput_Data_Attributes_Desired_PartitionBy_Transform, using the provided V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform0
+func (t *V2WarehouseTableLayoutResponseOutput_Data_Attributes_Desired_PartitionBy_Transform) MergeV2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform0(v V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform0) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsV2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform1 returns the union data inside the V2WarehouseTableLayoutResponseOutput_Data_Attributes_Desired_PartitionBy_Transform as a V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform1
+func (t V2WarehouseTableLayoutResponseOutput_Data_Attributes_Desired_PartitionBy_Transform) AsV2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform1() (V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform1, error) {
+	var body V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform1
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromV2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform1 overwrites any union data inside the V2WarehouseTableLayoutResponseOutput_Data_Attributes_Desired_PartitionBy_Transform as the provided V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform1
+func (t *V2WarehouseTableLayoutResponseOutput_Data_Attributes_Desired_PartitionBy_Transform) FromV2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform1(v V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform1) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeV2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform1 performs a merge with any union data inside the V2WarehouseTableLayoutResponseOutput_Data_Attributes_Desired_PartitionBy_Transform, using the provided V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform1
+func (t *V2WarehouseTableLayoutResponseOutput_Data_Attributes_Desired_PartitionBy_Transform) MergeV2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform1(v V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform1) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsV2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform2 returns the union data inside the V2WarehouseTableLayoutResponseOutput_Data_Attributes_Desired_PartitionBy_Transform as a V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform2
+func (t V2WarehouseTableLayoutResponseOutput_Data_Attributes_Desired_PartitionBy_Transform) AsV2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform2() (V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform2, error) {
+	var body V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform2
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromV2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform2 overwrites any union data inside the V2WarehouseTableLayoutResponseOutput_Data_Attributes_Desired_PartitionBy_Transform as the provided V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform2
+func (t *V2WarehouseTableLayoutResponseOutput_Data_Attributes_Desired_PartitionBy_Transform) FromV2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform2(v V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform2) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeV2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform2 performs a merge with any union data inside the V2WarehouseTableLayoutResponseOutput_Data_Attributes_Desired_PartitionBy_Transform, using the provided V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform2
+func (t *V2WarehouseTableLayoutResponseOutput_Data_Attributes_Desired_PartitionBy_Transform) MergeV2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform2(v V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform2) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsV2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform3 returns the union data inside the V2WarehouseTableLayoutResponseOutput_Data_Attributes_Desired_PartitionBy_Transform as a V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform3
+func (t V2WarehouseTableLayoutResponseOutput_Data_Attributes_Desired_PartitionBy_Transform) AsV2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform3() (V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform3, error) {
+	var body V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform3
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromV2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform3 overwrites any union data inside the V2WarehouseTableLayoutResponseOutput_Data_Attributes_Desired_PartitionBy_Transform as the provided V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform3
+func (t *V2WarehouseTableLayoutResponseOutput_Data_Attributes_Desired_PartitionBy_Transform) FromV2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform3(v V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform3) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeV2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform3 performs a merge with any union data inside the V2WarehouseTableLayoutResponseOutput_Data_Attributes_Desired_PartitionBy_Transform, using the provided V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform3
+func (t *V2WarehouseTableLayoutResponseOutput_Data_Attributes_Desired_PartitionBy_Transform) MergeV2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform3(v V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform3) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsV2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform4 returns the union data inside the V2WarehouseTableLayoutResponseOutput_Data_Attributes_Desired_PartitionBy_Transform as a V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform4
+func (t V2WarehouseTableLayoutResponseOutput_Data_Attributes_Desired_PartitionBy_Transform) AsV2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform4() (V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform4, error) {
+	var body V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform4
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromV2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform4 overwrites any union data inside the V2WarehouseTableLayoutResponseOutput_Data_Attributes_Desired_PartitionBy_Transform as the provided V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform4
+func (t *V2WarehouseTableLayoutResponseOutput_Data_Attributes_Desired_PartitionBy_Transform) FromV2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform4(v V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform4) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeV2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform4 performs a merge with any union data inside the V2WarehouseTableLayoutResponseOutput_Data_Attributes_Desired_PartitionBy_Transform, using the provided V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform4
+func (t *V2WarehouseTableLayoutResponseOutput_Data_Attributes_Desired_PartitionBy_Transform) MergeV2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform4(v V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform4) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsV2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform5 returns the union data inside the V2WarehouseTableLayoutResponseOutput_Data_Attributes_Desired_PartitionBy_Transform as a V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform5
+func (t V2WarehouseTableLayoutResponseOutput_Data_Attributes_Desired_PartitionBy_Transform) AsV2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform5() (V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform5, error) {
+	var body V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform5
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromV2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform5 overwrites any union data inside the V2WarehouseTableLayoutResponseOutput_Data_Attributes_Desired_PartitionBy_Transform as the provided V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform5
+func (t *V2WarehouseTableLayoutResponseOutput_Data_Attributes_Desired_PartitionBy_Transform) FromV2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform5(v V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform5) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeV2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform5 performs a merge with any union data inside the V2WarehouseTableLayoutResponseOutput_Data_Attributes_Desired_PartitionBy_Transform, using the provided V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform5
+func (t *V2WarehouseTableLayoutResponseOutput_Data_Attributes_Desired_PartitionBy_Transform) MergeV2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform5(v V2WarehouseTableLayoutResponseOutputDataAttributesDesiredPartitionByTransform5) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t V2WarehouseTableLayoutResponseOutput_Data_Attributes_Desired_PartitionBy_Transform) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *V2WarehouseTableLayoutResponseOutput_Data_Attributes_Desired_PartitionBy_Transform) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsV2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy00 returns the union data inside the V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy0 as a V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy00
+func (t V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy0) AsV2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy00() (V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy00, error) {
+	var body V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy00
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromV2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy00 overwrites any union data inside the V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy0 as the provided V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy00
+func (t *V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy0) FromV2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy00(v V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy00) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeV2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy00 performs a merge with any union data inside the V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy0, using the provided V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy00
+func (t *V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy0) MergeV2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy00(v V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy00) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsV2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy01 returns the union data inside the V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy0 as a V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy01
+func (t V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy0) AsV2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy01() (V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy01, error) {
+	var body V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy01
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromV2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy01 overwrites any union data inside the V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy0 as the provided V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy01
+func (t *V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy0) FromV2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy01(v V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy01) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeV2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy01 performs a merge with any union data inside the V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy0, using the provided V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy01
+func (t *V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy0) MergeV2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy01(v V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy01) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsV2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy02 returns the union data inside the V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy0 as a V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy02
+func (t V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy0) AsV2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy02() (V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy02, error) {
+	var body V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy02
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromV2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy02 overwrites any union data inside the V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy0 as the provided V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy02
+func (t *V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy0) FromV2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy02(v V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy02) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeV2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy02 performs a merge with any union data inside the V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy0, using the provided V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy02
+func (t *V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy0) MergeV2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy02(v V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy02) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy0) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy0) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsV2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy0 returns the union data inside the V2WarehouseTableLayoutResponseOutput_Data_Attributes_Desired_SortBy as a V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy0
+func (t V2WarehouseTableLayoutResponseOutput_Data_Attributes_Desired_SortBy) AsV2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy0() (V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy0, error) {
+	var body V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy0
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromV2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy0 overwrites any union data inside the V2WarehouseTableLayoutResponseOutput_Data_Attributes_Desired_SortBy as the provided V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy0
+func (t *V2WarehouseTableLayoutResponseOutput_Data_Attributes_Desired_SortBy) FromV2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy0(v V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy0) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeV2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy0 performs a merge with any union data inside the V2WarehouseTableLayoutResponseOutput_Data_Attributes_Desired_SortBy, using the provided V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy0
+func (t *V2WarehouseTableLayoutResponseOutput_Data_Attributes_Desired_SortBy) MergeV2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy0(v V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy0) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsV2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy1 returns the union data inside the V2WarehouseTableLayoutResponseOutput_Data_Attributes_Desired_SortBy as a V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy1
+func (t V2WarehouseTableLayoutResponseOutput_Data_Attributes_Desired_SortBy) AsV2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy1() (V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy1, error) {
+	var body V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy1
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromV2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy1 overwrites any union data inside the V2WarehouseTableLayoutResponseOutput_Data_Attributes_Desired_SortBy as the provided V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy1
+func (t *V2WarehouseTableLayoutResponseOutput_Data_Attributes_Desired_SortBy) FromV2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy1(v V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy1) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeV2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy1 performs a merge with any union data inside the V2WarehouseTableLayoutResponseOutput_Data_Attributes_Desired_SortBy, using the provided V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy1
+func (t *V2WarehouseTableLayoutResponseOutput_Data_Attributes_Desired_SortBy) MergeV2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy1(v V2WarehouseTableLayoutResponseOutputDataAttributesDesiredSortBy1) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t V2WarehouseTableLayoutResponseOutput_Data_Attributes_Desired_SortBy) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *V2WarehouseTableLayoutResponseOutput_Data_Attributes_Desired_SortBy) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsV2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform0 returns the union data inside the V2WarehouseTableLayoutUpdateRequest_Data_Attributes_0_PartitionBy_Transform as a V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform0
+func (t V2WarehouseTableLayoutUpdateRequest_Data_Attributes_0_PartitionBy_Transform) AsV2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform0() (V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform0, error) {
+	var body V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform0
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromV2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform0 overwrites any union data inside the V2WarehouseTableLayoutUpdateRequest_Data_Attributes_0_PartitionBy_Transform as the provided V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform0
+func (t *V2WarehouseTableLayoutUpdateRequest_Data_Attributes_0_PartitionBy_Transform) FromV2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform0(v V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform0) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeV2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform0 performs a merge with any union data inside the V2WarehouseTableLayoutUpdateRequest_Data_Attributes_0_PartitionBy_Transform, using the provided V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform0
+func (t *V2WarehouseTableLayoutUpdateRequest_Data_Attributes_0_PartitionBy_Transform) MergeV2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform0(v V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform0) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsV2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform1 returns the union data inside the V2WarehouseTableLayoutUpdateRequest_Data_Attributes_0_PartitionBy_Transform as a V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform1
+func (t V2WarehouseTableLayoutUpdateRequest_Data_Attributes_0_PartitionBy_Transform) AsV2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform1() (V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform1, error) {
+	var body V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform1
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromV2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform1 overwrites any union data inside the V2WarehouseTableLayoutUpdateRequest_Data_Attributes_0_PartitionBy_Transform as the provided V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform1
+func (t *V2WarehouseTableLayoutUpdateRequest_Data_Attributes_0_PartitionBy_Transform) FromV2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform1(v V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform1) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeV2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform1 performs a merge with any union data inside the V2WarehouseTableLayoutUpdateRequest_Data_Attributes_0_PartitionBy_Transform, using the provided V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform1
+func (t *V2WarehouseTableLayoutUpdateRequest_Data_Attributes_0_PartitionBy_Transform) MergeV2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform1(v V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform1) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsV2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform2 returns the union data inside the V2WarehouseTableLayoutUpdateRequest_Data_Attributes_0_PartitionBy_Transform as a V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform2
+func (t V2WarehouseTableLayoutUpdateRequest_Data_Attributes_0_PartitionBy_Transform) AsV2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform2() (V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform2, error) {
+	var body V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform2
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromV2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform2 overwrites any union data inside the V2WarehouseTableLayoutUpdateRequest_Data_Attributes_0_PartitionBy_Transform as the provided V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform2
+func (t *V2WarehouseTableLayoutUpdateRequest_Data_Attributes_0_PartitionBy_Transform) FromV2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform2(v V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform2) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeV2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform2 performs a merge with any union data inside the V2WarehouseTableLayoutUpdateRequest_Data_Attributes_0_PartitionBy_Transform, using the provided V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform2
+func (t *V2WarehouseTableLayoutUpdateRequest_Data_Attributes_0_PartitionBy_Transform) MergeV2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform2(v V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform2) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsV2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform3 returns the union data inside the V2WarehouseTableLayoutUpdateRequest_Data_Attributes_0_PartitionBy_Transform as a V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform3
+func (t V2WarehouseTableLayoutUpdateRequest_Data_Attributes_0_PartitionBy_Transform) AsV2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform3() (V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform3, error) {
+	var body V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform3
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromV2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform3 overwrites any union data inside the V2WarehouseTableLayoutUpdateRequest_Data_Attributes_0_PartitionBy_Transform as the provided V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform3
+func (t *V2WarehouseTableLayoutUpdateRequest_Data_Attributes_0_PartitionBy_Transform) FromV2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform3(v V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform3) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeV2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform3 performs a merge with any union data inside the V2WarehouseTableLayoutUpdateRequest_Data_Attributes_0_PartitionBy_Transform, using the provided V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform3
+func (t *V2WarehouseTableLayoutUpdateRequest_Data_Attributes_0_PartitionBy_Transform) MergeV2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform3(v V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform3) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsV2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform4 returns the union data inside the V2WarehouseTableLayoutUpdateRequest_Data_Attributes_0_PartitionBy_Transform as a V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform4
+func (t V2WarehouseTableLayoutUpdateRequest_Data_Attributes_0_PartitionBy_Transform) AsV2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform4() (V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform4, error) {
+	var body V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform4
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromV2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform4 overwrites any union data inside the V2WarehouseTableLayoutUpdateRequest_Data_Attributes_0_PartitionBy_Transform as the provided V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform4
+func (t *V2WarehouseTableLayoutUpdateRequest_Data_Attributes_0_PartitionBy_Transform) FromV2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform4(v V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform4) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeV2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform4 performs a merge with any union data inside the V2WarehouseTableLayoutUpdateRequest_Data_Attributes_0_PartitionBy_Transform, using the provided V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform4
+func (t *V2WarehouseTableLayoutUpdateRequest_Data_Attributes_0_PartitionBy_Transform) MergeV2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform4(v V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform4) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsV2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform5 returns the union data inside the V2WarehouseTableLayoutUpdateRequest_Data_Attributes_0_PartitionBy_Transform as a V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform5
+func (t V2WarehouseTableLayoutUpdateRequest_Data_Attributes_0_PartitionBy_Transform) AsV2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform5() (V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform5, error) {
+	var body V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform5
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromV2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform5 overwrites any union data inside the V2WarehouseTableLayoutUpdateRequest_Data_Attributes_0_PartitionBy_Transform as the provided V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform5
+func (t *V2WarehouseTableLayoutUpdateRequest_Data_Attributes_0_PartitionBy_Transform) FromV2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform5(v V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform5) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeV2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform5 performs a merge with any union data inside the V2WarehouseTableLayoutUpdateRequest_Data_Attributes_0_PartitionBy_Transform, using the provided V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform5
+func (t *V2WarehouseTableLayoutUpdateRequest_Data_Attributes_0_PartitionBy_Transform) MergeV2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform5(v V2WarehouseTableLayoutUpdateRequestDataAttributes0PartitionByTransform5) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t V2WarehouseTableLayoutUpdateRequest_Data_Attributes_0_PartitionBy_Transform) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *V2WarehouseTableLayoutUpdateRequest_Data_Attributes_0_PartitionBy_Transform) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsV2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy00 returns the union data inside the V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy0 as a V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy00
+func (t V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy0) AsV2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy00() (V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy00, error) {
+	var body V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy00
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromV2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy00 overwrites any union data inside the V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy0 as the provided V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy00
+func (t *V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy0) FromV2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy00(v V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy00) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeV2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy00 performs a merge with any union data inside the V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy0, using the provided V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy00
+func (t *V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy0) MergeV2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy00(v V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy00) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsV2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy01 returns the union data inside the V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy0 as a V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy01
+func (t V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy0) AsV2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy01() (V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy01, error) {
+	var body V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy01
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromV2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy01 overwrites any union data inside the V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy0 as the provided V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy01
+func (t *V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy0) FromV2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy01(v V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy01) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeV2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy01 performs a merge with any union data inside the V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy0, using the provided V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy01
+func (t *V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy0) MergeV2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy01(v V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy01) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsV2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy02 returns the union data inside the V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy0 as a V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy02
+func (t V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy0) AsV2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy02() (V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy02, error) {
+	var body V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy02
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromV2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy02 overwrites any union data inside the V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy0 as the provided V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy02
+func (t *V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy0) FromV2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy02(v V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy02) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeV2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy02 performs a merge with any union data inside the V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy0, using the provided V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy02
+func (t *V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy0) MergeV2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy02(v V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy02) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy0) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy0) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsV2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy0 returns the union data inside the V2WarehouseTableLayoutUpdateRequest_Data_Attributes_0_SortBy as a V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy0
+func (t V2WarehouseTableLayoutUpdateRequest_Data_Attributes_0_SortBy) AsV2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy0() (V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy0, error) {
+	var body V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy0
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromV2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy0 overwrites any union data inside the V2WarehouseTableLayoutUpdateRequest_Data_Attributes_0_SortBy as the provided V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy0
+func (t *V2WarehouseTableLayoutUpdateRequest_Data_Attributes_0_SortBy) FromV2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy0(v V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy0) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeV2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy0 performs a merge with any union data inside the V2WarehouseTableLayoutUpdateRequest_Data_Attributes_0_SortBy, using the provided V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy0
+func (t *V2WarehouseTableLayoutUpdateRequest_Data_Attributes_0_SortBy) MergeV2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy0(v V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy0) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsV2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy1 returns the union data inside the V2WarehouseTableLayoutUpdateRequest_Data_Attributes_0_SortBy as a V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy1
+func (t V2WarehouseTableLayoutUpdateRequest_Data_Attributes_0_SortBy) AsV2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy1() (V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy1, error) {
+	var body V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy1
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromV2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy1 overwrites any union data inside the V2WarehouseTableLayoutUpdateRequest_Data_Attributes_0_SortBy as the provided V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy1
+func (t *V2WarehouseTableLayoutUpdateRequest_Data_Attributes_0_SortBy) FromV2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy1(v V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy1) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeV2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy1 performs a merge with any union data inside the V2WarehouseTableLayoutUpdateRequest_Data_Attributes_0_SortBy, using the provided V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy1
+func (t *V2WarehouseTableLayoutUpdateRequest_Data_Attributes_0_SortBy) MergeV2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy1(v V2WarehouseTableLayoutUpdateRequestDataAttributes0SortBy1) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t V2WarehouseTableLayoutUpdateRequest_Data_Attributes_0_SortBy) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *V2WarehouseTableLayoutUpdateRequest_Data_Attributes_0_SortBy) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsV2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform0 returns the union data inside the V2WarehouseTableLayoutUpdateRequest_Data_Attributes_1_PartitionBy_Transform as a V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform0
+func (t V2WarehouseTableLayoutUpdateRequest_Data_Attributes_1_PartitionBy_Transform) AsV2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform0() (V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform0, error) {
+	var body V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform0
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromV2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform0 overwrites any union data inside the V2WarehouseTableLayoutUpdateRequest_Data_Attributes_1_PartitionBy_Transform as the provided V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform0
+func (t *V2WarehouseTableLayoutUpdateRequest_Data_Attributes_1_PartitionBy_Transform) FromV2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform0(v V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform0) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeV2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform0 performs a merge with any union data inside the V2WarehouseTableLayoutUpdateRequest_Data_Attributes_1_PartitionBy_Transform, using the provided V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform0
+func (t *V2WarehouseTableLayoutUpdateRequest_Data_Attributes_1_PartitionBy_Transform) MergeV2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform0(v V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform0) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsV2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform1 returns the union data inside the V2WarehouseTableLayoutUpdateRequest_Data_Attributes_1_PartitionBy_Transform as a V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform1
+func (t V2WarehouseTableLayoutUpdateRequest_Data_Attributes_1_PartitionBy_Transform) AsV2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform1() (V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform1, error) {
+	var body V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform1
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromV2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform1 overwrites any union data inside the V2WarehouseTableLayoutUpdateRequest_Data_Attributes_1_PartitionBy_Transform as the provided V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform1
+func (t *V2WarehouseTableLayoutUpdateRequest_Data_Attributes_1_PartitionBy_Transform) FromV2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform1(v V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform1) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeV2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform1 performs a merge with any union data inside the V2WarehouseTableLayoutUpdateRequest_Data_Attributes_1_PartitionBy_Transform, using the provided V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform1
+func (t *V2WarehouseTableLayoutUpdateRequest_Data_Attributes_1_PartitionBy_Transform) MergeV2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform1(v V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform1) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsV2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform2 returns the union data inside the V2WarehouseTableLayoutUpdateRequest_Data_Attributes_1_PartitionBy_Transform as a V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform2
+func (t V2WarehouseTableLayoutUpdateRequest_Data_Attributes_1_PartitionBy_Transform) AsV2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform2() (V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform2, error) {
+	var body V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform2
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromV2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform2 overwrites any union data inside the V2WarehouseTableLayoutUpdateRequest_Data_Attributes_1_PartitionBy_Transform as the provided V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform2
+func (t *V2WarehouseTableLayoutUpdateRequest_Data_Attributes_1_PartitionBy_Transform) FromV2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform2(v V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform2) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeV2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform2 performs a merge with any union data inside the V2WarehouseTableLayoutUpdateRequest_Data_Attributes_1_PartitionBy_Transform, using the provided V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform2
+func (t *V2WarehouseTableLayoutUpdateRequest_Data_Attributes_1_PartitionBy_Transform) MergeV2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform2(v V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform2) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsV2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform3 returns the union data inside the V2WarehouseTableLayoutUpdateRequest_Data_Attributes_1_PartitionBy_Transform as a V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform3
+func (t V2WarehouseTableLayoutUpdateRequest_Data_Attributes_1_PartitionBy_Transform) AsV2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform3() (V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform3, error) {
+	var body V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform3
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromV2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform3 overwrites any union data inside the V2WarehouseTableLayoutUpdateRequest_Data_Attributes_1_PartitionBy_Transform as the provided V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform3
+func (t *V2WarehouseTableLayoutUpdateRequest_Data_Attributes_1_PartitionBy_Transform) FromV2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform3(v V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform3) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeV2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform3 performs a merge with any union data inside the V2WarehouseTableLayoutUpdateRequest_Data_Attributes_1_PartitionBy_Transform, using the provided V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform3
+func (t *V2WarehouseTableLayoutUpdateRequest_Data_Attributes_1_PartitionBy_Transform) MergeV2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform3(v V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform3) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsV2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform4 returns the union data inside the V2WarehouseTableLayoutUpdateRequest_Data_Attributes_1_PartitionBy_Transform as a V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform4
+func (t V2WarehouseTableLayoutUpdateRequest_Data_Attributes_1_PartitionBy_Transform) AsV2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform4() (V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform4, error) {
+	var body V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform4
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromV2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform4 overwrites any union data inside the V2WarehouseTableLayoutUpdateRequest_Data_Attributes_1_PartitionBy_Transform as the provided V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform4
+func (t *V2WarehouseTableLayoutUpdateRequest_Data_Attributes_1_PartitionBy_Transform) FromV2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform4(v V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform4) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeV2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform4 performs a merge with any union data inside the V2WarehouseTableLayoutUpdateRequest_Data_Attributes_1_PartitionBy_Transform, using the provided V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform4
+func (t *V2WarehouseTableLayoutUpdateRequest_Data_Attributes_1_PartitionBy_Transform) MergeV2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform4(v V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform4) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsV2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform5 returns the union data inside the V2WarehouseTableLayoutUpdateRequest_Data_Attributes_1_PartitionBy_Transform as a V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform5
+func (t V2WarehouseTableLayoutUpdateRequest_Data_Attributes_1_PartitionBy_Transform) AsV2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform5() (V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform5, error) {
+	var body V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform5
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromV2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform5 overwrites any union data inside the V2WarehouseTableLayoutUpdateRequest_Data_Attributes_1_PartitionBy_Transform as the provided V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform5
+func (t *V2WarehouseTableLayoutUpdateRequest_Data_Attributes_1_PartitionBy_Transform) FromV2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform5(v V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform5) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeV2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform5 performs a merge with any union data inside the V2WarehouseTableLayoutUpdateRequest_Data_Attributes_1_PartitionBy_Transform, using the provided V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform5
+func (t *V2WarehouseTableLayoutUpdateRequest_Data_Attributes_1_PartitionBy_Transform) MergeV2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform5(v V2WarehouseTableLayoutUpdateRequestDataAttributes1PartitionByTransform5) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t V2WarehouseTableLayoutUpdateRequest_Data_Attributes_1_PartitionBy_Transform) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *V2WarehouseTableLayoutUpdateRequest_Data_Attributes_1_PartitionBy_Transform) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsV2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy00 returns the union data inside the V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy0 as a V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy00
+func (t V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy0) AsV2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy00() (V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy00, error) {
+	var body V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy00
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromV2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy00 overwrites any union data inside the V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy0 as the provided V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy00
+func (t *V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy0) FromV2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy00(v V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy00) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeV2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy00 performs a merge with any union data inside the V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy0, using the provided V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy00
+func (t *V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy0) MergeV2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy00(v V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy00) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsV2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy01 returns the union data inside the V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy0 as a V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy01
+func (t V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy0) AsV2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy01() (V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy01, error) {
+	var body V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy01
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromV2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy01 overwrites any union data inside the V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy0 as the provided V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy01
+func (t *V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy0) FromV2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy01(v V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy01) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeV2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy01 performs a merge with any union data inside the V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy0, using the provided V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy01
+func (t *V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy0) MergeV2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy01(v V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy01) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsV2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy02 returns the union data inside the V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy0 as a V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy02
+func (t V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy0) AsV2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy02() (V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy02, error) {
+	var body V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy02
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromV2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy02 overwrites any union data inside the V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy0 as the provided V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy02
+func (t *V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy0) FromV2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy02(v V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy02) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeV2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy02 performs a merge with any union data inside the V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy0, using the provided V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy02
+func (t *V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy0) MergeV2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy02(v V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy02) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy0) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy0) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsV2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy0 returns the union data inside the V2WarehouseTableLayoutUpdateRequest_Data_Attributes_1_SortBy as a V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy0
+func (t V2WarehouseTableLayoutUpdateRequest_Data_Attributes_1_SortBy) AsV2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy0() (V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy0, error) {
+	var body V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy0
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromV2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy0 overwrites any union data inside the V2WarehouseTableLayoutUpdateRequest_Data_Attributes_1_SortBy as the provided V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy0
+func (t *V2WarehouseTableLayoutUpdateRequest_Data_Attributes_1_SortBy) FromV2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy0(v V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy0) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeV2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy0 performs a merge with any union data inside the V2WarehouseTableLayoutUpdateRequest_Data_Attributes_1_SortBy, using the provided V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy0
+func (t *V2WarehouseTableLayoutUpdateRequest_Data_Attributes_1_SortBy) MergeV2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy0(v V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy0) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsV2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy1 returns the union data inside the V2WarehouseTableLayoutUpdateRequest_Data_Attributes_1_SortBy as a V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy1
+func (t V2WarehouseTableLayoutUpdateRequest_Data_Attributes_1_SortBy) AsV2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy1() (V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy1, error) {
+	var body V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy1
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromV2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy1 overwrites any union data inside the V2WarehouseTableLayoutUpdateRequest_Data_Attributes_1_SortBy as the provided V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy1
+func (t *V2WarehouseTableLayoutUpdateRequest_Data_Attributes_1_SortBy) FromV2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy1(v V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy1) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeV2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy1 performs a merge with any union data inside the V2WarehouseTableLayoutUpdateRequest_Data_Attributes_1_SortBy, using the provided V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy1
+func (t *V2WarehouseTableLayoutUpdateRequest_Data_Attributes_1_SortBy) MergeV2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy1(v V2WarehouseTableLayoutUpdateRequestDataAttributes1SortBy1) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t V2WarehouseTableLayoutUpdateRequest_Data_Attributes_1_SortBy) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *V2WarehouseTableLayoutUpdateRequest_Data_Attributes_1_SortBy) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsV2WarehouseTableLayoutUpdateRequestDataAttributes0 returns the union data inside the V2WarehouseTableLayoutUpdateRequest_Data_Attributes as a V2WarehouseTableLayoutUpdateRequestDataAttributes0
+func (t V2WarehouseTableLayoutUpdateRequest_Data_Attributes) AsV2WarehouseTableLayoutUpdateRequestDataAttributes0() (V2WarehouseTableLayoutUpdateRequestDataAttributes0, error) {
+	var body V2WarehouseTableLayoutUpdateRequestDataAttributes0
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromV2WarehouseTableLayoutUpdateRequestDataAttributes0 overwrites any union data inside the V2WarehouseTableLayoutUpdateRequest_Data_Attributes as the provided V2WarehouseTableLayoutUpdateRequestDataAttributes0
+func (t *V2WarehouseTableLayoutUpdateRequest_Data_Attributes) FromV2WarehouseTableLayoutUpdateRequestDataAttributes0(v V2WarehouseTableLayoutUpdateRequestDataAttributes0) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeV2WarehouseTableLayoutUpdateRequestDataAttributes0 performs a merge with any union data inside the V2WarehouseTableLayoutUpdateRequest_Data_Attributes, using the provided V2WarehouseTableLayoutUpdateRequestDataAttributes0
+func (t *V2WarehouseTableLayoutUpdateRequest_Data_Attributes) MergeV2WarehouseTableLayoutUpdateRequestDataAttributes0(v V2WarehouseTableLayoutUpdateRequestDataAttributes0) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsV2WarehouseTableLayoutUpdateRequestDataAttributes1 returns the union data inside the V2WarehouseTableLayoutUpdateRequest_Data_Attributes as a V2WarehouseTableLayoutUpdateRequestDataAttributes1
+func (t V2WarehouseTableLayoutUpdateRequest_Data_Attributes) AsV2WarehouseTableLayoutUpdateRequestDataAttributes1() (V2WarehouseTableLayoutUpdateRequestDataAttributes1, error) {
+	var body V2WarehouseTableLayoutUpdateRequestDataAttributes1
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromV2WarehouseTableLayoutUpdateRequestDataAttributes1 overwrites any union data inside the V2WarehouseTableLayoutUpdateRequest_Data_Attributes as the provided V2WarehouseTableLayoutUpdateRequestDataAttributes1
+func (t *V2WarehouseTableLayoutUpdateRequest_Data_Attributes) FromV2WarehouseTableLayoutUpdateRequestDataAttributes1(v V2WarehouseTableLayoutUpdateRequestDataAttributes1) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeV2WarehouseTableLayoutUpdateRequestDataAttributes1 performs a merge with any union data inside the V2WarehouseTableLayoutUpdateRequest_Data_Attributes, using the provided V2WarehouseTableLayoutUpdateRequestDataAttributes1
+func (t *V2WarehouseTableLayoutUpdateRequest_Data_Attributes) MergeV2WarehouseTableLayoutUpdateRequestDataAttributes1(v V2WarehouseTableLayoutUpdateRequestDataAttributes1) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t V2WarehouseTableLayoutUpdateRequest_Data_Attributes) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *V2WarehouseTableLayoutUpdateRequest_Data_Attributes) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }
