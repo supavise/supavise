@@ -1,0 +1,798 @@
+From 30c8d69b9894965216f1ab508f61174e2a6009dd Mon Sep 17 00:00:00 2001
+From: supavise <supavise@users.noreply.invalid>
+Date: Thu, 8 Oct 2026 22:50:29 -0700
+Subject: [PATCH 04/11] feat(studio): serve the MCP route in platform mode
+ through the Management API
+
+Hosted runs the MCP server as a separate service, so /api/mcp answers 404
+in platform mode. A deployment that runs its own control plane has no such
+process, and Studio already bundles the server package with every tool.
+
+In platform mode the route builds the package's Management API platform
+from the caller's bearer token (createSupabaseApiPlatform) and serves it
+over the same stateless JSON transport as the self-hosted route. The
+Management API URL is SUPAVISE_MANAGEMENT_API_URL, read for every request.
+Missing or malformed configuration answers 500, a missing bearer 401, a
+method other than POST 405.
+
+The query is checked strictly: project_ref must be 20 lowercase letters,
+read_only must be true or false (anything else is a 400, never a silent
+read-write server), features must name groups the package knows, and
+skip_elicitations is accepted and ignored because the stateless transport
+cannot ask the client. A project_ref scopes the server to the project and
+hides the account tools.
+
+The feedback group is left out of the platform: its tools send the text and
+the caller's Supabase user id to a Supabase-owned project. A features list
+that names it still works (the name is dropped), a list of only that group
+is a 400. The Connect > MCP panel does not offer it either when the feature
+mcp:feedback is disabled (new key, default true; the Supavise build lists it
+in NEXT_PUBLIC_DISABLED_FEATURES). The notebooks group stays on; the
+Management API serves /v2/projects/{ref}/notebooks. The links in notebook
+results are built on SUPAVISE_DASHBOARD_URL (the dashboard's public URL).
+
+get_project_url is answered from SUPAVISE_PROJECT_URL_TEMPLATE (for example
+https://{ref}.api.example.com): the package derives a hosted domain from the
+API host, which is wrong for any other host. The ref comes from a tool
+argument and is checked before it is put into the template.
+
+The token is never logged or put into a response. The route is the TanStack
+file route routes/api/mcp/index.ts; a platform build answers GET and DELETE
+with the 405 of the handler.
+---
+ .../interfaces/ConnectSheet/connect.schema.ts |  20 +-
+ .../content/steps/mcp/cursor/content.tsx      |   4 +-
+ .../interfaces/ConnectSheet/useMcpUrl.ts      |   9 +-
+ apps/studio/lib/api/platform-mcp.test.ts      | 347 ++++++++++++++++++
+ apps/studio/lib/api/platform-mcp.ts           | 190 ++++++++++
+ apps/studio/lib/hosted-api-allowlist.ts       |   1 +
+ apps/studio/routes/api/mcp/index.ts           |  13 +
+ .../enabled-features/enabled-features.json    |   2 +
+ .../enabled-features.schema.json              |   5 +
+ 9 files changed, 579 insertions(+), 12 deletions(-)
+ create mode 100644 apps/studio/lib/api/platform-mcp.test.ts
+ create mode 100644 apps/studio/lib/api/platform-mcp.ts
+
+diff --git a/apps/studio/components/interfaces/ConnectSheet/connect.schema.ts b/apps/studio/components/interfaces/ConnectSheet/connect.schema.ts
+index 6338c77c..ce5fe986 100644
+--- a/apps/studio/components/interfaces/ConnectSheet/connect.schema.ts
++++ b/apps/studio/components/interfaces/ConnectSheet/connect.schema.ts
+@@ -1,13 +1,25 @@
++import { isFeatureEnabled } from 'common/enabled-features'
+ import { FEATURE_GROUPS_NON_PLATFORM, FEATURE_GROUPS_PLATFORM } from 'ui-patterns/McpUrlBuilder'
+ 
+ import type { ConnectSchema, StepDefinition } from './Connect.types'
+ 
++// The Feedback group sends its text and the user's id to a Supabase-owned project. A deployment
++// that is not Supabase's turns the feature mcp:feedback off (NEXT_PUBLIC_DISABLED_FEATURES), and
++// the group is neither offered nor put into the URL.
++const MCP_FEEDBACK_ENABLED = isFeatureEnabled('mcp:feedback')
++
++/** The MCP feature groups this build offers on platform. */
++export const MCP_FEATURE_GROUPS_PLATFORM = FEATURE_GROUPS_PLATFORM.filter(
++  (group) => group.id !== 'feedback' || MCP_FEEDBACK_ENABLED
++)
++
+ /** MCP feature groups enabled by default on platform. */
+-export const DEFAULT_MCP_FEATURES = FEATURE_GROUPS_PLATFORM.filter(
++export const DEFAULT_MCP_FEATURES = MCP_FEATURE_GROUPS_PLATFORM.filter(
+   (group) => !group.defaultDisabled
+ ).map((group) => group.id)
+ 
+ const NON_PLATFORM_MCP_FEATURE_IDS = new Set(FEATURE_GROUPS_NON_PLATFORM.map((group) => group.id))
++const PLATFORM_MCP_FEATURE_IDS = new Set(MCP_FEATURE_GROUPS_PLATFORM.map((group) => group.id))
+ 
+ /** Defaults (and supported IDs) for the current deployment mode. */
+ export function getDefaultMcpFeatures(isPlatform: boolean): string[] {
+@@ -16,12 +28,12 @@ export function getDefaultMcpFeatures(isPlatform: boolean): string[] {
+ }
+ 
+ export function getSupportedMcpFeatureGroups(isPlatform: boolean) {
+-  return isPlatform ? FEATURE_GROUPS_PLATFORM : FEATURE_GROUPS_NON_PLATFORM
++  return isPlatform ? MCP_FEATURE_GROUPS_PLATFORM : FEATURE_GROUPS_NON_PLATFORM
+ }
+ 
+ export function normalizeMcpFeatures(features: string[], isPlatform: boolean): string[] {
+-  if (isPlatform) return features
+-  return features.filter((id) => NON_PLATFORM_MCP_FEATURE_IDS.has(id))
++  const supported = isPlatform ? PLATFORM_MCP_FEATURE_IDS : NON_PLATFORM_MCP_FEATURE_IDS
++  return features.filter((id) => supported.has(id))
+ }
+ 
+ /**
+diff --git a/apps/studio/components/interfaces/ConnectSheet/content/steps/mcp/cursor/content.tsx b/apps/studio/components/interfaces/ConnectSheet/content/steps/mcp/cursor/content.tsx
+index ac196cbc..8dd4d6d5 100644
+--- a/apps/studio/components/interfaces/ConnectSheet/content/steps/mcp/cursor/content.tsx
++++ b/apps/studio/components/interfaces/ConnectSheet/content/steps/mcp/cursor/content.tsx
+@@ -3,7 +3,6 @@ import { useMemo } from 'react'
+ import {
+   createMcpCopyHandler,
+   FEATURE_GROUPS_NON_PLATFORM,
+-  FEATURE_GROUPS_PLATFORM,
+   getMcpUrl,
+   MCP_CLIENTS,
+   McpConfigurationDisplay,
+@@ -11,6 +10,7 @@ import {
+ import { ShimmeringLoader } from 'ui-patterns/ShimmeringLoader'
+ 
+ import type { StepContentProps } from '@/components/interfaces/ConnectSheet/Connect.types'
++import { MCP_FEATURE_GROUPS_PLATFORM } from '@/components/interfaces/ConnectSheet/connect.schema'
+ import { IS_PLATFORM } from '@/lib/constants'
+ import { useTrack } from '@/lib/telemetry/track'
+ 
+@@ -49,7 +49,7 @@ function McpCursorContentInner({
+   const selectedFeatures = Array.isArray(state.mcpFeatures) ? state.mcpFeatures : []
+ 
+   const selectedFeaturesSupported = useMemo(() => {
+-    const supportedFeatures = IS_PLATFORM ? FEATURE_GROUPS_PLATFORM : FEATURE_GROUPS_NON_PLATFORM
++    const supportedFeatures = IS_PLATFORM ? MCP_FEATURE_GROUPS_PLATFORM : FEATURE_GROUPS_NON_PLATFORM
+     return selectedFeatures.filter((feature) =>
+       supportedFeatures.some((group) => group.id === feature)
+     )
+diff --git a/apps/studio/components/interfaces/ConnectSheet/useMcpUrl.ts b/apps/studio/components/interfaces/ConnectSheet/useMcpUrl.ts
+index ddb10379..30a3d2b1 100644
+--- a/apps/studio/components/interfaces/ConnectSheet/useMcpUrl.ts
++++ b/apps/studio/components/interfaces/ConnectSheet/useMcpUrl.ts
+@@ -1,12 +1,9 @@
+ import { useParams } from 'common'
+ import { useMemo } from 'react'
+-import {
+-  FEATURE_GROUPS_NON_PLATFORM,
+-  FEATURE_GROUPS_PLATFORM,
+-  getMcpUrl,
+-} from 'ui-patterns/McpUrlBuilder'
++import { FEATURE_GROUPS_NON_PLATFORM, getMcpUrl } from 'ui-patterns/McpUrlBuilder'
+ 
+ import { StepContentProps } from './Connect.types'
++import { MCP_FEATURE_GROUPS_PLATFORM } from './connect.schema'
+ import { IS_PLATFORM } from '@/lib/constants'
+ 
+ export function useMcpUrl(
+@@ -18,7 +15,7 @@ export function useMcpUrl(
+ 
+   return useMemo(() => {
+     const selectedFeatures = Array.isArray(state.mcpFeatures) ? state.mcpFeatures : []
+-    const supportedFeatures = IS_PLATFORM ? FEATURE_GROUPS_PLATFORM : FEATURE_GROUPS_NON_PLATFORM
++    const supportedFeatures = IS_PLATFORM ? MCP_FEATURE_GROUPS_PLATFORM : FEATURE_GROUPS_NON_PLATFORM
+     const validFeatures = selectedFeatures.filter((f) =>
+       supportedFeatures.some((group) => group.id === f)
+     )
+diff --git a/apps/studio/lib/api/platform-mcp.test.ts b/apps/studio/lib/api/platform-mcp.test.ts
+new file mode 100644
+index 00000000..e212936d
+--- /dev/null
++++ b/apps/studio/lib/api/platform-mcp.test.ts
+@@ -0,0 +1,347 @@
++import { createSupabaseMcpServer } from '@supabase/mcp-server-supabase'
++import { createSupabaseApiPlatform } from '@supabase/mcp-server-supabase/platform/api'
++import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
++
++import { handlePlatformMcp } from './platform-mcp'
++
++// The SDK transport and the MCP server package are replaced: these tests are about what the route
++// accepts and what it hands to the package, not about the MCP protocol.
++const transport = { handleRequest: vi.fn(), close: vi.fn() }
++vi.mock('@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js', () => ({
++  WebStandardStreamableHTTPServerTransport: vi.fn().mockImplementation(function () {
++    return transport
++  }),
++}))
++
++const server = { connect: vi.fn(), close: vi.fn() }
++vi.mock('@supabase/mcp-server-supabase', () => ({
++  CURRENT_FEATURE_GROUPS: [
++    'docs',
++    'account',
++    'database',
++    'debugging',
++    'development',
++    'functions',
++    'branching',
++    'storage',
++    'notebooks',
++    'feedback',
++  ],
++  createSupabaseMcpServer: vi.fn(),
++}))
++
++vi.mock('@supabase/mcp-server-supabase/platform/api', () => ({
++  createSupabaseApiPlatform: vi.fn(),
++}))
++
++const TOKEN = 'sbp_oauth_0123456789abcdef0123456789abcdef01234567'
++const REF = 'abcdefghijklmnopqrst'
++
++const apiPlatform = {
++  feedback: { submit: vi.fn(), delete: vi.fn() },
++  notebooks: { list: vi.fn() },
++  database: { executeSql: vi.fn() },
++  development: { getProjectUrl: vi.fn(), getPublishableKeys: vi.fn() },
++}
++
++type Options = {
++  method?: string
++  query?: Record<string, string | string[]>
++  authorization?: string | null
++}
++
++const OK = () => new Response('{}', { status: 200 })
++
++async function call({ method = 'POST', query = {}, authorization = `Bearer ${TOKEN}` }: Options = {}) {
++  const url = new URL('https://studio.example.com/api/mcp')
++  for (const [key, value] of Object.entries(query)) {
++    for (const v of [value].flat()) url.searchParams.append(key, v)
++  }
++  const request = new Request(url, {
++    method,
++    headers: authorization === null ? {} : { authorization },
++    body: method === 'POST' ? JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }) : undefined,
++  })
++  const response = await handlePlatformMcp(request)
++  return {
++    request,
++    response,
++    status: response.status,
++    json: () => response.clone().json() as Promise<any>,
++  }
++}
++
++function serverOptions() {
++  const calls = vi.mocked(createSupabaseMcpServer).mock.calls
++  expect(calls).toHaveLength(1)
++  return calls[0][0]
++}
++
++describe('handlePlatformMcp', () => {
++  beforeEach(() => {
++    vi.stubEnv('SUPAVISE_MANAGEMENT_API_URL', 'http://127.0.0.1:7000')
++    vi.stubEnv('SUPAVISE_PROJECT_URL_TEMPLATE', 'https://{ref}.api.example.com')
++    vi.mocked(createSupabaseApiPlatform).mockReturnValue(apiPlatform as never)
++    vi.mocked(createSupabaseMcpServer).mockReturnValue(server as never)
++    server.connect.mockResolvedValue(undefined)
++    server.close.mockResolvedValue(undefined)
++    transport.handleRequest.mockImplementation(async () => OK())
++    transport.close.mockResolvedValue(undefined)
++  })
++
++  afterEach(() => {
++    vi.unstubAllEnvs()
++    vi.clearAllMocks()
++  })
++
++  describe('request checks', () => {
++    it('answers 405 with Allow: POST to any other method', async () => {
++      for (const method of ['GET', 'DELETE', 'PUT']) {
++        const { status, response } = await call({ method })
++        expect(status).toBe(405)
++        expect(response.headers.get('allow')).toBe('POST')
++      }
++      expect(createSupabaseMcpServer).not.toHaveBeenCalled()
++    })
++
++    it('answers 401 without a usable bearer token', async () => {
++      const headers = [
++        null,
++        'Bearer',
++        'Bearer ',
++        `Basic ${TOKEN}`,
++        TOKEN,
++        `Bearer ${TOKEN} extra`,
++        'Bearer a"b',
++        `Bearer ${'a'.repeat(2049)}`,
++      ]
++      for (const authorization of headers) {
++        const { status, json } = await call({ authorization })
++        expect(status, String(authorization)).toBe(401)
++        expect(await json()).toEqual({ message: 'No access token provided' })
++      }
++      expect(createSupabaseApiPlatform).not.toHaveBeenCalled()
++      expect(createSupabaseMcpServer).not.toHaveBeenCalled()
++    })
++
++    it('takes the scheme in any case and a personal access token too', async () => {
++      const { status } = await call({ authorization: 'bearer sbp_0123456789abcdef' })
++      expect(status).not.toBe(401)
++      expect(createSupabaseApiPlatform).toHaveBeenCalledWith({
++        accessToken: 'sbp_0123456789abcdef',
++        apiUrl: 'http://127.0.0.1:7000',
++      })
++    })
++
++    it('answers 500 when the node did not configure MCP', async () => {
++      const bad: Array<[string, string | undefined, string | undefined]> = [
++        ['no API URL', undefined, 'https://{ref}.api.example.com'],
++        ['API URL not http', 'ftp://127.0.0.1:7000', 'https://{ref}.api.example.com'],
++        ['API URL not a URL', 'not a url', 'https://{ref}.api.example.com'],
++        ['API URL with credentials', 'http://u:p@127.0.0.1:7000', 'https://{ref}.api.example.com'],
++        ['no template', 'http://127.0.0.1:7000', undefined],
++        ['template without {ref}', 'http://127.0.0.1:7000', 'https://api.example.com'],
++        ['template with two {ref}', 'http://127.0.0.1:7000', 'https://{ref}.{ref}.example.com'],
++        ['template not http', 'http://127.0.0.1:7000', 'javascript:{ref}'],
++      ]
++      for (const [name, apiUrl, template] of bad) {
++        vi.stubEnv('SUPAVISE_MANAGEMENT_API_URL', apiUrl as string)
++        vi.stubEnv('SUPAVISE_PROJECT_URL_TEMPLATE', template as string)
++        if (apiUrl === undefined) delete process.env.SUPAVISE_MANAGEMENT_API_URL
++        if (template === undefined) delete process.env.SUPAVISE_PROJECT_URL_TEMPLATE
++        const { status, json } = await call()
++        expect(status, name).toBe(500)
++        expect(await json()).toEqual({ message: 'MCP is not configured' })
++      }
++      expect(createSupabaseMcpServer).not.toHaveBeenCalled()
++    })
++  })
++
++  describe('query', () => {
++    it('defaults to the default groups, read-write and no project', async () => {
++      const { status, request } = await call()
++      expect(status).toBe(200)
++      expect(serverOptions()).toMatchObject({
++        projectId: undefined,
++        readOnly: false,
++        features: undefined,
++      })
++      expect(transport.handleRequest).toHaveBeenCalledWith(request)
++      expect(server.connect).toHaveBeenCalledWith(transport)
++    })
++
++    it('hands the project, read-only mode and the feature groups to the package', async () => {
++      await call({
++        query: { project_ref: REF, read_only: 'true', features: 'docs, database,storage' },
++      })
++      expect(serverOptions()).toMatchObject({
++        projectId: REF,
++        readOnly: true,
++        features: ['docs', 'database', 'storage'],
++      })
++    })
++
++    it('accepts skip_elicitations and ignores it', async () => {
++      const { status } = await call({ query: { skip_elicitations: 'execute_sql,create_project' } })
++      expect(status).toBe(200)
++      expect(JSON.stringify(serverOptions())).not.toContain('execute_sql')
++    })
++
++    it('accepts the groups of the Connect panel and leaves feedback out', async () => {
++      const { status } = await call({
++        query: { features: 'docs,account,database,feedback,notebooks,storage' },
++      })
++      expect(status).toBe(200)
++      expect(serverOptions().features).toEqual([
++        'docs',
++        'account',
++        'database',
++        'notebooks',
++        'storage',
++      ])
++    })
++
++    it('hands the dashboard URL to the package only when it is a plain http(s) URL', async () => {
++      vi.stubEnv('SUPAVISE_DASHBOARD_URL', 'https://studio.example.com/')
++      await call()
++      expect(serverOptions().dashboardUrl).toBe('https://studio.example.com')
++      vi.clearAllMocks()
++      vi.mocked(createSupabaseMcpServer).mockReturnValue(server as never)
++      vi.stubEnv('SUPAVISE_DASHBOARD_URL', 'javascript:alert(1)')
++      await call()
++      expect(serverOptions().dashboardUrl).toBeUndefined()
++    })
++
++    it('leaves the feedback group out of the platform and keeps notebooks', async () => {
++      await call()
++      const { platform } = serverOptions()
++      expect(platform).not.toHaveProperty('feedback')
++      expect(platform.notebooks).toBe(apiPlatform.notebooks)
++      expect(platform.database).toBe(apiPlatform.database)
++    })
++
++    it.each([
++      ['read_only', '1'],
++      ['read_only', 'TRUE'],
++      ['read_only', 'yes'],
++      ['read_only', ''],
++      ['project_ref', 'ABCDEFGHIJKLMNOPQRST'],
++      ['project_ref', 'abcdefghijklmnopqrs'],
++      ['project_ref', 'abcdefghijklmnopqrstu'],
++      ['project_ref', 'abcdefghijklmnop-rst'],
++      ['project_ref', '../../v1/projects'],
++      ['features', 'docs,unknown'],
++      ['features', 'unknown'],
++      ['features', 'feedback'],
++      ['features', 'feedback,feedback'],
++      ['features', ''],
++      ['features', ','],
++    ])('answers 400 to %s=%j and creates no server', async (key, value) => {
++      const { status, json } = await call({ query: { [key]: value } })
++      expect(status).toBe(400)
++      expect((await json()).error).toHaveProperty(key)
++      expect(createSupabaseMcpServer).not.toHaveBeenCalled()
++    })
++
++    it('answers 400 to a key that is given twice', async () => {
++      for (const key of ['read_only', 'project_ref', 'features']) {
++        const { status } = await call({ query: { [key]: [REF, REF] } })
++        expect(status, key).toBe(400)
++      }
++      expect(createSupabaseMcpServer).not.toHaveBeenCalled()
++    })
++  })
++
++  describe('platform', () => {
++    it('is built for this request with the caller token and the Management API URL', async () => {
++      vi.stubEnv('SUPAVISE_MANAGEMENT_API_URL', 'http://127.0.0.1:7000//')
++      await call()
++      expect(createSupabaseApiPlatform).toHaveBeenCalledTimes(1)
++      expect(createSupabaseApiPlatform).toHaveBeenCalledWith({
++        accessToken: TOKEN,
++        apiUrl: 'http://127.0.0.1:7000',
++      })
++    })
++
++    it('does not share a token between two requests', async () => {
++      await call({ authorization: 'Bearer sbp_first' })
++      await call({ authorization: 'Bearer sbp_second' })
++      expect(vi.mocked(createSupabaseApiPlatform).mock.calls.map((c) => c[0].accessToken)).toEqual([
++        'sbp_first',
++        'sbp_second',
++      ])
++    })
++
++    it('answers get_project_url from the template, whatever host the API has', async () => {
++      await call()
++      const { platform } = serverOptions()
++      expect(await platform.development!.getProjectUrl(REF)).toBe(`https://${REF}.api.example.com`)
++      // the rest of the platform is the package's own
++      expect(platform.database).toBe(apiPlatform.database)
++      expect(platform.development!.getPublishableKeys).toBe(
++        apiPlatform.development.getPublishableKeys
++      )
++    })
++
++    it('fills the template only with a project ref', async () => {
++      await call()
++      const { getProjectUrl } = serverOptions().platform.development!
++      for (const id of ['', 'x', REF.toUpperCase(), `${REF}.evil.com`, `${REF}/../`, `${REF}\n`]) {
++        await expect(getProjectUrl(id), id).rejects.toThrow('Invalid project id.')
++      }
++    })
++  })
++
++  describe('lifecycle and secrets', () => {
++    it('closes the server and the transport once the response is returned', async () => {
++      await call()
++      await Promise.resolve()
++      expect(transport.close).toHaveBeenCalledTimes(1)
++      expect(server.close).toHaveBeenCalledTimes(1)
++    })
++
++    it('does not leave a rejection unhandled when closing the server or the transport fails', async () => {
++      // Plain functions: a vi.fn() handles the promise it returns, which hides the rejection.
++      const { close: closeTransport } = transport
++      const { close: closeServer } = server
++      let closed = 0
++      transport.close = (() => (closed++, Promise.reject(new Error('already closed')))) as never
++      server.close = (() => (closed++, Promise.reject(new Error('already closed')))) as never
++      const unhandled = vi.fn()
++      process.on('unhandledRejection', unhandled)
++      try {
++        await call()
++        await new Promise((resolve) => setTimeout(resolve, 20))
++      } finally {
++        process.off('unhandledRejection', unhandled)
++        transport.close = closeTransport
++        server.close = closeServer
++      }
++      expect(closed).toBe(2)
++      expect(unhandled).not.toHaveBeenCalled()
++    })
++
++    it('answers a setup failure with a fixed message that has nothing from the request', async () => {
++      vi.mocked(createSupabaseMcpServer).mockImplementation(() => {
++        throw new Error(`boom with ${TOKEN}`)
++      })
++      const { status, response } = await call({ query: { project_ref: REF } })
++      expect(status).toBe(500)
++      const text = await response.text()
++      expect(JSON.parse(text)).toEqual({ message: 'Unable to process MCP request' })
++      expect(text).not.toContain(TOKEN)
++    })
++
++    it('never writes the token to the console', async () => {
++      const spies = (['log', 'info', 'warn', 'error', 'debug'] as const).map((m) =>
++        vi.spyOn(console, m).mockImplementation(() => {})
++      )
++      transport.handleRequest.mockRejectedValue(new Error('stream closed'))
++      await call()
++      for (const spy of spies) {
++        expect(JSON.stringify(spy.mock.calls)).not.toContain(TOKEN)
++      }
++      spies.forEach((spy) => spy.mockRestore())
++    })
++  })
++})
+diff --git a/apps/studio/lib/api/platform-mcp.ts b/apps/studio/lib/api/platform-mcp.ts
+new file mode 100644
+index 00000000..e300cfcc
+--- /dev/null
++++ b/apps/studio/lib/api/platform-mcp.ts
+@@ -0,0 +1,190 @@
++import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js'
++import { createSupabaseMcpServer, CURRENT_FEATURE_GROUPS } from '@supabase/mcp-server-supabase'
++import { createSupabaseApiPlatform } from '@supabase/mcp-server-supabase/platform/api'
++import { z } from 'zod'
++
++import { commaSeparatedStringIntoArray, zBooleanString } from '@/lib/api/apiHelpers'
++
++/**
++ * The MCP endpoint of a platform-mode Studio that is not hosted by Supabase (the Supavise build).
++ *
++ * Hosted runs the MCP server as its own service. A node has no such process, so Studio serves the
++ * route, which already bundles the server package with every tool. The caller's bearer token is the
++ * only credential: the tools call the Management API with it, and the API decides what it may do.
++ * The token is never logged, stored or put in a response.
++ *
++ * Configuration comes from the environment of the Studio process, read for every request:
++ * - SUPAVISE_MANAGEMENT_API_URL: the Management API as this process reaches it (a loopback URL).
++ * - SUPAVISE_PROJECT_URL_TEMPLATE: the public API URL of a project with `{ref}` in place of its
++ *   ref, for example https://{ref}.api.example.com. The package derives a hosted domain from the
++ *   API host instead, which is wrong for any other host.
++ * - SUPAVISE_DASHBOARD_URL (optional): the public URL of this dashboard, the base of the links the
++ *   package puts in notebook results (`<dashboard>/project/{ref}/explorer/notebook/{id}`). Without
++ *   it the package's default, the hosted dashboard, would be in those links.
++ */
++
++const PROJECT_REF = /^[a-z]{20}$/
++
++// Groups the package knows that this deployment does not offer. `feedback` sends the text and the
++// caller's Supabase user id to a Supabase-owned project (supabase.co), which a self-hosted node must
++// not do; the platform below drops it. The Connect > MCP panel of an older build still names it in
++// `features`, so a name in this list is accepted and left out, not an error. (`notebooks` is served:
++// the Management API answers /v2/projects/{ref}/notebooks.)
++const UNAVAILABLE_GROUPS: readonly string[] = ['feedback']
++
++// The characters of a personal access token or an OAuth access token, with room to spare. A header
++// that does not match is treated like a missing one.
++const BEARER = /^Bearer +([A-Za-z0-9._~+/=-]{1,2048})$/i
++
++// Built per request: the feature groups come from the package, which a test replaces.
++function querySchema() {
++  return z.object({
++    // A project scopes the server to that project and hides the account tools, as on hosted.
++    project_ref: z.string().regex(PROJECT_REF).optional(),
++    // Anything but `true` or `false` is a 400, so a typo never leaves a client with write access.
++    read_only: zBooleanString().default('false'),
++    features: z
++      .string()
++      .transform(commaSeparatedStringIntoArray)
++      .optional()
++      .pipe(z.array(z.enum(CURRENT_FEATURE_GROUPS)).min(1).optional())
++      // A list of only unavailable groups would leave the server with no tools: a 400 instead.
++      .transform((groups) => groups?.filter((group) => !UNAVAILABLE_GROUPS.includes(group)))
++      .refine((groups) => groups === undefined || groups.length > 0, {
++        message: 'None of the feature groups is offered by this server',
++      }),
++    // Accepted so that URLs from the Connect panel work. The stateless JSON transport cannot ask
++    // the client to confirm anything, so it has no effect.
++    skip_elicitations: z.string().optional(),
++  })
++}
++
++function managementApiUrl(): string | undefined {
++  const raw = process.env.SUPAVISE_MANAGEMENT_API_URL
++  if (!raw) return undefined
++  try {
++    const url = new URL(raw)
++    if ((url.protocol !== 'http:' && url.protocol !== 'https:') || url.username || url.password) {
++      return undefined
++    }
++    return raw.replace(/\/+$/, '')
++  } catch {
++    return undefined
++  }
++}
++
++function dashboardUrl(): string | undefined {
++  const raw = process.env.SUPAVISE_DASHBOARD_URL
++  if (!raw) return undefined
++  try {
++    const url = new URL(raw)
++    if ((url.protocol !== 'http:' && url.protocol !== 'https:') || url.username || url.password) {
++      return undefined
++    }
++    return raw.replace(/\/+$/, '')
++  } catch {
++    return undefined
++  }
++}
++
++// Returns a function that fills the project ref into the template, or undefined when the template
++// is missing or does not make an http(s) URL.
++function projectUrlFor(): ((ref: string) => string) | undefined {
++  const template = process.env.SUPAVISE_PROJECT_URL_TEMPLATE
++  if (!template || template.split('{ref}').length !== 2) return undefined
++  try {
++    const probe = new URL(template.replace('{ref}', 'a'.repeat(20)))
++    if (probe.protocol !== 'http:' && probe.protocol !== 'https:') return undefined
++  } catch {
++    return undefined
++  }
++  return (ref) => {
++    // The ref comes from a tool argument, which a model writes.
++    if (!PROJECT_REF.test(ref)) throw new Error('Invalid project id.')
++    return template.replace('{ref}', ref)
++  }
++}
++
++function json(status: number, body: unknown, headers: Record<string, string> = {}) {
++  return new Response(JSON.stringify(body), {
++    status,
++    headers: { 'Content-Type': 'application/json', ...headers },
++  })
++}
++
++export async function handlePlatformMcp(request: Request): Promise<Response> {
++  if (request.method !== 'POST') {
++    return json(
++      405,
++      { error: { message: `Method ${request.method} Not Allowed` } },
++      { Allow: 'POST' }
++    )
++  }
++
++  const accessToken = BEARER.exec(request.headers.get('authorization') ?? '')?.[1]
++  if (!accessToken) {
++    return json(401, { message: 'No access token provided' })
++  }
++
++  const apiUrl = managementApiUrl()
++  const projectUrl = projectUrlFor()
++  if (!apiUrl || !projectUrl) {
++    return json(500, { message: 'MCP is not configured' })
++  }
++
++  // A key that is given twice is a 400 (`Object.fromEntries` would keep the last one).
++  const params = new URL(request.url).searchParams
++  const query: Record<string, string> = {}
++  for (const key of new Set(params.keys())) {
++    const values = params.getAll(key)
++    if (values.length > 1) return json(400, { error: { [key]: ['Given more than once'] } })
++    query[key] = values[0]
++  }
++  const { error, data } = querySchema().safeParse(query)
++  if (error) {
++    return json(400, { error: error.flatten().fieldErrors })
++  }
++  const { project_ref, read_only, features } = data
++
++  try {
++    const { feedback: _feedback, ...platform } = createSupabaseApiPlatform({
++      accessToken,
++      apiUrl,
++    })
++    const server = createSupabaseMcpServer({
++      platform: {
++        ...platform,
++        development: platform.development && {
++          ...platform.development,
++          getProjectUrl: async (projectId: string) => projectUrl(projectId),
++        },
++      },
++      projectId: project_ref,
++      readOnly: read_only,
++      features,
++      dashboardUrl: dashboardUrl(),
++    })
++
++    const transport = new WebStandardStreamableHTTPServerTransport({
++      sessionIdGenerator: undefined, // Stateless, don't use session management
++      enableJsonResponse: true, // Stateless, discourage SSE streams
++    })
++    // One server per request. With `enableJsonResponse` the response is complete when
++    // `handleRequest` resolves, so nothing outlives it.
++    const closeAll = () => void Promise.allSettled([transport.close(), server.close()])
++    try {
++      await server.connect(transport)
++      const response = await transport.handleRequest(request)
++      // The body of a JSON response is already in memory; close after it was read by the caller.
++      queueMicrotask(closeAll)
++      return response
++    } catch (err) {
++      closeAll()
++      throw err
++    }
++  } catch {
++    // Errors at this point are MCP setup issues. Later errors are handled at the JSON-RPC level.
++    // The message is fixed: nothing from the request or the token goes into it.
++    return json(500, { message: 'Unable to process MCP request' })
++  }
++}
+diff --git a/apps/studio/lib/hosted-api-allowlist.ts b/apps/studio/lib/hosted-api-allowlist.ts
+index e531384f..285e2dca 100644
+--- a/apps/studio/lib/hosted-api-allowlist.ts
++++ b/apps/studio/lib/hosted-api-allowlist.ts
+@@ -25,6 +25,7 @@ export const HOSTED_SUPPORTED_API_URLS = [
+   '/content/graphql',
+   '/parse-query',
+   '/scoped-access-token-permissions',
++  '/mcp',
+ ]
+ 
+ // `pathname` must be basePath-relative — Next's `nextUrl.pathname` already is,
+diff --git a/apps/studio/routes/api/mcp/index.ts b/apps/studio/routes/api/mcp/index.ts
+index b7b8b5b7..48623740 100644
+--- a/apps/studio/routes/api/mcp/index.ts
++++ b/apps/studio/routes/api/mcp/index.ts
+@@ -6,6 +6,8 @@ import { z } from 'zod'
+ 
+ import { commaSeparatedStringIntoArray, zBooleanString } from '@/lib/api/apiHelpers'
+ import { getSelfHostedPlatform } from '@/lib/api/self-hosted/mcp'
++import { handlePlatformMcp } from '@/lib/api/platform-mcp'
++import { IS_PLATFORM } from '@/lib/constants'
+ import { DEFAULT_PROJECT } from '@/lib/constants/api'
+ 
+ const supportedFeatureGroupSchema = z.enum([
+@@ -36,7 +38,16 @@ const mcpQuerySchema = z.object({
+     ),
+ })
+ 
++// A platform build answers every method itself, so that a GET or DELETE gets the 405 of
++// handlePlatformMcp. Self-hosted keeps upstream's POST only.
++const PLATFORM_ONLY = async ({ request }: { request: Request }) =>
++  IS_PLATFORM ? handlePlatformMcp(request) : new Response(null, { status: 405 })
++
+ const POST = async ({ request }: { request: Request }) => {
++  // A platform build has no self-hosted API behind it: the tools call the Management API with the
++  // caller's token (lib/api/platform-mcp.ts).
++  if (IS_PLATFORM) return handlePlatformMcp(request)
++
+   const url = new URL(request.url)
+   const query = Object.fromEntries(url.searchParams.entries())
+   const { error, data } = mcpQuerySchema.safeParse(query)
+@@ -95,6 +106,8 @@ export const Route = createFileRoute('/api/mcp/')({
+   server: {
+     handlers: {
+       POST,
++      GET: PLATFORM_ONLY,
++      DELETE: PLATFORM_ONLY,
+     },
+   },
+ })
+diff --git a/packages/common/enabled-features/enabled-features.json b/packages/common/enabled-features/enabled-features.json
+index 597e82c9..7f4b2f97 100644
+--- a/packages/common/enabled-features/enabled-features.json
++++ b/packages/common/enabled-features/enabled-features.json
+@@ -72,6 +72,8 @@
+ 
+   "feedback:docs": true,
+ 
++  "mcp:feedback": true,
++
+   "integrations:partners": true,
+   "integrations:wrappers": true,
+   "integrations:vercel": true,
+diff --git a/packages/common/enabled-features/enabled-features.schema.json b/packages/common/enabled-features/enabled-features.schema.json
+index 17e9263f..2954ee4f 100644
+--- a/packages/common/enabled-features/enabled-features.schema.json
++++ b/packages/common/enabled-features/enabled-features.schema.json
+@@ -254,6 +254,10 @@
+       "type": "boolean",
+       "description": "Enable feedback submission for docs site"
+     },
++    "mcp:feedback": {
++      "type": "boolean",
++      "description": "Offer the Feedback group of the Supabase MCP server in Connect > MCP. Its tools send the text and the user id to a Supabase-owned project"
++    },
+ 
+     "integrations:partners": {
+       "type": "boolean",
+@@ -502,6 +506,7 @@
+     "docs:self-hosting",
+     "docs:web_apps",
+     "feedback:docs",
++    "mcp:feedback",
+     "integrations:partners",
+     "integrations:wrappers",
+     "integrations:vercel",
+-- 
+2.50.1 (Apple Git-155)
+

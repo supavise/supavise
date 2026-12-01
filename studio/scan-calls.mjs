@@ -127,7 +127,7 @@ try {
 
 // Studio's own routes (pages/api) serve the self-hosted build; the platform build answers 404 for all but a few
 // (docs/reference/studio-platform-calls.md, "Studio's own /api routes"), and their handlers call a local postgres-meta.
-const SKIP_PATH = /^apps\/studio\/(?:pages\/api\/|lib\/api\/self-hosted\/)/
+const SKIP_PATH = /^apps\/studio\/(?:pages\/api\/|routes\/api\/|lib\/api\/self-hosted\/)/
 
 function* walk(dir, rel) {
   let entries

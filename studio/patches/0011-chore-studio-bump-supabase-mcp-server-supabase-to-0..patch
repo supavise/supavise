@@ -1,0 +1,66 @@
+From f7bc69aec37b0fa7cb21480a296f2ab25a62e5db Mon Sep 17 00:00:00 2001
+From: supavise <supavise@users.noreply.invalid>
+Date: Tue, 1 Dec 2026 09:26:14 -0700
+Subject: [PATCH 11/11] chore(studio): bump @supabase/mcp-server-supabase to
+ 0.21.0
+
+The package is the MCP server that Studio's /api/mcp route serves. 0.21.0 has the same
+dependencies and peer dependencies as 0.20.0 (npm view), so the lockfile change is the importer's
+specifier and version, the package's version and integrity, and the snapshot key. The caret range
+^0.20.0 does not admit 0.21.0, which is why this is a patch.
+---
+ apps/studio/package.json |  2 +-
+ pnpm-lock.yaml           | 10 +++++-----
+ 2 files changed, 6 insertions(+), 6 deletions(-)
+
+diff --git a/apps/studio/package.json b/apps/studio/package.json
+index 4d6a8fe3..993a81c5 100644
+--- a/apps/studio/package.json
++++ b/apps/studio/package.json
+@@ -67,7 +67,7 @@
+     "@stripe/sync-engine": "1.0.32",
+     "@supabase/auth-js": "catalog:",
+     "@supabase/config": "^0.9.0",
+-    "@supabase/mcp-server-supabase": "^0.20.0",
++    "@supabase/mcp-server-supabase": "^0.21.0",
+     "@supabase/pg-meta": "workspace:*",
+     "@supabase/realtime-js": "catalog:",
+     "@supabase/shared-types": "0.1.98",
+diff --git a/pnpm-lock.yaml b/pnpm-lock.yaml
+index c0b56fc7..bc5a2ff5 100644
+--- a/pnpm-lock.yaml
++++ b/pnpm-lock.yaml
+@@ -1347,8 +1347,8 @@ importers:
+         specifier: ^0.9.0
+         version: 0.9.0(babel-plugin-macros@3.1.0)(effect@4.0.0-rc.112)
+       '@supabase/mcp-server-supabase':
+-        specifier: ^0.20.0
+-        version: 0.20.0(@modelcontextprotocol/server@2.4.0)(zod@3.25.76)
++        specifier: ^0.21.0
++        version: 0.21.0(@modelcontextprotocol/server@2.4.0)(zod@3.25.76)
+       '@supabase/pg-meta':
+         specifier: workspace:*
+         version: link:../../packages/pg-meta
+@@ -9435,8 +9435,8 @@ packages:
+     resolution: {integrity: sha512-6GuizbP4N5xWaxEVUsI+UQpJdmMmn0t3sYNpObo9gCAldvM22gFjnYzRVmkHxp5ylU21azEYmiWVwk9iDgCMkQ==}
+     engines: {node: '>=22.0.0'}
+ 
+-  '@supabase/mcp-server-supabase@0.20.0':
+-    resolution: {integrity: sha512-YnqSDNc6hMPqg5+7Dul+U52s/ZR3kbiP1oRNKFDymFE6AD9CEl15174PlVCsrlYHK5QrEvMyU+SmRhWXs9wZag==}
++  '@supabase/mcp-server-supabase@0.21.0':
++    resolution: {integrity: sha512-URujLbnhft6cms3ToxtBs+f3qeQ6Ud0uahntlT2RbzcYyEmncLXtZKokCINknIJSOCOhN6ko+6P+QcKj/W0HsA==}
+     hasBin: true
+     peerDependencies:
+       '@modelcontextprotocol/server': ^2.0.0
+@@ -26388,7 +26388,7 @@ snapshots:
+     dependencies:
+       tslib: 2.8.1
+ 
+-  '@supabase/mcp-server-supabase@0.20.0(@modelcontextprotocol/server@2.4.0)(zod@3.25.76)':
++  '@supabase/mcp-server-supabase@0.21.0(@modelcontextprotocol/server@2.4.0)(zod@3.25.76)':
+     dependencies:
+       '@mjackson/multipart-parser': 0.10.1
+       '@modelcontextprotocol/node': 2.1.2(@modelcontextprotocol/server@2.4.0)
+-- 
+2.50.1 (Apple Git-155)
+

@@ -1,7 +1,7 @@
-From 29337d57939aae564d6f3ea5e6ef6ffc518412e8 Mon Sep 17 00:00:00 2001
+From 49ab6819cccbfb1b8ccad88c4f4a904bfc1429b1 Mon Sep 17 00:00:00 2001
 From: supavise <supavise@users.noreply.invalid>
 Date: Sun, 11 Oct 2026 13:33:32 -0700
-Subject: [PATCH 5/5] feat(studio): branching dialog and menu stop offering
+Subject: [PATCH 05/11] feat(studio): branching dialog and menu stop offering
  what the deployment has no way to do
 
 A deployment that runs its own control plane has no billing and clones the
@@ -27,24 +27,24 @@ create dialog with the same kind of block: hosted's compute and disk prices and
 the claim that the disk will be 1.5 times larger. AdditionalMonthlySpend, which
 both dialogs render, shows nothing unless billing is enabled.
 ---
- .../BranchManagement/CreateBranchModal.tsx    | 66 +++++++++++--------
+ .../BranchManagement/CreateBranchModal.tsx    | 74 ++++++++++---------
  .../interfaces/BranchManagement/Overview.tsx  |  5 +-
- .../AdditionalMonthlySpend.tsx                |  6 ++
- 3 files changed, 46 insertions(+), 31 deletions(-)
+ .../AdditionalMonthlySpend.tsx                |  5 ++
+ 3 files changed, 49 insertions(+), 35 deletions(-)
 
 diff --git a/apps/studio/components/interfaces/BranchManagement/CreateBranchModal.tsx b/apps/studio/components/interfaces/BranchManagement/CreateBranchModal.tsx
-index 4d61aa41..3ef9ffba 100644
+index e2f213fe..9834bb4f 100644
 --- a/apps/studio/components/interfaces/BranchManagement/CreateBranchModal.tsx
 +++ b/apps/studio/components/interfaces/BranchManagement/CreateBranchModal.tsx
-@@ -58,6 +58,7 @@ import { DesiredInstanceSize, instanceSizeSpecs } from '@/data/projects/new-proj
+@@ -55,6 +55,7 @@ import { projectKeys } from '@/data/projects/keys'
+ import { DesiredInstanceSize, instanceSizeSpecs } from '@/data/projects/new-project.constants'
  import { useProjectAddonsQuery } from '@/data/subscriptions/project-addons-query'
  import { useCheckEntitlements } from '@/hooks/misc/useCheckEntitlements'
- import { useAsyncCheckPermissions } from '@/hooks/misc/useCheckPermissions'
 +import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
  import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
  import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
  import { BASE_PATH, IS_PLATFORM } from '@/lib/constants'
-@@ -73,6 +74,10 @@ export const CreateBranchModal = () => {
+@@ -71,6 +72,10 @@ export const CreateBranchModal = () => {
    const { showCreateBranchModal, setShowCreateBranchModal } = useAppStateSnapshot()
  
    const allowDataBranching = useFlag('allowDataBranching')
@@ -55,7 +55,7 @@ index 4d61aa41..3ef9ffba 100644
  
    const [isGitBranchValid, setIsGitBranchValid] = useState(false)
  
-@@ -153,6 +158,7 @@ export const CreateBranchModal = () => {
+@@ -157,6 +162,7 @@ export const CreateBranchModal = () => {
      ? (computeAddon.variant.identifier.split('ci_')[1] as DesiredInstanceSize)
      : undefined
    const hasPitrEnabled = (addons?.selected_addons ?? []).some((addon) => addon.type === 'pitr')
@@ -63,7 +63,7 @@ index 4d61aa41..3ef9ffba 100644
  
    const {
      data: disk,
-@@ -420,7 +426,7 @@ export const CreateBranchModal = () => {
+@@ -440,7 +446,7 @@ export const CreateBranchModal = () => {
                        label={
                          <>
                            <span className="mr-2">Include data</span>
@@ -72,16 +72,16 @@ index 4d61aa41..3ef9ffba 100644
                          </>
                        }
                        layout="flex-row-reverse"
-@@ -430,7 +436,7 @@ export const CreateBranchModal = () => {
+@@ -454,7 +460,7 @@ export const CreateBranchModal = () => {
                        <FormControl>
                          <Switch
                            aria-label="Include data"
--                          disabled={!hasPitrEnabled}
-+                          disabled={!canIncludeData}
+-                          disabled={!hasPitrEnabled || !canCreateDataBranch}
++                          disabled={!canIncludeData || !canCreateDataBranch}
                            checked={field.value}
                            onCheckedChange={field.onChange}
                          />
-@@ -450,7 +456,7 @@ export const CreateBranchModal = () => {
+@@ -474,7 +480,7 @@ export const CreateBranchModal = () => {
                  promptPlanUpgrade && 'opacity-25 pointer-events-none'
                )}
              >
@@ -90,28 +90,32 @@ index 4d61aa41..3ef9ffba 100644
                  <div className="flex flex-row gap-4">
                    <div>
                      <figure className="w-10 h-10 rounded-md bg-info-200 border border-info-400 flex items-center justify-center">
-@@ -580,34 +586,36 @@ export const CreateBranchModal = () => {
+@@ -604,38 +610,40 @@ export const CreateBranchModal = () => {
                  </div>
                )}
  
 -              <div className="flex flex-row gap-4">
 -                <div>
 -                  <figure className="w-10 h-10 rounded-md bg-info-200 border border-info-400 flex items-center justify-center">
--                    <DollarSign className="text-info" size={20} strokeWidth={2} />
+-                    <DollarSignIcon className="text-info" size={20} strokeWidth={2} />
 -                  </figure>
 -                </div>
 -                <div className="flex flex-col gap-y-1">
 -                  <p className="text-sm text-foreground">
 -                    Branch compute is billed at $
--                    {withData ? branchComputeSize.priceHourly : instanceSizeSpecs.micro.priceHourly}{' '}
--                    per hour
+-                    {withData ? (
+-                      <span>{branchComputeSize.priceHourly}</span>
+-                    ) : (
+-                      <span>{instanceSizeSpecs.micro.priceHourly}</span>
+-                    )}{' '}
+-                    <span>per hour</span>
 -                  </p>
 -                  <p className="text-sm text-foreground-light">
 -                    {withData ? (
 -                      <>
--                        <code className="text-code-inline">{branchComputeSize.label}</code> compute
--                        size is automatically selected to match your production branch. You may
--                        downgrade after creation or pause the branch when not in use to save cost.
+-                        <code>{branchComputeSize.label}</code> compute size is automatically
+-                        selected to match your production branch. You may downgrade after creation
+-                        or pause the branch when not in use to save cost.
 -                      </>
 -                    ) : (
 -                      <>This cost will continue for as long as the branch has not been removed.</>
@@ -121,21 +125,25 @@ index 4d61aa41..3ef9ffba 100644
 +                <div className="flex flex-row gap-4">
 +                  <div>
 +                    <figure className="w-10 h-10 rounded-md bg-info-200 border border-info-400 flex items-center justify-center">
-+                      <DollarSign className="text-info" size={20} strokeWidth={2} />
++                      <DollarSignIcon className="text-info" size={20} strokeWidth={2} />
 +                    </figure>
 +                  </div>
 +                  <div className="flex flex-col gap-y-1">
 +                    <p className="text-sm text-foreground">
 +                      Branch compute is billed at $
-+                      {withData ? branchComputeSize.priceHourly : instanceSizeSpecs.micro.priceHourly}{' '}
-+                      per hour
++                      {withData ? (
++                        <span>{branchComputeSize.priceHourly}</span>
++                      ) : (
++                        <span>{instanceSizeSpecs.micro.priceHourly}</span>
++                      )}{' '}
++                      <span>per hour</span>
 +                    </p>
 +                    <p className="text-sm text-foreground-light">
 +                      {withData ? (
 +                        <>
-+                          <code className="text-code-inline">{branchComputeSize.label}</code> compute
-+                          size is automatically selected to match your production branch. You may
-+                          downgrade after creation or pause the branch when not in use to save cost.
++                          <code>{branchComputeSize.label}</code> compute size is automatically
++                          selected to match your production branch. You may downgrade after creation
++                          or pause the branch when not in use to save cost.
 +                        </>
 +                      ) : (
 +                        <>This cost will continue for as long as the branch has not been removed.</>
@@ -154,10 +162,10 @@ index 4d61aa41..3ef9ffba 100644
  
              <DialogFooter className="justify-end gap-2" padding="medium">
 diff --git a/apps/studio/components/interfaces/BranchManagement/Overview.tsx b/apps/studio/components/interfaces/BranchManagement/Overview.tsx
-index 6b797f75..e31d49ed 100644
+index 567caf3f..8fe5e01d 100644
 --- a/apps/studio/components/interfaces/BranchManagement/Overview.tsx
 +++ b/apps/studio/components/interfaces/BranchManagement/Overview.tsx
-@@ -230,6 +230,7 @@ export const Overview = ({
+@@ -240,6 +240,7 @@ export const Overview = ({
  // Row actions for preview branches (non-main)
  const PreviewBranchActions = ({
    branch,
@@ -165,7 +173,7 @@ index 6b797f75..e31d49ed 100644
    onSelectDeleteBranch,
    generateCreatePullRequestURL,
  }: {
-@@ -446,8 +447,8 @@ const PreviewBranchActions = ({
+@@ -500,8 +501,8 @@ const PreviewBranchActions = ({
              </>
            )}
  
@@ -177,26 +185,28 @@ index 6b797f75..e31d49ed 100644
                <a
                  target="_blank"
 diff --git a/apps/studio/components/interfaces/Database/Backups/RestoreToNewProject/AdditionalMonthlySpend.tsx b/apps/studio/components/interfaces/Database/Backups/RestoreToNewProject/AdditionalMonthlySpend.tsx
-index 71ec8011..2ff916f7 100644
+index ec965056..31b24bc3 100644
 --- a/apps/studio/components/interfaces/Database/Backups/RestoreToNewProject/AdditionalMonthlySpend.tsx
 +++ b/apps/studio/components/interfaces/Database/Backups/RestoreToNewProject/AdditionalMonthlySpend.tsx
-@@ -1,10 +1,16 @@
- import { NewProjectPrice } from './RestoreToNewProject.utils'
-+import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
+@@ -3,6 +3,7 @@ import { Admonition } from 'ui-patterns/Admonition'
  
- export const AdditionalMonthlySpend = ({
-   additionalMonthlySpend,
- }: {
-   additionalMonthlySpend: NewProjectPrice
- }) => {
+ import { NewProjectPrice } from './RestoreToNewProject.utils'
+ import { InlineLinkClassName } from '@/components/ui/InlineLink'
++import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
+ import { useSelectedOrganizationQuery } from '@/hooks/misc/useSelectedOrganization'
+ import { useSelectedProjectQuery } from '@/hooks/misc/useSelectedProject'
+ import { getComputeSizeLabel } from '@/lib/compute-labels'
+@@ -16,6 +17,10 @@ export const AdditionalMonthlySpend = ({
+   const { data: organization } = useSelectedOrganizationQuery()
+   const isSpendCapEnabled = organization?.usage_billing_enabled === false
+   const computeLabel = getComputeSizeLabel(project?.infra_compute_size)
 +  // The block prints hosted's compute and disk prices and says the disk will be 1.5x larger. A deployment
 +  // that has no billing sizes the new project itself, so none of it applies.
 +  const { billingAll: showPrices } = useIsFeatureEnabled(['billing:all'])
 +  if (!showPrices) return null
-+
+ 
    return (
-     <div className="text-sm text-foreground-lighter border-t p-5">
-       <p>
+     <div className="text-sm text-foreground-light border-t p-5">
 -- 
 2.50.1 (Apple Git-155)
 
