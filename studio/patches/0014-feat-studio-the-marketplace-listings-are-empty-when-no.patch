@@ -1,0 +1,31 @@
+From 1111111111111111111111111111111111111111 Mon Sep 17 00:00:00 2001
+From: supavise <supavise@users.noreply.invalid>
+Date: Tue, 1 Dec 2026 15:30:00 -0700
+Subject: [PATCH 14/14] feat(studio): the marketplace listings are empty when no
+ marketplace project is configured
+
+A deployment that is not Supabase's has no marketplace project to ask, and the client throws without
+a URL, which react-query retried for seven seconds while every integration page showed its loading
+skeleton. No URL now means no listings, and the pages render at once.
+---
+ apps/studio/data/marketplace/integrations-query.ts | 5 +++++
+ 1 file changed, 4 insertions(+)
+
+diff --git a/apps/studio/data/marketplace/integrations-query.ts b/apps/studio/data/marketplace/integrations-query.ts
+index c49ee241..72681001 100644
+--- a/apps/studio/data/marketplace/integrations-query.ts
++++ b/apps/studio/data/marketplace/integrations-query.ts
+@@ -10,6 +10,10 @@ import type { UseCustomQueryOptions } from '@/types'
+ export type MarketplaceIntegration = MarketplaceListing
+ 
+ export async function getMarketplaceIntegrations(signal?: AbortSignal) {
++  // [Supavise] A deployment that is not Supabase's has no marketplace project to ask, and the client
++  // throws without a URL, which react-query retried for seven seconds while every integration page
++  // showed its loading skeleton. No URL means no listings.
++  if (!process.env.NEXT_PUBLIC_MARKETPLACE_API_URL) return []
+   const marketplaceClient = createMarketplaceClient()
+   let query = marketplaceClient
+     .from('marketplace_listings')
+-- 
+2.50.0
+
