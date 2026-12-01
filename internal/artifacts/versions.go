@@ -17,7 +17,7 @@ import (
 // artifact, the Studio build and the CLI version the conformance suite tested.
 type Versions struct {
 	// Artifacts maps the slim-services release name (config.ArtifactName) to its tag,
-	// for example "postgres" -> "postgres-17.11.0.004-r1".
+	// for example "postgres" -> "postgres-17.12.0.006-r0".
 	Artifacts map[string]string `yaml:"artifacts"`
 	Studio    struct {
 		// Tag is the upstream Studio git ref the build is made from.
