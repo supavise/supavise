@@ -1095,10 +1095,9 @@ func TestUnreadableFenceRecordBlocksThePrimary(t *testing.T) {
 	}
 }
 
-// A release whose template turns summarize_wal on gets it off on the command line: a promoted standby
-// waits for the summarizer, which cannot read WAL a base-backup seed never had. Older releases are not
-// given the setting, so an upgrade restarts no project for it.
-func TestPostgresUnitTurnsSummarizeWALOffWhereTheTemplateTurnsItOn(t *testing.T) {
+// summarizesWAL names the releases whose template turns summarize_wal on, which the plane turns off after the
+// primary starts (turnSummarizeWALOff); the unit's command line does not carry it.
+func TestSummarizesWALFollowsTheTemplateOfTheRelease(t *testing.T) {
 	for tag, want := range map[string]bool{
 		"postgres-17.12.0.006-r0": true,
 		"postgres-17.12.0.007-r1": true,
@@ -1112,6 +1111,26 @@ func TestPostgresUnitTurnsSummarizeWALOffWhereTheTemplateTurnsItOn(t *testing.T)
 	} {
 		if got := summarizesWAL(tag); got != want {
 			t.Errorf("summarizesWAL(%q) = %v, want %v", tag, got, want)
+		}
+	}
+}
+
+// A primary on a release whose template turns summarize_wal on has it turned off with ALTER SYSTEM; one on an
+// older release is left alone, and so is nothing else (the unit does not change).
+func TestTurnSummarizeWALOffAsksOnlyWhereTheTemplateTurnsItOn(t *testing.T) {
+	cfg := config.Default()
+	cfg.StateDir = shortTempDir(t)
+	cfg.BinPath = "/usr/local/bin/supavise"
+	fsql := &fakeSQL{status: map[int]ClusterStatus{}}
+	pl := NewPostgresPlane(cfg, nil, fakeArts{}, registry.NewMemory(), PlaneOptions{ClusterSQL: fsql})
+	for tag, want := range map[string]bool{"postgres-17.12.0.006-r0": true, "postgres-17.11.0.004-r1": false} {
+		p := testProject(cfg, "abcdefghijklmnopqrst", 2)
+		p.Versions = map[string]string{config.SvcPostgres: tag}
+		before := fsql.calls()
+		pl.turnSummarizeWALOff(context.Background(), p)
+		got := strings.TrimPrefix(fsql.calls(), before)
+		if has := strings.Contains(got, `alter-system summarize_wal="off"`); has != want {
+			t.Errorf("%s: calls %q, want the ALTER SYSTEM: %v", tag, got, want)
 		}
 	}
 }

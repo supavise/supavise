@@ -100,15 +100,8 @@ func (pl *PostgresPlane) archiveTimeout() int {
 // postgres_changes needs; it is a superset of "replica", so archiving and base backups
 // work unchanged.
 //
-// summarize_wal is off on the releases whose template turns it on (from 17.12.0.006; see summarizesWAL),
-// and not rendered on the older ones, so an upgrade restarts no project that already runs with it off,
-// although the artifact turned it on in 17.12.0.006: the summaries exist for
-// incremental base backups, which Supavise does not take, and a standby that is promoted waits for the
-// summarizer to reach the end of its WAL. A replica that was seeded from a base backup has no summaries
-// and no WAL before its start, so the summarizer stuck at the first record, and the promotion died after
-// 60 seconds with "WAL summarization is not progressing" (the two-servers failback on CI). The system
-// cluster is left as the template has it: every release's daemon renders its unit, and a line the releases
-// disagree on restarts it (and the shared services) at a daemon's start, which a rollback must not do.
+// summarize_wal is not on the command line: see turnSummarizeWALOff, which sets it with ALTER SYSTEM after
+// the start, so that no unit changes and no project restarts for it.
 //
 // pg_cron runs its jobs in background workers (see cronSettings), not over libpq.
 func (pl *PostgresPlane) postgresSpec(ctx context.Context, p *registry.Project, keys *secrets.ProjectKeys) (units.Spec, error) {
@@ -147,9 +140,6 @@ func (pl *PostgresPlane) postgresSpecFor(ctx context.Context, p *registry.Projec
 		"max_replication_slots=5",
 		"jit=off",
 	}, cronSettings...)
-	if p.Ref != config.SystemRef && summarizesWAL(pl.postgresTag(p)) {
-		settings = append(settings, "summarize_wal=off")
-	}
 	settings = append(settings, class.Settings()...)
 	// The project's saved Postgres settings that a running cluster cannot take over from a
 	// reload (they overlap the class's command-line settings) go last, so they win.
@@ -386,6 +376,27 @@ func bootstrapPending(dataDir string) bool {
 	}
 	_, err := os.Stat(filepath.Join(dataDir, initPendingWitness))
 	return err == nil
+}
+
+// turnSummarizeWALOff sets summarize_wal to off in postgresql.auto.conf of a running primary whose release's
+// template turns it on (17.12.0.006 and later, see summarizesWAL), and reloads. The summaries exist for
+// incremental base backups, which Supavise does not take, and a standby that is promoted waits for the summarizer
+// to reach the end of its WAL: a replica seeded from a base backup has no summaries and no WAL before its start,
+// so the summarizer stuck at the first record and the promotion died after 60 seconds with "WAL summarization is
+// not progressing" (the two-servers failback on CI, where pg_promote then answered with an unexpected EOF).
+//
+// ALTER SYSTEM and not the command line, because a line in the unit changes the unit of every project that
+// follows the node's pin, and an upgrade restarts no project (the I4 tests). postgresql.auto.conf beats the
+// artifact's postgresql.conf, goes with the cluster into a base backup and so reaches the standbys seeded from
+// it, and a reload applies it. Best effort: a cluster that is a standby (the system cluster of a follower)
+// refuses ALTER SYSTEM, and that is as good as the setting being there.
+func (pl *PostgresPlane) turnSummarizeWALOff(ctx context.Context, p *registry.Project) {
+	if !summarizesWAL(pl.postgresTag(p)) {
+		return
+	}
+	if err := pl.sql().AlterSystem(ctx, addrOf(pl.paths(p)), "summarize_wal", "off"); err != nil {
+		pl.log.Debug("summarize_wal not turned off", "ref", p.Ref, "error", err)
+	}
 }
 
 // postgresTag is the Postgres release the project runs: its own pin, or the node's.

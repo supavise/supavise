@@ -593,18 +593,16 @@ Choices worth knowing:
 
 - `wal_level` stays `logical` (the artifact's value): Realtime's `postgres_changes` needs it, and it is a
   superset of `replica`, so archiving and base backups are unaffected.
-- `summarize_wal` is `off` on Postgres 17.12.0.006 and later, where the artifact's template turns it on (hosted's
-  default for PostgreSQL 17 and up); older releases are not given the setting, because they run with it off and
-  an upgrade should restart no project for it. The summaries exist for incremental base backups, which Supavise
-  does not take. With it on, a standby that is promoted waits for the WAL summarizer to reach the end of its
-  WAL, and a replica seeded from a base backup has no summaries and no WAL before its start: the summarizer
-  stuck at the first record and the promotion failed with "WAL summarization is not progressing" after 60
-  seconds (the two-servers failback on CI, where `pg_promote` then answered with an unexpected EOF).
-  Command-line settings win over the artifact's, so the unit carries it. It applies to user projects (a project
-  on 17.12.0.006 or later restarts once when the daemon that renders the line first starts) and not to the
-  system cluster, whose unit every release's daemon renders: a line that releases disagree on restarts it,
-  and the shared services that require it, at a daemon's start, and a rollback must not do that. The system
-  cluster's standby has been promoted without trouble in the two-servers test.
+- `summarize_wal` is turned `off` after a primary starts, on Postgres 17.12.0.006 and later, where the artifact's
+  template turns it on (hosted's default for PostgreSQL 17 and up). The summaries exist for incremental base
+  backups, which Supavise does not take. With it on, a standby that is promoted waits for the WAL summarizer to
+  reach the end of its WAL, and a replica seeded from a base backup has no summaries and no WAL before its start:
+  the summarizer stuck at the first record and the promotion failed with "WAL summarization is not progressing"
+  after 60 seconds (the two-servers failback on CI, where `pg_promote` then answered with an unexpected EOF). The
+  setting goes through `ALTER SYSTEM` and a reload (`turnSummarizeWALOff`), not the unit's command line: a line in
+  the unit would change the unit of every project that follows the node's pin, and an upgrade restarts no
+  project. `postgresql.auto.conf` beats the template, goes with the cluster into a base backup and so reaches the
+  standbys seeded from it. Releases before 17.12.0.006 run with it off already.
 - `API_EXTERNAL_URL` is `https://<ref>.api.<domain>/auth/v1`, as hosted projects and the dockerless CLI
   set it. GoTrue resolves its mailer paths against that URL with an absolute path, which would drop
   `/auth/v1`, so `GOTRUE_MAILER_URLPATHS_{INVITE,CONFIRMATION,RECOVERY,EMAIL_CHANGE}` are set to

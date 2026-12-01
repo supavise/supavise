@@ -281,7 +281,11 @@ func (pl *PostgresPlane) StartDatabase(ctx context.Context, p *registry.Project,
 	if err != nil {
 		return err
 	}
-	return pl.startCluster(ctx, spec, pl.paths(p), pl.opts.PostgresReadyTimeout)
+	if err := pl.startCluster(ctx, spec, pl.paths(p), pl.opts.PostgresReadyTimeout); err != nil {
+		return err
+	}
+	pl.turnSummarizeWALOff(ctx, p)
+	return nil
 }
 
 // startCluster renders the cluster unit spec, restarts a running cluster whose settings changed
@@ -362,7 +366,11 @@ func (pl *PostgresPlane) startRendered(ctx context.Context, p *registry.Project)
 		return err
 	}
 	pp := pl.paths(p)
-	return pl.wait(ctx, unit, "PostgreSQL", pl.opts.PostgresReadyTimeout, func(ctx context.Context) error { return ping(ctx, pp) })
+	if err := pl.wait(ctx, unit, "PostgreSQL", pl.opts.PostgresReadyTimeout, func(ctx context.Context) error { return ping(ctx, pp) }); err != nil {
+		return err
+	}
+	pl.turnSummarizeWALOff(ctx, p)
+	return nil
 }
 
 // Start implements Runner.
