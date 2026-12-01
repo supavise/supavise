@@ -472,11 +472,6 @@
    "reason": "Replication (ETL pipelines) is a hosted add-on: profile.disabled_features holds database:replication, so Studio does not show its pages."
   },
   {
-   "op": "DELETE /platform/replication/v2/{ref}/sources/{source_id}/publications/{publication_name}",
-   "reach": "static",
-   "reason": "Replication (ETL pipelines) is a hosted add-on: profile.disabled_features holds database:replication, so Studio does not show its pages."
-  },
-  {
    "op": "GET /platform/replication/v2/{ref}/sources/{source_id}/publications/{publication_name}",
    "reach": "static",
    "reason": "Replication (ETL pipelines) is a hosted add-on: profile.disabled_features holds database:replication, so Studio does not show its pages."
@@ -835,6 +830,26 @@
    "op": "GET /v2/projects/{ref}/compute/{name}",
    "reach": "static",
    "reason": "Read-only mode, the signing key list and compute changes are answered with the empty state of a project that has none; Supavise signs with the legacy secret only (docs/reference/studio-platform-calls.md)."
+  },
+  {
+   "op": "DELETE /platform/warehouse/{ref}",
+   "reach": "static",
+   "reason": "Hosted's analytics warehouse (an ETL pipeline into a managed store) has no counterpart on a node, which has no warehouse to delete. Studio shows the warehouse page only for a project that hosted gave the add-on."
+  },
+  {
+   "op": "GET /platform/warehouse/{ref}/metrics",
+   "reach": "static",
+   "reason": "Hosted's analytics warehouse has no counterpart on a node; nothing is replicated, so an empty metrics document is true."
+  },
+  {
+   "op": "POST /platform/storage/{ref}/cdn/purge-bucket",
+   "reach": "static",
+   "reason": "Hosted fronts Storage with a CDN whose cache this call purges; a node serves objects from Storage itself, with nothing cached in front, so the acknowledgement is true."
+  },
+  {
+   "op": "POST /platform/storage/{ref}/cdn/purge-object",
+   "reach": "static",
+   "reason": "Hosted fronts Storage with a CDN whose cache this call purges; a node serves objects from Storage itself, with nothing cached in front, so the acknowledgement is true."
   }
  ],
  "statuses": [
