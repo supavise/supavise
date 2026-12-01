@@ -206,8 +206,8 @@ unset JWT
 supavise users role "$OWNER_EMAIL" owner --org "$ORG2" >/dev/null || fail "making the Owner of $ORG2"
 
 # ---- the crawl's configuration (0600) and the fixtures ----------------------------------------------------------------------------
-MANIFEST=$(find "$SUPAVISE_STATE/artifacts/studio" -name routes-manifest.json -path '*apps/studio/.next*' 2>/dev/null | head -1)
-[[ -s $MANIFEST ]] || fail "no .next/routes-manifest.json under $SUPAVISE_STATE/artifacts/studio: the crawl takes its list of pages from the build"
+MANIFEST=$(find "$SUPAVISE_STATE/artifacts/studio" -name routes-manifest.json -path '*share/supavise*' 2>/dev/null | head -1)
+[[ -s $MANIFEST ]] || fail "no share/supavise/routes-manifest.json under $SUPAVISE_STATE/artifacts/studio: the crawl takes its list of pages from the build (studio/routes-manifest.mjs writes it)"
 (
   umask 077
   CR_PASSWORD=$PASSWORD CR_PAT=$OWNER_PAT CR_OUT=$WORK/out CR_ORG=$ORG CR_ORG2=$ORG2 CR_EMAIL=$OWNER_EMAIL CR_MANIFEST=$MANIFEST \

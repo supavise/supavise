@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 // Entrypoint of the supavise platform-mode Studio artifact. Same contract as the slim-services
 // studio artifact (bin/studio runs this file with cwd = app/): read the *_FILE secrets, start
-// apps/studio/server.js, forward SIGTERM and SIGINT, mirror the exit status. The one addition is
+// Nitro's server (apps/studio/.output/server/index.mjs), forward SIGTERM and SIGINT, mirror the exit status. The one addition is
 // that the per-install values are substituted into the build first (see supavise-runtime-config.mjs).
 
 import { spawn } from 'node:child_process'
 import { readFileSync } from 'node:fs'
+import { isIP } from 'node:net'
 import { constants as osConstants } from 'node:os'
 import { fileURLToPath } from 'node:url'
 
@@ -45,9 +46,17 @@ try {
   process.exit(err.configError ? 78 : 1)
 }
 
+// Nitro binds the address in HOST or NITRO_HOST (not HOSTNAME, which the previous artifact, a Next server,
+// read) and, without either, all interfaces. Studio sits behind the node's proxy, so the default is the
+// loopback; a unit that sets HOSTNAME to an address for the older artifact keeps that address. (A container
+// sets HOSTNAME to its own name, which is no address to bind.)
+if (!process.env.HOST && !process.env.NITRO_HOST) {
+  process.env.NITRO_HOST = isIP(process.env.HOSTNAME ?? '') ? process.env.HOSTNAME : '127.0.0.1'
+}
+
 const args = process.argv.slice(2)
 const command = args.length > 0 ? args[0] : process.execPath
-const commandArgs = args.length > 0 ? args.slice(1) : ['apps/studio/server.js']
+const commandArgs = args.length > 0 ? args.slice(1) : ['apps/studio/.output/server/index.mjs']
 
 const child = spawn(command, commandArgs, {
   env: process.env,

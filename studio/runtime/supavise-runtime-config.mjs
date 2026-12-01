@@ -1,7 +1,8 @@
 // Runtime configuration for the supavise platform-mode Studio build.
 //
-// Next.js inlines NEXT_PUBLIC_* values (and next.config.ts evaluates the CSP) at build time.
-// build.sh therefore builds with unique placeholder strings (see placeholders.json) and this
+// Vite inlines NEXT_PUBLIC_* values (vite.config.ts `define`, into .output/public and .output/server),
+// and the CSP is evaluated at build time into the server's route rules. build.sh therefore builds with
+// unique placeholder strings (see placeholders.json) and this
 // module swaps them for the real per-install values every time Studio starts.
 //
 // Contract:
