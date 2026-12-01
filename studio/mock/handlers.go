@@ -13,6 +13,7 @@ func (s *server) registerReal() {
 	s.handle("POST", "/platform/profile", func(w *respWriter, r *http.Request, c *reqCtx) { w.json(201, s.profile(c.user)) })
 	s.handle("PATCH", "/platform/profile", func(w *respWriter, r *http.Request, c *reqCtx) { w.json(200, s.profile(c.user)) })
 	s.handle("GET", "/platform/profile/permissions", func(w *respWriter, r *http.Request, c *reqCtx) { w.json(200, s.permissions()) })
+	s.handle("GET", "/platform/profile/permissions/v2", func(w *respWriter, r *http.Request, c *reqCtx) { w.json(200, s.permissionsV2()) })
 
 	s.handle("GET", "/platform/organizations", func(w *respWriter, r *http.Request, c *reqCtx) {
 		w.json(200, []map[string]any{s.organization()})

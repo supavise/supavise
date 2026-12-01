@@ -85,6 +85,8 @@ func (a *authzState) describe() map[string]any {
 		"name": a.Name, "website": "", "icon": nil, "domain": u.Hostname(), "redirect_uri": a.RedirectURI,
 		"scopes": a.Scopes, "expires_at": time.Now().Add(10 * time.Minute).UTC().Format(time.RFC3339),
 		"approved_at": nil, "registration_type": "dynamic",
+		// the consent page reads these to decide whether the grant may be limited to some projects
+		"app_id": "mock-app-" + a.ID, "grant_kind": "organization_bound", "allow_partial_grants": false, "project_scoping_mode": false,
 	}
 	if !a.approvedAt.IsZero() {
 		out["approved_at"] = a.approvedAt.UTC().Format(time.RFC3339)
