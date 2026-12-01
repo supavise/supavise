@@ -392,7 +392,7 @@ func (s *Service) Disconnect(ctx context.Context, id int64) error {
 	return nil
 }
 
-// ConfigDoc is a repository's supabase/config.toml as the dashboard's drift check reads it.
+// ConfigDoc is a repository's supabase config file as the dashboard's drift check reads it.
 type ConfigDoc struct {
 	Path   string
 	Ref    *string
@@ -400,18 +400,55 @@ type ConfigDoc struct {
 	Config map[string]any
 }
 
-// maxConfigSize bounds a config.toml: a real one is a few kilobytes.
+// maxConfigSize bounds a config file: a real one is a few kilobytes.
 const maxConfigSize = 2 << 20
 
-// ConnectionConfig reads and parses supabase/config.toml of the connection's repository at ref (a
-// branch name or commit; empty is the default branch). ErrNotFound when the file is not there and
-// ErrInvalid when it is not valid TOML.
+// ConnectionConfig reads and parses the Supabase config file of the connection's repository at ref
+// (a branch name or commit; empty is the default branch): supabase/config.jsonc or config.json
+// when there is one, else supabase/config.toml, which is the CLI's order. ErrNotFound when none is
+// there and ErrInvalid when the file does not parse or the repository has both JSON files.
 func (s *Service) ConnectionConfig(ctx context.Context, c *registry.GitHubConnection, ref string) (*ConfigDoc, error) {
 	tok, err := s.installationToken(ctx, c.InstallationID)
 	if err != nil {
 		return nil, err
 	}
-	p := path.Join(c.Workdir, "supabase", "config.toml")
+	files := map[string]*configFile{}
+	for _, name := range configCandidates {
+		f, err := s.fetchConfigFile(ctx, tok, c, path.Join(c.Workdir, "supabase", name), ref)
+		if err != nil {
+			return nil, err
+		}
+		if f != nil {
+			files[name] = f
+		}
+	}
+	name, err := pickConfigFile(func(n string) bool { return files[n] != nil })
+	if err != nil {
+		return nil, invalid("%v", err)
+	}
+	if name == "" {
+		p := path.Join(c.Workdir, "supabase", configTOML)
+		return nil, fmt.Errorf("%w: %s has no %s%s (nor config.jsonc or config.json)", ErrNotFound, c.RepositoryName, p, onRef(ref))
+	}
+	f := files[name]
+	doc, err := ParseConfigFile(name, f.body)
+	if err != nil {
+		return nil, invalid("%s is not valid: %v", f.path, err)
+	}
+	out := &ConfigDoc{Path: f.path, SHA: f.sha, Config: jsonable(doc).(map[string]any)}
+	if ref != "" {
+		out.Ref = &ref
+	}
+	return out, nil
+}
+
+type configFile struct {
+	path, sha string
+	body      []byte
+}
+
+// fetchConfigFile reads one file of the repository; nil when it is not there.
+func (s *Service) fetchConfigFile(ctx context.Context, tok string, c *registry.GitHubConnection, p, ref string) (*configFile, error) {
 	q := "/repos/" + escapeSegments(c.RepositoryName) + "/contents/" + escapeSegments(p)
 	if ref != "" {
 		q += "?ref=" + url.QueryEscape(ref)
@@ -425,17 +462,18 @@ func (s *Service) ConnectionConfig(ctx context.Context, c *registry.GitHubConnec
 	}
 	if err := s.cl.do(ctx, tok, http.MethodGet, q, nil, &f); err != nil {
 		if IsStatus(err, http.StatusNotFound) {
-			return nil, fmt.Errorf("%w: %s has no %s%s", ErrNotFound, c.RepositoryName, p, onRef(ref))
+			return nil, nil
 		}
 		return nil, err
 	}
 	if f.Type != "" && f.Type != "file" {
-		return nil, fmt.Errorf("%w: %s is not a file", ErrNotFound, p)
+		return nil, nil
 	}
 	if f.Size > maxConfigSize {
 		return nil, invalid("%s is larger than %d bytes", p, maxConfigSize)
 	}
 	var body []byte
+	var err error
 	if f.Encoding == "base64" {
 		if body, err = base64.StdEncoding.DecodeString(strings.ReplaceAll(f.Content, "\n", "")); err != nil {
 			return nil, fmt.Errorf("github: decode %s: %w", p, err)
@@ -443,15 +481,7 @@ func (s *Service) ConnectionConfig(ctx context.Context, c *registry.GitHubConnec
 	} else if body, err = s.cl.raw(ctx, tok, "/repos/"+escapeSegments(c.RepositoryName)+"/git/blobs/"+url.PathEscape(f.SHA), maxConfigSize); err != nil {
 		return nil, err
 	}
-	doc := map[string]any{}
-	if err := toml.Unmarshal(body, &doc); err != nil {
-		return nil, invalid("%s is not valid TOML: %v", p, err)
-	}
-	out := &ConfigDoc{Path: p, SHA: f.SHA, Config: jsonable(doc).(map[string]any)}
-	if ref != "" {
-		out.Ref = &ref
-	}
-	return out, nil
+	return &configFile{path: p, sha: f.SHA, body: body}, nil
 }
 
 func onRef(ref string) string {

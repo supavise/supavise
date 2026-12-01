@@ -175,18 +175,25 @@ func (r *repoSource) clone(run *branching.Run) error {
 // ---- configure ----------------------------------------------------------------------------
 
 func (r *repoSource) configure(ctx context.Context, run *branching.Run, ref string) error {
-	if !r.sn.Has("config.toml") {
-		r.setPlan(&ConfigPlan{Patches: map[projectconfig.Service]map[string]any{}, Functions: map[string]FunctionConfig{}})
-		run.Log("no config.toml: nothing to configure")
-		return errSkip
-	}
-	raw, err := r.sn.Read(ctx, "config.toml", maxConfigSize)
+	name, err := pickConfigFile(r.sn.Has)
 	if err != nil {
 		return err
 	}
-	doc, err := ParseConfig(raw)
+	if name == "" {
+		r.setPlan(&ConfigPlan{Patches: map[projectconfig.Service]map[string]any{}, Functions: map[string]FunctionConfig{}})
+		run.Log("no config.toml, config.jsonc or config.json: nothing to configure")
+		return errSkip
+	}
+	if name != configTOML && r.sn.Has(configTOML) {
+		run.Logf("warning: %s is read and config.toml is ignored, as the Supabase CLI does", name)
+	}
+	raw, err := r.sn.Read(ctx, name, maxConfigSize)
 	if err != nil {
-		return fmt.Errorf("config.toml is not valid TOML: %w", err)
+		return err
+	}
+	doc, err := ParseConfigFile(name, raw)
+	if err != nil {
+		return fmt.Errorf("%s is not valid: %w", name, err)
 	}
 	in := PlanInput{Doc: doc, Ref: ref, Persistent: r.persistent, Branch: ref != r.conn.ProjectRef}
 	if h := r.s.host; h != nil {

@@ -17,7 +17,8 @@ res := svc.HandleWebhook(ctx, github.Delivery{Event: ..., ID: ..., Signature: ..
 | `app.go` | The App: from `[github]` (files, re-read when they change) or the registry (sealed); the manifest flow (`BeginManifest`, `ManifestForm`, `CompleteManifest`), `Status`. |
 | `client.go` | GitHub's REST API. A token is sent only to the configured API origin, `Link` headers are followed only inside it. |
 | `tokens.go` | Installation tokens (cached), the users' OAuth tokens (sealed, refreshed once at a time per user, dropped when GitHub refuses them). |
-| `repos.go` | Repositories and branches through the user's token, connections, `config.toml` as JSON. |
+| `repos.go` | Repositories and branches through the user's token, connections, the repository's config file as JSON. |
+| `configfile.go` | Which config file a repository has and how it parses: `supabase/config.jsonc` or `config.json` before `config.toml`, as the Supabase CLI reads them; JSONC comments and trailing commas. |
 | `webhook.go` | `HandleWebhook`: rate limit, signature in constant time, delivery dedupe (by id and by body hash, kept a week), dispatch. |
 | `pr.go` | A pull request: the branch is created, updated or deleted; the check run and the comment. |
 | `production.go` | The push to the production branch, `DeployProduction` (Resync), pushes and deletions of Git branches; `pushIsHead` compares a push with the head of its branch. |
