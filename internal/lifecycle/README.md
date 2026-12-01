@@ -586,6 +586,14 @@ Choices worth knowing:
 
 - `wal_level` stays `logical` (the artifact's value): Realtime's `postgres_changes` needs it, and it is a
   superset of `replica`, so archiving and base backups are unaffected.
+- `summarize_wal` is `on`, the artifact's value since 17.12.0.006 and hosted's default for PostgreSQL 17 and up.
+  A WAL summarizer process writes small files to `pg_wal/summaries` (kept 10 days, `wal_summary_keep_time`);
+  they exist for incremental base backups, which Supavise does not take, so they only cost a few files and
+  a process per cluster. Checked once and left as it is: the base backup (`internal/backup/tardir.go`) and
+  a branch clone (`internal/branching/copytree.go`) leave `pg_wal` out and create `archive_status` only,
+  and PostgreSQL creates a missing `pg_wal/summaries` when it starts (`ValidateXLOGDirectoryStructure`);
+  the WAL size metric reads the WAL files, not the subdirectory; WAL archiving does not look at it. Supavise
+  does not touch the setting; turning it off would be one more entry in `postgresSpec`'s command line.
 - `API_EXTERNAL_URL` is `https://<ref>.api.<domain>/auth/v1`, as hosted projects and the dockerless CLI
   set it. GoTrue resolves its mailer paths against that URL with an absolute path, which would drop
   `/auth/v1`, so `GOTRUE_MAILER_URLPATHS_{INVITE,CONFIRMATION,RECOVERY,EMAIL_CHANGE}` are set to
