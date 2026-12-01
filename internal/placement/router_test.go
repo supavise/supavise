@@ -165,6 +165,9 @@ func TestRouterOptionalCapabilities(t *testing.T) {
 		{"CheckRender", func(p *registry.Project) error { return e.r.CheckRender(ctx, p, k, projectconfig.Service("auth")) }},
 		{"Extensions", func(p *registry.Project) error { _, err := e.r.Extensions(ctx, p); return err }},
 		{"VerifyExtensions", func(p *registry.Project) error { return e.r.VerifyExtensions(ctx, p) }},
+		{"ApplyUpgradeFollowUps", func(p *registry.Project) error {
+			return e.r.ApplyUpgradeFollowUps(ctx, p, lifecycle.UpgradeFollowUps{})
+		}},
 		{"PendingRestart", func(p *registry.Project) error { _, err := e.r.PendingRestart(ctx, p, k); return err }},
 		{"RestartPending", func(p *registry.Project) error { _, err := e.r.RestartPending(ctx, p, k); return err }},
 	}

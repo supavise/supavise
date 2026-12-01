@@ -142,8 +142,8 @@ const downstreamCertMarkerEnv = "SUPAVISE_DOWNSTREAM_CERT_SHA256"
 // services/Pooler.ts), the upstream compose file, and config/runtime.exs at the pinned
 // version. The pooler ports must be reachable from outside, so SUPAVISOR_BIND_IP (a
 // slim-services addition that moves the HTTP API and every proxy listener to one
-// address) is not set: the API port and the ephemeral shard listeners (PROXY_PORT,
-// SESSION_PROXY_PORTS, TRANSACTION_PROXY_PORTS, which take ephemeral ports) listen on
+// address) is not set: the API port and the ephemeral shard listeners (SESSION_PROXY_PORTS,
+// TRANSACTION_PROXY_PORTS, which take ephemeral ports) listen on
 // every interface, and the host firewall must close them (see the README). The API needs
 // a JWT only supavise can sign. The metadata database is _supavisor of the system cluster,
 // as its own owner role. Metrics are unreachable: their JWT secret is random and never
@@ -159,7 +159,6 @@ func supavisorEnv(cfg *config.Config, c *creds) map[string]string {
 		"PORT":                        strconv.Itoa(cfg.Fleet.SupavisorAPI()),
 		"PROXY_PORT_SESSION":          strconv.Itoa(cfg.Ports.SupavisorSession),
 		"PROXY_PORT_TRANSACTION":      strconv.Itoa(cfg.Ports.SupavisorTransaction),
-		"PROXY_PORT":                  "0",
 		"SESSION_PROXY_PORTS":         "0",
 		"TRANSACTION_PROXY_PORTS":     "0",
 		"RELEASE_TMP":                 filepath.Join(cfg.Paths().System(config.SvcSupavisor), "tmp"),

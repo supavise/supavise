@@ -206,6 +206,16 @@ export function makeHandler(deps: HandlerDeps): (req: Request) => Promise<Respon
         546,
       )
     }
+    if (r.isWorkerReclaimed(e)) {
+      // Not the function's budget (546 says that) and not its code (500): the worker was stopped
+      // under the request, as when the runtime restarts, so the same request may succeed.
+      return failure(
+        ErrorCodes.WorkerReclaimed,
+        'Function was stopped while it served the request (please retry)',
+        503,
+        { 'Retry-After': '1' },
+      )
+    }
     if (r.isIdleTimeout(e)) {
       return failure(
         ErrorCodes.IdleTimeout,

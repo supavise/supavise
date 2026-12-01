@@ -363,8 +363,10 @@ changes:
   artifact, a library (`module_pathname`, or `<extension>-<version>` for versioned shared-object builds
   such as `wrappers`), and its version's own script or a chain of update scripts to the release's default
   version. A finding is a blocker of type `unsupported_extension`, which Studio lists as an issue to
-  resolve; the message tells the owner to run `ALTER EXTENSION <name> UPDATE` while the project still
-  runs its current release. Planning only notes a release that is not on disk yet or a cluster that
+  resolve; when the project's current release has a newer version than the installed one, the message
+  tells the owner to run `ALTER EXTENSION <name> UPDATE` while the project still runs it, and when it
+  does not (nothing to update to), the message says that UPDATE cannot help and names the other two
+  ways: stay on the current release, or drop (without CASCADE) and create the extension again. Planning only notes a release that is not on disk yet or a cluster that
   does not answer; the upgrade itself refuses both.
 - After the new cluster starts and before the versions are recorded, `VerifyExtensions` runs Postgres's
   C-function validator (`fmgr_c_validator`) on every C function an extension owns. A failure rolls the
@@ -372,6 +374,27 @@ changes:
 
 An upgrade never runs `ALTER EXTENSION UPDATE`: the owner updates extensions once the project is on the
 new release. A GoTrue or PostgREST upgrade skips these checks.
+
+**Labels that changed alone.** A release can bump an extension's version without touching its SQL
+(`pg_graphql` 1.6.2 to 1.6.3 ships `pg_graphql--1.6.3.sql` only: no install script of 1.6.2, no update
+script). When the project's current release and the target both ship the install script of the two
+versions, the two files are the same bytes and both controls name the same unversioned library, the
+check accepts the extension, the plan says so, and after `VerifyExtensions` the upgrade sets
+`pg_extension.extversion` to the new version in each database that has the old one (`followups.go`).
+Nothing is dropped or recreated, so grants, comments and dependent objects stay. If the current
+release's files are gone, nothing is proven and the strict check applies.
+
+**Release migrations.** The Postgres artifact ships `share/supabase-cli/migrations/migrations`, which the
+launcher runs only on an empty data directory. For existing projects an upgrade runs the files the target
+has and the current release lacks, as supabase_admin in the `postgres` database, each in a transaction,
+after the new cluster is verified, and only the files named in `upgradeMigrations` (`followups.go`): each
+was read and every statement in it can run twice. Any other new file is left out and logged, so a
+migration nobody reviewed never reaches a project's data. A failed step is the event
+`project.upgrade_followups_failed` and a warning; the upgrade stands, because the cluster runs and its
+extension code loads. 17.12.0.006 adds three such files: the PostgREST schema-reload event triggers, the
+`search_path` pin on the extension helper functions (`grant_pg_graphql_access`, `grant_pg_cron_access`,
+`grant_pg_net_access`, the watchers and the pg_graphql placeholder) and the same pin on `pgmq.drop_queue`.
+The event triggers keep their names, so `internal/branching/schemadiff` still treats them as stock.
 
 ## Branches
 

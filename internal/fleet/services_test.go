@@ -102,7 +102,6 @@ func TestSupavisorEnv(t *testing.T) {
 		"PORT":                    "37012",
 		"PROXY_PORT_SESSION":      "37010",
 		"PROXY_PORT_TRANSACTION":  "37011",
-		"PROXY_PORT":              "0",
 		"SESSION_PROXY_PORTS":     "0",
 		"TRANSACTION_PROXY_PORTS": "0",
 		"API_JWT_SECRET":          c.supavisorAPIJWT,

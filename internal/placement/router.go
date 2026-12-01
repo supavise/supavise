@@ -341,6 +341,14 @@ func (r *Router) VerifyExtensions(ctx context.Context, p *registry.Project) erro
 	return l.VerifyExtensions(ctx, p)
 }
 
+func (r *Router) ApplyUpgradeFollowUps(ctx context.Context, p *registry.Project, f lifecycle.UpgradeFollowUps) error {
+	l, err := r.local(ctx, p, "applying the catalog steps of an upgrade")
+	if err != nil {
+		return err
+	}
+	return l.ApplyUpgradeFollowUps(ctx, p, f)
+}
+
 // ApplyDataAPI implements lifecycle.DataAPIPlane. The statements run in the project's database on its
 // home node: here when the project is homed here, over the peer API otherwise.
 func (r *Router) ApplyDataAPI(ctx context.Context, p *registry.Project, s lifecycle.DataAPISetup) error {

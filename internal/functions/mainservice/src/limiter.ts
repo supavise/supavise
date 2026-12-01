@@ -3,7 +3,7 @@
 // request that would break one of them before it touches a worker:
 //
 //   - live workers of the whole runtime (maxWorkers): edge-runtime's --max-parallelism is a
-//     semaphore per pool key (v1.77.4, crates/base/src/worker/pool.rs), so it does not limit
+//     semaphore per pool key (v1.77.4 and v1.80.0 alike, crates/base/src/worker/pool.rs), so it does not limit
 //     the runtime; this does. maxWorkers x the cost of a worker is what the unit's MemoryMax
 //     is derived from, so a runtime that obeys it is never killed for memory.
 //   - live workers of one project (maxWorkersPerProject): its share of the above, so one

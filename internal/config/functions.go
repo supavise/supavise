@@ -73,7 +73,7 @@ type Functions struct {
 	// which is for a development machine.
 	TmpQuotaMB int `toml:"tmp_quota_mb"`
 	// MaxParallelism is how many workers ONE function (one deployment of one slug of one
-	// project) may have at once: edge-runtime's --max-parallelism, which in v1.77.4 is a
+	// project) may have at once: edge-runtime's --max-parallelism, which in v1.80.0 is a
 	// semaphore per pool key, not a limit on the runtime. Zero means
 	// DefaultFunctionsMaxParallelism. It is not the cap on the runtime's workers; see
 	// MaxWorkers.

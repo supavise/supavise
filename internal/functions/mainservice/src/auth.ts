@@ -16,6 +16,7 @@ export const ErrorCodes = {
   EdgeFunctionError: 'EDGE_FUNCTION_ERROR',
   IdleTimeout: 'IDLE_TIMEOUT',
   WorkerResourceLimit: 'WORKER_RESOURCE_LIMIT',
+  WorkerReclaimed: 'WORKER_RECLAIMED',
   WorkerError: 'WORKER_ERROR',
   InvalidResponseStatusCode: 'INVALID_RESPONSE_STATUS_CODE',
   BadRequest: 'BAD_REQUEST',

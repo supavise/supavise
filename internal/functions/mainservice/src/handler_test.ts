@@ -312,6 +312,7 @@ Deno.test('runtime failures become the upstream error responses', async () => {
     const cases: [string, number, string][] = [
       ['boot', 503, 'BOOT_ERROR'],
       ['cancelled', 546, 'WORKER_RESOURCE_LIMIT'],
+      ['reclaimed', 503, 'WORKER_RECLAIMED'],
       ['idle', 504, 'IDLE_TIMEOUT'],
       ['invalid', 500, 'WORKER_ERROR'],
     ]

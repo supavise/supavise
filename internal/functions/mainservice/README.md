@@ -43,7 +43,7 @@ A request resolves the symlink once (`realPath`) and uses that generation's real
 
 ## Isolation, as measured
 
-Edge Runtime v1.77.4, user workers, with `permissions` set as in `src/handler.ts` (the runtime's defaults for user workers plus a deny rule). `tests/functions/verify.mjs` asserts these on macOS and on Linux (CI) unless noted.
+Edge Runtime v1.80.0, user workers, with `permissions` set as in `src/handler.ts` (the runtime's defaults for user workers plus a deny rule). `tests/functions/verify.mjs` asserts these on macOS and on Linux (CI) unless noted.
 
 - **Modules.** A function runs from its eszip only. A function that ran from source files could import files outside its directory: the module loader follows relative specifiers, static and dynamic, and `allow_read: []` only blocks `Deno.readTextFile`, not module loading, so with the tenants tree on disk `import("../../../../<other ref>/functions-env.json", {with: {type: "json"}})` returned the other project's JWT secret, service_role key, database password and secrets (`customModuleRoot` did not stop it). The module URLs inside an eszip are virtual, so absolute paths, file URLs and 14 levels of `../` toward the real tenants files all fail with a module error (function `escape`). Remote imports, bundled at deploy time, are inside the eszip too.
 - **Disk.** `Deno.readTextFile` of `/etc/hosts`, of another project's `functions-env.json` and of the function's own files all fail with `NotFound`: a worker sees its module graph, not the disk. Its `Deno.env.get` sees only the variables above.
@@ -69,7 +69,7 @@ One runtime serves every project, and the unit's `MemoryMax` is shared by all of
 
 - A pool key counts as live while it has a request in flight and for the worker idle time after the last one, so a redeployment, or new secrets, count as an extra worker until the old one idles out.
 - **A request is in flight until its response body has ended**, not until the headers are back (`src/body.ts`): a function that streams (server-sent events, token streams) keeps its worker busy for as long as the stream runs, up to the wall clock. The place in the budgets is given back when the body completes, fails (the worker was retired) or is cancelled (the client left). A response without a body (HEAD, 204, a WebSocket upgrade) releases at once. A consumer that neither reads nor cancels is let go at the worker's wall clock plus 5 s.
-- With `--max-parallelism 1` the creation of a worker for a function that has none is serialized, so concurrent first requests to a function whose first request is long wait for it, and fail with `503 BOOT_ERROR` after the idle timeout ("worker did not respond in time"); once the worker is warm, requests run concurrently. This is a property of the runtime v1.77.4 and is not changed here.
+- With `--max-parallelism 1` the creation of a worker for a function that has none is serialized, so concurrent first requests to a function whose first request is long wait for it, and fail with `503 BOOT_ERROR` after the idle timeout ("worker did not respond in time"); once the worker is warm, requests run concurrently. This is a property of the runtime (measured with v1.77.4; v1.80.0 reports the timeout as `WorkerUnavailable`, which is the same `503 BOOT_ERROR` here) and is not changed here.
 - The unit's `MemoryMax` is derived from the same numbers (`internal/config/functions.go`): `max_workers x (memory_mb + 32 MB isolate overhead) x max_parallelism + 256 MB` for the runtime itself, 4864M by default, and config validation refuses a `memory_max` that cannot hold `max_workers` workers (with `max_workers` unset, `memory_max` decides how many fit).
 - A request cap is a cap, not a scheduler: many projects together can use the whole worker budget, and the ones that come later get `503` until a worker idles out; raise `max_workers` (and the memory) on a node with many functions. A worker serves many requests at once, so `max_per_project` is generous and is not what protects memory.
 - The bundle of the function is read into this service's heap for every request. Bundles are cached in memory (128 MiB, least recently used first out, a bundle bigger than the cache is read each time), at most 32 MiB decompressed (`internal/functions`; hosted accepts about 20 MB), and the bundle bytes of the functions a project has in flight are charged against its budget above.
@@ -84,8 +84,9 @@ Shapes follow the self-hosted main service, so clients that parse them keep work
 | no or malformed project header | 400 | `BAD_REQUEST` |
 | unknown project, function or slug | 404 | `NOT_FOUND` |
 | no / malformed / foreign / expired token | 401 | `UNAUTHORIZED_NO_AUTH_HEADER`, `UNAUTHORIZED_INVALID_JWT_FORMAT`, `UNAUTHORIZED_LEGACY_JWT`, `UNAUTHORIZED_UNSUPPORTED_TOKEN_ALGORITHM` |
-| unreadable deployment files, worker does not boot | 503 | `BOOT_ERROR` |
-| over the memory or CPU limit, request cancelled | 546 | `WORKER_RESOURCE_LIMIT` |
+| unreadable deployment files, worker does not boot or does not come up in time (`InvalidWorkerCreation`, `WorkerUnavailable`) | 503 | `BOOT_ERROR` |
+| over the memory, CPU or wall-clock limit (`WorkerResourceExhausted`), request cancelled by the supervisor (`WorkerRequestCancelled`) | 546 | `WORKER_RESOURCE_LIMIT` |
+| the host stopped the worker while it served the request (`WorkerReclaimed`: the runtime shutting down or terminating the worker, not the function's own limits) | 503 (`Retry-After: 1`) | `WORKER_RECLAIMED` |
 | over a budget (see above) | 503 (`Retry-After: 1`) | `PROJECT_AT_CAPACITY` |
 | no response within `idle_timeout_seconds` | 504 | `IDLE_TIMEOUT` |
 | worker died or threw while answering | 500 | `WORKER_ERROR`, `EDGE_FUNCTION_ERROR`, `INVALID_RESPONSE_STATUS_CODE` |
