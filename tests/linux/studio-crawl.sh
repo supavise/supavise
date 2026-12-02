@@ -127,6 +127,15 @@ if [[ $IDLE_PAUSE -eq 1 ]]; then
 idle_pause_after = "2m"
 CONF
 fi
+# The JWT Keys probe migrates, rotates and creates a standby key within seconds; the throttle between key
+# changes (5 minutes by default) would answer 429.
+if grep -qa 'signing_key_cooldown' /usr/local/bin/supavise; then
+  cat >>"$SUPAVISE_CONF" <<'CONF'
+
+[auth]
+signing_key_cooldown = "off"
+CONF
+fi
 # Same VM-local workaround as oauth-smoke.sh and roles-smoke.sh.
 install -d /etc/systemd/system/supavise-postgres@.service.d
 cat >/etc/systemd/system/supavise-postgres@.service.d/10-studio-crawl.conf <<'CONF'
