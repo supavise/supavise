@@ -314,6 +314,35 @@ log "the previous release $( ((PREV_GRANTS)) && echo grants new tables by defaul
 
 # ---- 1. --check and --plan change nothing ----------------------------------------------------
 make_release v0.0.2 "$B/v2" "$BINS/v2.versions.yaml" latest
+
+# UPGRADE_E2E_ROLLBACK_LOOPS=N: only the round trip, N times, and no other case. The upgrade to v0.0.2 and
+# `supavise rollback` back to v0.0.1, the daemon of the previous release, which restarts what its files
+# render differently when it starts (the system cluster, when the two releases pin another Postgres). A
+# round trip that fails shows the rate of a rollback that needs the operator.
+if [[ ${UPGRADE_E2E_ROLLBACK_LOOPS:-0} -gt 0 ]]; then
+  failed=0
+  for ((n = 1; n <= UPGRADE_E2E_ROLLBACK_LOOPS; n++)); do
+    log "round trip $n of $UPGRADE_E2E_ROLLBACK_LOOPS: upgrade to v0.0.2, rollback to v0.0.1"
+    run upgrade "$B/v2" --yes --version v0.0.2
+    [[ $RC -eq 0 ]] || { journalctl --no-pager -u supavise.service | tail -60 >&2; fail "round trip $n: the upgrade exited $RC: $OUT"; }
+    trip_start=$(date +%s)
+    run "$SV" rollback --yes
+    if [[ $RC -ne 0 ]]; then
+      failed=$((failed + 1))
+      log "ROLLBACK FAILED in round trip $n (exit $RC): $(tail -n 5 <<<"$OUT" | tr '\n' ' ')"
+      journalctl --no-pager -u supavise.service | tail -40 >&2
+      fail "round trip $n: the rollback exited $RC"
+    fi
+    [[ $($SV --version) == *v0.0.1* ]] || fail "round trip $n: the rollback left $($SV --version)"
+    wait_daemon
+    wait_status "$REF" ACTIVE_HEALTHY 180; wait_status "$REF2" ACTIVE_HEALTHY 180
+    [[ $(marker) == rolled_back* ]] || fail "round trip $n: marker after the rollback: $(marker)"
+    # Whether the old daemon found the system cluster as it expects it, or restarted it (its log says so).
+    log "round trip $n: the old daemon restarted the system cluster $(journalctl --no-pager -u supavise.service --since "@$trip_start" | grep -c 'postgres settings changed; restarting the running cluster.*system') time(s)"
+  done
+  log "rollback round trips: $UPGRADE_E2E_ROLLBACK_LOOPS of $UPGRADE_E2E_ROLLBACK_LOOPS passed"
+  exit 0
+fi
 log "--check and --plan: read-only"
 run upgrade "$B/v2" --check
 [[ $RC -eq 0 && $OUT == *"installed v0.0.1, newest v0.0.2: update available"* ]] || fail "--check: $RC $OUT"

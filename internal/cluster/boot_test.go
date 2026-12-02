@@ -615,6 +615,11 @@ func TestMoveDivergedSetsDataAsideAndPrunes(t *testing.T) {
 		return d
 	}
 	sys, a := mk("system"), mk("aaaaaaaaaaaaaaaaaaaa")
+	// The record of a replica's setup goes with the data it described.
+	rec := filepath.Join(cfg.Paths().Project("aaaaaaaaaaaaaaaaaaaa"), "replica.json")
+	if err := os.WriteFile(rec, []byte("{}"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	if err := os.MkdirAll(cfg.Paths().Project("empty"), 0o700); err != nil { // a project directory with no data
 		t.Fatal(err)
 	}
@@ -640,6 +645,9 @@ func TestMoveDivergedSetsDataAsideAndPrunes(t *testing.T) {
 	}
 	if _, err := os.Stat(old); !os.IsNotExist(err) {
 		t.Error("a diverged directory older than keep_diverged_days was kept")
+	}
+	if _, err := os.Stat(rec); !os.IsNotExist(err) {
+		t.Error("the replica record of a project whose data was set aside is still there")
 	}
 	// The name is taken the next time at the same epoch: a number is added.
 	if err := os.MkdirAll(sys, 0o700); err != nil {

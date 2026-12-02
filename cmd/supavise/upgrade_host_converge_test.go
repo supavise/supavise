@@ -7,8 +7,11 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/supavise/supavise/internal/config"
+	"github.com/supavise/supavise/internal/nodeupgrade"
+	"github.com/supavise/supavise/internal/units"
 )
 
 // stubBinary writes a shell script that stands for the supavise binary: it records its arguments in
@@ -102,5 +105,121 @@ func TestConvergeWithoutASwap(t *testing.T) {
 	h, _, _ = stubHost(bin)
 	if err := h.Converge(context.Background()); err == nil || !strings.Contains(err.Error(), "supavise system converge") {
 		t.Errorf("err = %v", err)
+	}
+}
+
+// recSup records the order of what the handover does to the node.
+type recSup struct {
+	units.Supervisor
+	events *[]string
+}
+
+func (r recSup) Stop(_ context.Context, unit string) error {
+	*r.events = append(*r.events, "stop "+unit)
+	return nil
+}
+
+// Before the old daemon starts, the system cluster's files name the Postgres release it expects and the
+// cluster is stopped, with the daemon stopped first: the old daemon then finds nothing to restart.
+func TestPutSystemClusterBackRewritesTheFilesAndStopsTheClusterAfterTheDaemon(t *testing.T) {
+	cfg := config.Default()
+	cfg.StateDir = t.TempDir()
+	files := units.FilesFor(cfg, units.Spec{Service: config.SvcPostgres, Ref: config.SystemRef})
+	art := cfg.Paths().Artifacts()
+	write := func(tag string) {
+		if err := os.MkdirAll(filepath.Dir(files.Run), 0o750); err != nil {
+			t.Fatal(err)
+		}
+		run := "#!/bin/sh\nexec " + art + "/postgres/" + tag + "/bin/postgres -D /d\n"
+		env := "LD_LIBRARY_PATH=\"" + art + "/postgres/" + tag + "/lib\"\nPGDATA=\"/d\"\n"
+		if err := os.WriteFile(files.Run, []byte(run), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(files.Env, []byte(env), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var events []string
+	h := &nodeHost{cfg: cfg, out: &bytes.Buffer{}, errw: &bytes.Buffer{},
+		supervisor: recSup{events: &events},
+		stopDaemon: func(context.Context) error { events = append(events, "stop daemon"); return nil }}
+
+	write("17.12.0.006-r0")
+	if err := h.putSystemClusterBack(context.Background(), "17.11.0.004-r1"); err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Join(events, ", "); got != "stop daemon, stop supavise-postgres@system.service" {
+		t.Fatalf("events: %s", got)
+	}
+	for _, f := range []string{files.Run, files.Env} {
+		b, _ := os.ReadFile(f)
+		if !strings.Contains(string(b), "/postgres/17.11.0.004-r1/") || strings.Contains(string(b), "17.12.0.006") {
+			t.Errorf("%s: %s", f, b)
+		}
+	}
+	if fi, _ := os.Stat(files.Run); fi.Mode().Perm() != 0o700 {
+		t.Errorf("the launcher's mode is %v", fi.Mode().Perm())
+	}
+
+	// Nothing to do when the cluster already runs the release, or the release is not known.
+	events = nil
+	if err := h.putSystemClusterBack(context.Background(), "17.11.0.004-r1"); err != nil || len(events) != 0 {
+		t.Fatalf("the same release: %v, %v", err, events)
+	}
+	write("17.12.0.006-r0")
+	if err := h.putSystemClusterBack(context.Background(), ""); err != nil || len(events) != 0 {
+		t.Fatalf("an unknown release: %v, %v", err, events)
+	}
+	// No launcher (a held cluster): the daemon is not stopped.
+	if err := os.Remove(files.Run); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(files.Env); err != nil {
+		t.Fatal(err)
+	}
+	if err := h.putSystemClusterBack(context.Background(), "17.11.0.004-r1"); err != nil || len(events) != 0 {
+		t.Fatalf("no launcher: %v, %v", err, events)
+	}
+}
+
+// seqSup answers Status with the states in order, then the last one again.
+type seqSup struct {
+	units.Supervisor
+	states []units.State
+	n      int
+}
+
+func (s *seqSup) Status(context.Context, string) (units.Status, error) {
+	st := s.states[min(s.n, len(s.states)-1)]
+	s.n++
+	return units.Status{State: st, Since: time.Now()}, nil
+}
+
+func waitSystemPostgres(t *testing.T, states ...units.State) (*seqSup, error) {
+	t.Helper()
+	cfg := config.Default()
+	cfg.StateDir = t.TempDir()
+	files := units.FilesFor(cfg, units.Spec{Service: config.SvcPostgres, Ref: config.SystemRef})
+	if err := os.MkdirAll(filepath.Dir(files.Run), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	run := "#!/bin/sh\nexec " + cfg.Paths().Artifacts() + "/postgres/17.12.0.006-r0/bin/postgres\n"
+	if err := os.WriteFile(files.Run, []byte(run), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	sup := &seqSup{states: states}
+	h := &nodeHost{cfg: cfg, out: &bytes.Buffer{}, errw: &bytes.Buffer{}}
+	err := h.waitService(context.Background(), sup, nil, nodeupgrade.ServiceMove{Service: config.SvcPostgres, From: "17.11.0.004-r1", To: "17.12.0.006-r0"})
+	return sup, err
+}
+
+// A unit that is failed between its stop and its start (a service that exits nonzero on SIGTERM) is
+// not a failed upgrade; one that stays failed is.
+func TestWaitServiceToleratesTheFailedStateBetweenAStopAndAStart(t *testing.T) {
+	if sup, err := waitSystemPostgres(t, units.StateFailed, units.StateActive); err != nil || sup.n != 2 {
+		t.Fatalf("failed once: %v after %d looks", err, sup.n)
+	}
+	if _, err := waitSystemPostgres(t, units.StateFailed); err == nil || !strings.Contains(err.Error(), "failed on") {
+		t.Fatalf("failed twice in a row: %v", err)
 	}
 }

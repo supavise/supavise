@@ -400,6 +400,15 @@ func (a *NodeAgent) Ensure(ctx context.Context, spec peerapi.InstanceSpec) (peer
 	if held := a.recorded(ref); held != "" {
 		return peerapi.InstanceStatus{}, fmt.Errorf("%w: this node holds the replica %s of %s already", lifecycle.ErrInvalidState, held, ref)
 	}
+	// A directory that holds a cluster refuses every setup (lifecycle.ErrClusterExists), so a request
+	// that would be recorded first leaves a failed record behind, and the record then refuses every
+	// later replica of the project here ("holds the replica ... already") until someone removes it.
+	// That happened to the replica a promotion had just turned into the primary: the leader's replica
+	// controller, which had not yet seen the home move, asked this node for the instance it no longer
+	// had (the promotion deletes the record), and the node recorded a setup that could only fail.
+	if _, err := os.Stat(filepath.Join(a.o.Cfg.Paths().PostgresData(ref), "PG_VERSION")); err == nil {
+		return peerapi.InstanceStatus{}, fmt.Errorf("%w: the data directory of %s here holds a cluster, and no replica of it is recorded; nothing is set up over it", lifecycle.ErrInvalidState, ref)
+	}
 	if a.o.Admit != nil {
 		if err := a.o.Admit(ctx, p, spec.Identifier, a.backupBytes(ctx, spec)); err != nil {
 			var ce *lifecycle.CapacityError
