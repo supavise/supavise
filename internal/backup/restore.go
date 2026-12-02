@@ -284,6 +284,9 @@ func (s *Service) restoreAsNew(ctx context.Context, plan *RestorePlan, src *secr
 	req := lifecycle.CreateRequest{
 		Name: "restore of " + plan.Source, Region: "local", Ref: plan.TargetRef,
 		DBPassword: k.DBPassword, Seed: s.Seeder(plan), Keys: &k,
+		// The source's signing keys are not copied (a private key belongs to the project it was made for, and a token of
+		// the source must not open the new project): the new project gets a key of its own of the same shape.
+		Signing: lifecycle.SigningChoice(src),
 	}
 	if mp := plan.Manifest.Project; mp != nil {
 		req.Name = mp.Name + " (restored)"

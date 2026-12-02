@@ -52,13 +52,16 @@ type keyPair struct{ label, old, new string }
 type credentialSwap struct {
 	literals        []keyPair
 	parentJWTSecret string
-	jwtSecret       keyPair
-	branchByRole    map[string]string // anon, service_role -> the branch's legacy key
+	// parentKeys verifies the tokens the parent's signing keys made (they are not HS256 with the secret).
+	parentKeys   *secrets.ProjectKeys
+	jwtSecret    keyPair
+	branchByRole map[string]string // anon, service_role -> the branch's legacy key
 }
 
 func newCredentialSwap(parent, branch *secrets.ProjectKeys) *credentialSwap {
 	cs := &credentialSwap{
 		parentJWTSecret: parent.JWTSecret,
+		parentKeys:      parent,
 		jwtSecret:       keyPair{"jwt_secret", parent.JWTSecret, branch.JWTSecret},
 		branchByRole:    map[string]string{secrets.RoleAnon: branch.AnonKey, secrets.RoleServiceRole: branch.ServiceRoleKey},
 	}
@@ -135,7 +138,7 @@ func (c *credentialSwap) rewrite(s string) (string, []string) {
 	// or kept in a note): valid against the parent whatever it says in exp.
 	if c.parentJWTSecret != "" && strings.Contains(s, "eyJ") {
 		s = jwtLike.ReplaceAllStringFunc(s, func(tok string) string {
-			role := parentSignedRole(tok, c.parentJWTSecret)
+			role := parentSignedRole(tok, c.parentKeys, c.parentJWTSecret)
 			repl, ok := c.branchByRole[role]
 			if !ok || repl == "" {
 				return tok
@@ -151,12 +154,15 @@ func (c *credentialSwap) rewrite(s string) (string, []string) {
 	return s, labels
 }
 
-// parentSignedRole returns the role claim of tok when it is an HS256 JWT signed with secret
-// (whatever its expiry), "" otherwise.
-func parentSignedRole(tok, secret string) string {
-	claims := jwt.MapClaims{}
-	_, err := jwt.NewParser(jwt.WithValidMethods([]string{jwt.SigningMethodHS256.Alg()}), jwt.WithoutClaimsValidation()).
-		ParseWithClaims(tok, claims, func(*jwt.Token) (any, error) { return []byte(secret), nil })
+// parentSignedRole returns the role claim of tok when it is a JWT that one of the parent's trusted keys made
+// (HS256 with the JWT secret, or a signing key of the parent), whatever its expiry; "" otherwise. keys may be
+// nil, which is a parent in legacy mode.
+func parentSignedRole(tok string, keys *secrets.ProjectKeys, secret string) string {
+	var set *secrets.SigningSet
+	if keys != nil {
+		set = keys.Signing
+	}
+	claims, _, err := set.Verify(tok, secret, jwt.WithoutClaimsValidation())
 	if err != nil {
 		return ""
 	}

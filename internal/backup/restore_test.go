@@ -188,6 +188,19 @@ func (e *testEnv) storeBase(t *testing.T, ref, src string, stop time.Time, keys 
 			b, _ := e.sec.Seal([]byte(v))
 			sealed[n] = b
 		}
+		// The signing keys of a project that has them are rows of its secrets like the rest.
+		rows, err := keys.SigningSecrets()
+		if err != nil {
+			t.Fatal(err)
+		}
+		for n, v := range rows {
+			b, _ := e.sec.Seal(v)
+			sealed[n] = b
+		}
+		if keys.InertSecret != "" {
+			b, _ := e.sec.Seal([]byte(keys.InertSecret))
+			sealed[secrets.NameInertSecret] = b
+		}
 		if err := e.svc.writeSecretsFile(ctx, &m, sealed); err != nil {
 			t.Fatal(err)
 		}
@@ -365,6 +378,44 @@ func TestRestoreAsNewProjectKeysAndRequest(t *testing.T) {
 	}
 }
 
+// A restore into a new project never copies the source's signing keys: the new project gets a key of its own of the
+// same algorithm, and the new JWT secret it is given stays trusted for its anon and service_role keys. A source that
+// signs with its JWT secret makes a legacy project.
+func TestRestoreAsNewGetsSigningKeysOfItsOwn(t *testing.T) {
+	for name, c := range map[string]struct {
+		alg  string
+		want string
+	}{"es256": {secrets.AlgES256, "es256"}, "rs256": {secrets.AlgRS256, "rs256"}, "legacy": {"", "legacy"}} {
+		t.Run(name, func(t *testing.T) {
+			e := newTestEnv(t)
+			ctx := context.Background()
+			src := e.addProject(t, testRef)
+			if c.alg != "" {
+				if err := src.UseNewSigningKey(testRef, c.alg, e.now); err != nil {
+					t.Fatal(err)
+				}
+			}
+			e.storeBase(t, testRef, fakeDataDir(t), e.now.Add(-time.Hour), src)
+			fm := &fakeManager{e: e, dataDir: filepath.Join(t.TempDir(), "restored")}
+			e.svc.opt.Manager = fm
+			if _, err := e.svc.RestoreWith(ctx, testRef, e.now.Add(-time.Minute), testRef2, RestoreOptions{}); err != nil {
+				t.Fatal(err)
+			}
+			req := fm.created[0]
+			if req.Signing != c.want {
+				t.Errorf("CreateRequest.Signing = %q, want %q", req.Signing, c.want)
+			}
+			// The keys that travel with the request are the source's as the backup holds them; the engine drops signing keys
+			// that were made for another project (lifecycle.Engine.Create), so a token of the source never opens the copy.
+			for _, r := range req.Keys.Signing.Records() {
+				if r.Ref == testRef2 {
+					t.Errorf("a record of the new project was made by the restore: %s", r.ID)
+				}
+			}
+		})
+	}
+}
+
 func TestRestoreInPlaceNeedsForce(t *testing.T) {
 	e := newTestEnv(t)
 	ctx := context.Background()
@@ -411,6 +462,56 @@ func TestRestoreInPlaceMovesOldDataAside(t *testing.T) {
 	}
 	if b, _ := os.ReadFile(filepath.Join(asides[0], "PG_VERSION")); string(b) != "old" {
 		t.Errorf("aside copy = %q", b)
+	}
+}
+
+// An in-place restore brings the data back and nothing of the registry: the signing keys the project has now stay, so
+// a key that was revoked or deleted after the backup does not come back, and tokens issued since stay valid.
+func TestRestoreInPlaceLeavesTheSigningKeysAlone(t *testing.T) {
+	e := newTestEnv(t)
+	ctx := context.Background()
+	keys := e.addProject(t, testRef)
+	if err := keys.UseNewSigningKey(testRef, secrets.AlgES256, e.now); err != nil {
+		t.Fatal(err)
+	}
+	e.storeBase(t, testRef, fakeDataDir(t), e.now.Add(-time.Hour), keys)
+	// After the backup the project rotated to a new key: the registry holds rows the backup does not.
+	plan, err := secrets.MigrateLegacy(testRef, secrets.AlgRS256, e.now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	next := *keys
+	next.Signing = plan.Set
+	rows, err := next.SigningSecrets()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, pt := range rows {
+		sealed, _ := e.sec.Seal(pt)
+		if err := e.reg.PutSecret(ctx, testRef, name, sealed); err != nil {
+			t.Fatal(err)
+		}
+	}
+	before, err := e.reg.GetSecrets(ctx, testRef)
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, filepath.Join(e.svc.opt.DataDir(testRef), "PG_VERSION"), []byte("old"))
+	e.svc.opt.Manager = &fakeManager{e: e}
+	if _, err := e.svc.RestoreWith(ctx, testRef, e.now, "", RestoreOptions{Force: true}); err != nil {
+		t.Fatal(err)
+	}
+	after, err := e.reg.GetSecrets(ctx, testRef)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(after) != len(before) {
+		t.Fatalf("the restore changed the registry's secrets: %d rows before, %d after", len(before), len(after))
+	}
+	for name, b := range before {
+		if string(after[name]) != string(b) {
+			t.Errorf("the restore changed %s", name)
+		}
 	}
 }
 
