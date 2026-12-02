@@ -273,3 +273,29 @@ type roundTripFunc func(*http.Request) (*http.Response, error)
 func (f roundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
 
 func itoa(n int) string { return strconv.Itoa(n) }
+
+// A replica's node takes a change of the key set the same way: the file is rewritten and the running
+// PostgREST gets SIGUSR2; a unit that is not running only starts on the new file.
+func TestStartReplicaAPITakesAChangedKeySet(t *testing.T) {
+	ctx := context.Background()
+	pl, sup, p, _ := signalPlane(t, units.StateActive, false)
+	id := registry.ReplicaIdentifier(p.Ref, "us-east-1", "abc123")
+	target := ReplicaTarget{Identifier: id, Project: p, Keys: signingKeysOf(t, p.Ref, "rotated")}
+	if err := pl.StartReplicaAPI(ctx, target); err != nil {
+		t.Fatal(err)
+	}
+	if len(sup.signals) != 1 || !strings.HasSuffix(sup.signals[0], syscall.SIGUSR2.String()) {
+		t.Fatalf("a changed key file did not reload the replica's PostgREST: %v %v", sup.calls, sup.signals)
+	}
+	// The same keys again change nothing.
+	sup.signals, sup.calls = nil, nil
+	if err := pl.StartReplicaAPI(ctx, target); err != nil || len(sup.signals) != 0 {
+		t.Fatalf("signals %v err %v", sup.signals, err)
+	}
+	// A project that leaves the key set removes the file and the unit's secret changes, which the supervisor reports as a change.
+	pl, sup, p, _ = signalPlane(t, units.StateInactive, false)
+	target = ReplicaTarget{Identifier: registry.ReplicaIdentifier(p.Ref, "us-east-1", "abc123"), Project: p, Keys: signingKeysOf(t, p.Ref, "rotated")}
+	if err := pl.StartReplicaAPI(ctx, target); err != nil || len(sup.signals) != 0 {
+		t.Fatalf("a stopped replica was signalled: %v %v", sup.signals, err)
+	}
+}
