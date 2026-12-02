@@ -78,14 +78,12 @@ if git fetch --no-tags origin main 2>/dev/null; then
   prev_ref=$(git merge-base HEAD FETCH_HEAD 2>/dev/null || git rev-parse FETCH_HEAD)
 fi
 git worktree add --detach "$work/prev" "$prev_ref" >/dev/null
-# The previous release keeps this checkout's Postgres pin: the case is about the services that move, and a
-# Postgres that differs makes the rollback to the previous daemon restart the system cluster at that
-# daemon's start, where its restart races the restarts of the shared services that require it (a stop job
-# that systemd cancels, fixed in units.Systemd.Stop of this checkout and not in a daemon of an earlier release).
-# upgrade-smoke.sh covers a Postgres that moves.
-pg=$(awk '/^  postgres:/{print $2}' internal/versions/versions.yaml)
-pins "$work/prev/internal/versions/versions.yaml" "$out/prev.versions.yaml" \
-  "auth=$OLD_AUTH" "postgrest=$OLD_REST" "pgmeta=$OLD_META" "storage=$OLD_STORAGE" "postgres=$pg"
+# The previous release keeps its own Postgres pin: the daemon of an earlier release restarts the system
+# cluster when it starts after a rollback that has to put another Postgres back. UPGRADE_E2E_PREV_PG=this
+# gives it this checkout's pin instead (a node whose releases pin the same Postgres).
+pins_prev=("auth=$OLD_AUTH" "postgrest=$OLD_REST" "pgmeta=$OLD_META" "storage=$OLD_STORAGE")
+[[ ${UPGRADE_E2E_PREV_PG:-prev} == this ]] && pins_prev+=("postgres=$(awk '/^  postgres:/{print $2}' internal/versions/versions.yaml)")
+pins "$work/prev/internal/versions/versions.yaml" "$out/prev.versions.yaml" "${pins_prev[@]}"
 cp "$out/prev.versions.yaml" "$work/prev/internal/versions/versions.yaml"
 build "$work/prev" v0.0.1 "$out/prev"
 
