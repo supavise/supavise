@@ -132,6 +132,10 @@ type Host interface {
 
 	// AppliedMigrations reads the registry migrations applied.
 	AppliedMigrations(ctx context.Context) ([]string, error)
+	// ProjectsPastLegacyKeys lists the refs of the projects whose signing keys left the legacy JWT secret
+	// (another key in use, or the legacy secret revoked). The release a rollback goes back to cannot
+	// run them.
+	ProjectsPastLegacyKeys(ctx context.Context) ([]string, error)
 	// PreviousRelease returns the kept release before current, and the record of current when
 	// the node kept one (nil otherwise); prev is nil when there is nothing to go back to.
 	PreviousRelease(ctx context.Context, current string) (prev, cur *Record, err error)

@@ -1160,3 +1160,26 @@ func TestProjectKeysJSONCarriesTheSigningKeys(t *testing.T) {
 		t.Error("the other side would render another GOTRUE_JWT_KEYS")
 	}
 }
+
+// LeftLegacy is what a rollback to a release without signing keys has to refuse.
+func TestSigningSetLeftLegacy(t *testing.T) {
+	now := time.Now()
+	k, err := NewProjectKeys("aaaaaaaaaaaaaaaaaaaa", now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if k.Signing.LeftLegacy() {
+		t.Fatal("legacy mode left legacy")
+	}
+	if err := k.UseNewSigningKey("aaaaaaaaaaaaaaaaaaaa", AlgES256, now); err != nil {
+		t.Fatal(err)
+	}
+	if !k.Signing.LeftLegacy() {
+		t.Fatal("an asymmetric key in use did not leave legacy")
+	}
+	k2, _ := NewProjectKeys("bbbbbbbbbbbbbbbbbbbb", now)
+	k2.Signing = nil
+	if k2.Signing.LeftLegacy() {
+		t.Fatal("nil set left legacy")
+	}
+}

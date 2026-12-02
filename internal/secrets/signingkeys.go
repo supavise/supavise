@@ -415,6 +415,20 @@ func (s *SigningSet) LegacyTrusted() bool {
 	return s.byID[s.legacy].rec.Status.Trusted()
 }
 
+// LeftLegacy reports whether the project's tokens no longer depend on the legacy JWT secret alone: a key
+// other than the legacy secret is in use, or the legacy secret is revoked. A release that does not know
+// signing keys cannot run such a project, because it renders the JWT secret alone and would trust the
+// revoked secret again.
+func (s *SigningSet) LeftLegacy() bool {
+	if !s.Migrated() {
+		return false
+	}
+	if u := s.InUse(); u != nil && !u.Legacy {
+		return true
+	}
+	return !s.LegacyTrusted()
+}
+
 // AsymmetricInUse reports whether the key that signs is asymmetric. Only then can Auth issue ID
 // tokens, and only then does the gateway mint JWTs for the opaque API keys.
 func (s *SigningSet) AsymmetricInUse() bool {

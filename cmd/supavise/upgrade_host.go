@@ -34,6 +34,7 @@ import (
 	"github.com/supavise/supavise/internal/notice"
 	"github.com/supavise/supavise/internal/procutil"
 	"github.com/supavise/supavise/internal/registry"
+	"github.com/supavise/supavise/internal/secrets"
 	"github.com/supavise/supavise/internal/selfupdate"
 	"github.com/supavise/supavise/internal/units"
 )
@@ -1170,6 +1171,60 @@ func netMoves(ups []registry.Upgrade) []nodeupgrade.ProjectMove {
 // AppliedMigrations implements nodeupgrade.Host.
 func (h *nodeHost) AppliedMigrations(ctx context.Context) ([]string, error) {
 	return registry.AppliedMigrations(ctx, h.registryDSN(ctx))
+}
+
+// ProjectsPastLegacyKeys implements nodeupgrade.Host: it unseals each project's signing key records with
+// the node's master key and lists the projects that left the legacy JWT secret.
+func (h *nodeHost) ProjectsPastLegacyKeys(ctx context.Context) ([]string, error) {
+	reg, err := registry.OpenExisting(ctx, h.registryDSN(ctx)+" pool_max_conns=2")
+	if err != nil {
+		return nil, err
+	}
+	defer reg.Close()
+	rows, err := reg.ListProjects(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var sec *secrets.AESGCM
+	var out []string
+	for _, p := range rows {
+		sealed, err := reg.GetSecrets(ctx, p.Ref)
+		if err != nil {
+			return nil, err
+		}
+		plain := map[string]string{}
+		for name, blob := range sealed {
+			if !strings.HasPrefix(name, secrets.NamePrefixSigningKey) && name != secrets.NameSigningMeta {
+				continue
+			}
+			if sec == nil {
+				body, err := os.ReadFile(h.cfg.KeyPath)
+				if err != nil {
+					return nil, fmt.Errorf("master key: %w", err)
+				}
+				if sec, err = secrets.Load(body); err != nil {
+					return nil, err
+				}
+			}
+			pt, err := sec.Open(blob)
+			if err != nil {
+				return nil, fmt.Errorf("project %s: %w", p.Ref, err)
+			}
+			plain[name] = string(pt)
+		}
+		if len(plain) == 0 {
+			continue
+		}
+		k := secrets.KeysFromMap(plain)
+		if k.SigningErr != nil {
+			return nil, fmt.Errorf("project %s: %w", p.Ref, k.SigningErr)
+		}
+		if k.Signing.LeftLegacy() {
+			out = append(out, p.Ref)
+		}
+	}
+	sort.Strings(out)
+	return out, nil
 }
 
 // PreviousRelease implements nodeupgrade.Host.

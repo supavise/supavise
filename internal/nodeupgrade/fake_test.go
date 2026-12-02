@@ -90,6 +90,8 @@ type fakeHost struct {
 	statusErr     error
 	applied       []string
 	appliedErr    error
+	pastLegacy    []string
+	pastLegacyErr error
 	revertErr     error
 	endFails      int // EndUpgrade fails this many times, then succeeds
 	restoreErr    error
@@ -229,6 +231,10 @@ func (f *fakeHost) Cleanup(_ context.Context, keep int, current string) {
 
 func (f *fakeHost) AppliedMigrations(context.Context) ([]string, error) {
 	return f.applied, f.appliedErr
+}
+
+func (f *fakeHost) ProjectsPastLegacyKeys(context.Context) ([]string, error) {
+	return f.pastLegacy, f.pastLegacyErr
 }
 
 func (f *fakeHost) PreviousRelease(context.Context, string) (*Record, *Record, error) {

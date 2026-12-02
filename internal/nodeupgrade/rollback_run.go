@@ -11,7 +11,7 @@ import (
 // Rollback is `supavise rollback`: it puts the node back on the previous kept release, binary and
 // shared-service pins, and the projects that the current release's upgrade moved back on the
 // releases they ran. It refuses (exit status 2) when there is no previous release, when its kept
-// binary is not the one that was kept, and when the registry has been migrated past what that
+// binary is not the one that was kept, when a project signs with a key other than the legacy JWT secret or revoked that secret (the older release would trust the revoked secret again), and when the registry has been migrated past what that
 // release expects (CheckRollback). A failure after it started is exit status 4: there is no
 // release further back to go to.
 func Rollback(ctx context.Context, h Host, o Options) error {
@@ -35,6 +35,11 @@ func Rollback(ctx context.Context, h Host, o Options) error {
 	}
 	if err := CheckRollback(prev, applied); err != nil {
 		return refused("%v", err)
+	}
+	if refs, err := h.ProjectsPastLegacyKeys(ctx); err != nil {
+		return refused("cannot read the projects' signing keys: %v", err)
+	} else if len(refs) > 0 {
+		return refused("%d project(s) signs with a key other than the legacy JWT secret, or revoked it: %s. %s does not know signing keys, so it would trust the revoked secret again and refuse the tokens of the new key. Put the keys back first: restore the system cluster from its pre-upgrade base backup by hand (as for a registry migrated past the release), or make the projects use the legacy secret again, which hosted Supabase and Supavise do not offer", len(refs), refList(refs), prev.Version)
 	}
 
 	var moves []ProjectMove

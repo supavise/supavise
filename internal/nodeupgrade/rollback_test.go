@@ -88,11 +88,13 @@ func TestRollbackRefusals(t *testing.T) {
 		setup func(h *fakeHost, o *Options)
 		want  string
 	}{
-		"no previous release":       {func(h *fakeHost, o *Options) { h.prev = nil }, "no previous release is kept"},
-		"registry migrated past it": {func(h *fakeHost, o *Options) { h.applied = migsV2 }, "restore the system cluster from its pre-upgrade base backup"},
-		"registry unreadable":       {func(h *fakeHost, o *Options) { h.appliedErr = errBoom }, "cannot read the registry's migrations"},
-		"an upgrade is running":     {func(h *fakeHost, o *Options) { h.node.Running = &Running{PID: 9, Phase: "services"} }, "an upgrade is running"},
-		"declined":                  {func(h *fakeHost, o *Options) { o.Yes, h.confirm = false, false }, "nothing was changed"},
+		"no previous release":        {func(h *fakeHost, o *Options) { h.prev = nil }, "no previous release is kept"},
+		"registry migrated past it":  {func(h *fakeHost, o *Options) { h.applied = migsV2 }, "restore the system cluster from its pre-upgrade base backup"},
+		"a project rotated its keys": {func(h *fakeHost, o *Options) { h.pastLegacy = []string{"aaaaaaaaaaaaaaaaaaaa"} }, "aaaaaaaaaaaaaaaaaaaa"},
+		"signing keys unreadable":    {func(h *fakeHost, o *Options) { h.pastLegacyErr = errBoom }, "cannot read the projects' signing keys"},
+		"registry unreadable":        {func(h *fakeHost, o *Options) { h.appliedErr = errBoom }, "cannot read the registry's migrations"},
+		"an upgrade is running":      {func(h *fakeHost, o *Options) { h.node.Running = &Running{PID: 9, Phase: "services"} }, "an upgrade is running"},
+		"declined":                   {func(h *fakeHost, o *Options) { o.Yes, h.confirm = false, false }, "nothing was changed"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			h := rollbackHost()
