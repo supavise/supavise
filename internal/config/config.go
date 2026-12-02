@@ -58,6 +58,8 @@ type Config struct {
 	Fleet     Fleet     `toml:"fleet"`
 	Functions Functions `toml:"functions"`
 	Branching Branching `toml:"branching"`
+	Auth      Auth      `toml:"auth"`
+	Projects  Projects  `toml:"projects"`
 	GitHub    GitHub    `toml:"github"`
 	Upgrade   Upgrade   `toml:"upgrade"`
 	Alerts    Alerts    `toml:"alerts"`
@@ -233,6 +235,12 @@ func (c *Config) Validate() error {
 		return err
 	}
 	if err := c.Branching.validate(); err != nil {
+		return err
+	}
+	if err := c.Auth.validate(); err != nil {
+		return err
+	}
+	if err := c.Projects.validate(); err != nil {
 		return err
 	}
 	if err := c.GitHub.validate(); err != nil {
