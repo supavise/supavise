@@ -18,9 +18,11 @@ import {
   draining,
   FakeError,
   FakeRuntime,
+  genKey,
   REF_A,
   REF_B,
   signJWT,
+  signWithKey,
   silent,
   writeBundle,
   writeFunction,
@@ -180,6 +182,64 @@ Deno.test('verify_jwt checks the token against the secret of the project in the 
   }
 })
 
+Deno.test('verify_jwt verifies against the JWKS of a project with signing keys, with no network', async () => {
+  const f = await fixture()
+  const key = await genKey('ES256', 'es-key-1')
+  const exp = Math.floor(Date.now() / 1000) + 60
+  // The network is off: any fetch would throw, and the check must not need one.
+  const realFetch = globalThis.fetch
+  globalThis.fetch = () => Promise.reject(new Error('the main service made a request'))
+  try {
+    // A project that has signing keys: a version 2 file, the legacy secret still trusted.
+    await writeProject(f.root, REF_A, SECRET_A, {}, {}, { jwks: [key.jwk] })
+    const asym = await signWithKey(key, { role: 'authenticated', exp })
+    const viaBearer = await f.handle(req('/hello', REF_A, { authorization: `Bearer ${asym}` }))
+    assertEquals(viaBearer.status, 200)
+    // The proxy's minted JWT for an opaque key comes in sb-api-key and verifies the same way.
+    const viaProxy = await f.handle(
+      req('/hello', REF_A, { authorization: 'Bearer sb_secret_x', 'sb-api-key': asym }),
+    )
+    assertEquals(viaProxy.status, 200)
+    const legacyOk = await f.handle(req('/hello', REF_A, { authorization: `Bearer ${f.anonA}` }))
+    assertEquals(legacyOk.status, 200)
+
+    // A key that is not in the JWKS gets the asymmetric error.
+    const stranger = await signWithKey(await genKey('ES256', 'es-key-1'), { exp })
+    const refused = await f.handle(req('/hello', REF_A, { authorization: `Bearer ${stranger}` }))
+    assertEquals(refused.status, 401)
+    assertEquals(refused.headers.get('sb-error-code'), 'UNAUTHORIZED_ASYMMETRIC_JWT')
+
+    // The legacy secret revoked: the file says so (an empty legacy secret) and legacy tokens stop at once.
+    await writeProject(f.root, REF_A, 'inert-secret-0123456789012345678901', {}, {}, {
+      legacySecret: '',
+      jwks: [key.jwk],
+    })
+    const legacy = await f.handle(req('/hello', REF_A, { authorization: `Bearer ${f.anonA}` }))
+    assertEquals(legacy.status, 401)
+    assertEquals(legacy.headers.get('sb-error-code'), 'UNAUTHORIZED_LEGACY_JWT')
+    const stillOk = await f.handle(req('/hello', REF_A, { authorization: `Bearer ${asym}` }))
+    assertEquals(stillOk.status, 200)
+
+    // A function that does not verify still gets SUPABASE_JWKS in its worker, and never a secret.
+    await writeProject(
+      f.root,
+      REF_A,
+      SECRET_A,
+      {},
+      { SUPABASE_JWKS: JSON.stringify({ keys: [key.jwk] }) },
+      { jwks: [key.jwk] },
+    )
+    const open = await f.handle(req('/open', REF_A))
+    assertEquals(open.status, 200)
+    const vars = Object.fromEntries(f.rt.created[f.rt.created.length - 1].envVars)
+    assertEquals(JSON.parse(vars.SUPABASE_JWKS).keys[0].kid, 'es-key-1')
+    for (const v of Object.values(vars)) assertFalse(String(v).includes(SECRET_A))
+  } finally {
+    globalThis.fetch = realFetch
+    await f.cleanup()
+  }
+})
+
 Deno.test('a function deployed without verify_jwt takes any caller, and OPTIONS is never checked', async () => {
   const f = await fixture()
   try {
@@ -273,6 +333,9 @@ Deno.test('workerEnv and workerPermissions', () => {
     Object.fromEntries(
       workerEnv('s', {
         jwtSecret: 'x',
+        legacySecret: 'x',
+        jwks: [],
+        hmacKeys: {},
         supabase: { SUPABASE_URL: 'u' },
         secrets: { supabase_x: '1', K: 'v' },
       }),

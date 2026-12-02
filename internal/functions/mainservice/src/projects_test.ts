@@ -43,9 +43,48 @@ Deno.test('containedPath keeps a path inside its base', () => {
 Deno.test('parseProjectEnv and parseMeta check their shape', () => {
   assertEquals(
     parseProjectEnv('{"jwt_secret":"s","supabase":{"A":"1"},"secrets":{"B":"2"}}'),
-    { jwtSecret: 's', supabase: { A: '1' }, secrets: { B: '2' } },
+    {
+      jwtSecret: 's',
+      legacySecret: 's',
+      jwks: [],
+      hmacKeys: {},
+      supabase: { A: '1' },
+      secrets: { B: '2' },
+    },
   )
-  assertEquals(parseProjectEnv('{"jwt_secret":"s"}'), { jwtSecret: 's', supabase: {}, secrets: {} })
+  assertEquals(parseProjectEnv('{"jwt_secret":"s"}'), {
+    jwtSecret: 's',
+    legacySecret: 's',
+    jwks: [],
+    hmacKeys: {},
+    supabase: {},
+    secrets: {},
+  })
+  // Version 2: the legacy secret, the JWKS and the project's own HS256 keys are separate fields.
+  assertEquals(
+    parseProjectEnv(
+      '{"version":2,"jwt_secret":"inert","legacy_secret":"","jwks":{"keys":[{"kid":"k","kty":"EC"}]},"hs256_keys":{"h":"AAAA"}}',
+    ),
+    {
+      jwtSecret: 'inert',
+      legacySecret: '',
+      jwks: [{ kid: 'k', kty: 'EC' }],
+      hmacKeys: { h: 'AAAA' },
+      supabase: {},
+      secrets: {},
+    },
+  )
+  // A version 2 file that lacks what it promises, or a version this service does not know, is
+  // refused instead of being read as "nothing verifies" or "only the secret".
+  for (
+    const bad of [
+      '{"version":2,"jwt_secret":"s"}',
+      '{"version":2,"jwt_secret":"s","legacy_secret":"s"}',
+      '{"version":2,"jwt_secret":"s","legacy_secret":"s","jwks":{"keys":[1]},"hs256_keys":{}}',
+      '{"version":2,"jwt_secret":"s","legacy_secret":"s","jwks":{"keys":[]},"hs256_keys":{"h":1}}',
+      '{"version":3,"jwt_secret":"s","legacy_secret":"s","jwks":{"keys":[]},"hs256_keys":{}}',
+    ]
+  ) assertEquals(parseProjectEnv(bad), null, bad)
   assertEquals(parseProjectEnv('{"supabase":{}}'), null)
   assertEquals(parseProjectEnv('{"jwt_secret":"s","secrets":{"B":2}}'), null)
   assertEquals(parseProjectEnv('nope'), null)

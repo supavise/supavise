@@ -1,0 +1,43 @@
+{
+  "ES256": {
+    "jwks": {
+      "keys": [
+        {
+          "alg": "ES256",
+          "crv": "P-256",
+          "ext": true,
+          "key_ops": [
+            "verify"
+          ],
+          "kid": "4d8278dc-e00a-45dc-82a0-193c36e09c13",
+          "kty": "EC",
+          "use": "sig",
+          "x": "Nk83tLWjx2aqsCnIf0Zg7t_UeyiRojZlWPISVJmktT0",
+          "y": "kQpyWnO68VtH0_UL7cgVf0yRIxTQNkYKO6pR7bxp05M"
+        }
+      ]
+    },
+    "legacy_secret": "xdOwe8Ic5ozB1zmPL9UbLlM3DjCR5lZHAEXHKmmE",
+    "token": "eyJhbGciOiJFUzI1NiIsImtpZCI6IjRkODI3OGRjLWUwMGEtNDVkYy04MmEwLTE5M2MzNmUwOWMxMyIsInR5cCI6IkpXVCJ9.eyJleHAiOjQxMDI0NDQ4MDAsImlhdCI6MSwiaXNzIjoic3VwYWJhc2UiLCJyZWYiOiJhYWFhYWFhYWFhYWFhYWFhYWFhYSIsInJvbGUiOiJzZXJ2aWNlX3JvbGUifQ.xK5JA-o7UwvI9FC3KEwPx5AVO_bk-0pSWinvAG0pbdnrl1aLQBY20yPJzKRME7FkN2aJfVg_vWnvEyGXsWiVkg"
+  },
+  "RS256": {
+    "jwks": {
+      "keys": [
+        {
+          "alg": "RS256",
+          "e": "AQAB",
+          "ext": true,
+          "key_ops": [
+            "verify"
+          ],
+          "kid": "90e5718d-786e-4521-b709-6f3ac76732bb",
+          "kty": "RSA",
+          "n": "_VE3MP8LZKOCa2jhcdFbULywsdHm84qBGR16Kb7Kpdm1NI9guQXeludqbZCTSHi6P8Y5oh8QpoPRke7vfvBK2zDj4SIqeLKfYvmhnDW3ewvWY5KldH8tdtEbuoegVN6GmKQG8uCn2PGPE7Xep0Cc-sILoHQ31PmC58W_6Fx-9IUecxEDt6-MtGPH0d39cJ3rs7PExnwOmyfhfCQLcWsx5_Zpyt8cAYi2d81hZxnh5BhIOi8sVINFfliolYEkHCyOJYaF1O1JcHEEE2ESf-gRySHzBKzGRIEGRYNNlxc5PgGNHveKef1tSFMc1tekacBHLStsvK_MgXIPtCgFiehosQ",
+          "use": "sig"
+        }
+      ]
+    },
+    "legacy_secret": "MtXgqSGInBiENOh3H6qWgo5ZTfdNWodu8xEGRFzA",
+    "token": "eyJhbGciOiJSUzI1NiIsImtpZCI6IjkwZTU3MThkLTc4NmUtNDUyMS1iNzA5LTZmM2FjNzY3MzJiYiIsInR5cCI6IkpXVCJ9.eyJleHAiOjQxMDI0NDQ4MDAsImlhdCI6MSwiaXNzIjoic3VwYWJhc2UiLCJyZWYiOiJhYWFhYWFhYWFhYWFhYWFhYWFhYSIsInJvbGUiOiJzZXJ2aWNlX3JvbGUifQ.20aA8PoySDFsR08umq80H3neT-1vg3aI44HqgJ1BElATfZgMDuGNz5wLvquqDi3NkunSo2Gzd93CQ11odayHn516KDh924F5mLMCMHjLt84XiRsdn_68NRDiFUXDdPMo5amDRzStzaiR92brPBXdEsxqOi2UDQSeg3C6n39-NxlZV9JQ7h6GQ_ovz39B8K78vjDqVDoI03bfa_i7GY7vapnHC4ptF6u9AksD6TeMsubRsqdDDrCnLL98LKVLZnmDsvlh8YVeXYDQTu3h8oIsbJUhF3f_1d7kLMgqJ0n7o2yX4k1TARdLdQU40TzHeAfg3ejeouPw2CC29cYUE8J9DA"
+  }
+}

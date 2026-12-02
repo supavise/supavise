@@ -1,6 +1,6 @@
 // Helpers for the tests: signing JWTs and laying out a functions root.
 
-import type { FunctionMeta, Runtime, RuntimeErrors, Worker, WorkerOptions } from './types.ts'
+import type { FunctionMeta, Jwk, Runtime, RuntimeErrors, Worker, WorkerOptions } from './types.ts'
 
 const enc = new TextEncoder()
 
@@ -28,6 +28,54 @@ export async function signJWT(
   return `${h}.${p}.${b64url(sig)}`
 }
 
+/** A signing key pair for the tests: the private key signs, the JWK is what the project's JWKS lists. */
+export interface TestKey {
+  alg: 'ES256' | 'RS256'
+  kid: string
+  privateKey: CryptoKey
+  /** The public JWK as the JWKS serves it: kid, alg, use, key_ops verify. */
+  jwk: Jwk
+}
+
+export async function genKey(alg: 'ES256' | 'RS256', kid: string): Promise<TestKey> {
+  const pair = await crypto.subtle.generateKey(
+    alg === 'ES256' ? { name: 'ECDSA', namedCurve: 'P-256' } : {
+      name: 'RSASSA-PKCS1-v1_5',
+      modulusLength: 2048,
+      publicExponent: new Uint8Array([1, 0, 1]),
+      hash: 'SHA-256',
+    },
+    true,
+    ['sign', 'verify'],
+  )
+  const { ext: _ext, ...jwk } = await crypto.subtle.exportKey('jwk', pair.publicKey)
+  return {
+    alg,
+    kid,
+    privateKey: pair.privateKey,
+    jwk: { ...jwk, kid, alg, use: 'sig', key_ops: ['verify'] },
+  }
+}
+
+/** Signs claims with an asymmetric test key; header overrides the alg and kid the key would give. */
+export async function signWithKey(
+  key: TestKey,
+  claims: Record<string, unknown>,
+  header: Record<string, unknown> = {},
+): Promise<string> {
+  const h = b64url(
+    enc.encode(JSON.stringify({ alg: key.alg, typ: 'JWT', kid: key.kid, ...header })),
+  )
+  const p = b64url(enc.encode(JSON.stringify(claims)))
+  const algo = key.alg === 'ES256'
+    ? { name: 'ECDSA', hash: 'SHA-256' }
+    : { name: 'RSASSA-PKCS1-v1_5' }
+  const sig = new Uint8Array(
+    await crypto.subtle.sign(algo, key.privateKey, enc.encode(`${h}.${p}`)),
+  )
+  return `${h}.${p}.${b64url(sig)}`
+}
+
 export const REF_A = 'aaaaaaaaaaaaaaaaaaaa'
 export const REF_B = 'bbbbbbbbbbbbbbbbbbbb'
 
@@ -38,13 +86,22 @@ export async function writeProject(
   jwtSecret: string,
   secrets: Record<string, string> = {},
   supabase: Record<string, string> = {},
+  /** Writes a version 2 file with these keys instead of the version 1 file. */
+  keys?: { legacySecret?: string; jwks?: Jwk[]; hs256Keys?: Record<string, string> },
 ): Promise<void> {
   await Deno.mkdir(`${root}/${ref}/functions/.gen`, { recursive: true })
   await Deno.writeTextFile(
     `${root}/${ref}/functions-env.json`,
     JSON.stringify({
-      version: 1,
+      version: keys ? 2 : 1,
       jwt_secret: jwtSecret,
+      ...(keys
+        ? {
+          legacy_secret: keys.legacySecret ?? jwtSecret,
+          jwks: { keys: keys.jwks ?? [] },
+          hs256_keys: keys.hs256Keys ?? {},
+        }
+        : {}),
       supabase: { SUPABASE_URL: `http://${ref}.api.test`, ...supabase },
       secrets,
     }),
