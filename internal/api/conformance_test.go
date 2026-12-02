@@ -195,6 +195,7 @@ func TestImplementedRoutesMatchSpec(t *testing.T) {
 		{key: "PATCH /platform/projects/{ref}/config/storage", body: map[string]any{"fileSizeLimit": 2097152}, check: want("fileSizeLimit", 2097152)},
 		{key: "GET /v1/projects/{ref}/config/database/postgres"},
 		{key: "PUT /v1/projects/{ref}/config/database/postgres", body: map[string]any{"statement_timeout": "10s"}, check: want("statement_timeout", "10s")},
+		{key: "PATCH /v1/projects/{ref}/config/database/postgres", body: map[string]any{"work_mem": "32MB"}, check: want("work_mem", "32MB")},
 		{key: "PATCH /v1/projects/{ref}/database/password", body: map[string]any{"password": "long-enough-password"}, check: want("message", "Successfully updated database password")},
 		{key: "PATCH /platform/projects/{ref}/db-password", body: map[string]any{"password": "long-enough-password-2"}},
 		{key: "PATCH /platform/projects/{ref}/config/secrets", body: map[string]any{"jwt_secret": "ROLL", "change_tracking_id": "conformance"}, check: want("message", "Successfully updated JWT secret")},

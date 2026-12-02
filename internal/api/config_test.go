@@ -279,6 +279,25 @@ func TestPostgresConfig(t *testing.T) {
 	}
 }
 
+// PATCH on the Postgres config merges a partial body like PUT; the stub of the spec would answer 200 and store nothing.
+func TestPostgresConfigPatchIsStored(t *testing.T) {
+	f := newFixture(t)
+	url := "/v1/projects/" + testRef + "/config/database/postgres"
+	f.mustDo("PUT", url, map[string]any{"statement_timeout": "10s"}, 200)
+	rec := f.mustDo("PATCH", url, map[string]any{"work_mem": "16MB"}, 200)
+	validateAgainstSpec(t, "PATCH /v1/projects/{ref}/config/database/postgres", rec.Body.Bytes())
+	if rec.Header().Get("X-Supavise-Stub") != "" {
+		t.Fatal("PATCH is answered by the stub")
+	}
+	got := bodyMap(t, f.mustDo("GET", url, nil, 200))
+	if got["work_mem"] != "16MB" || got["statement_timeout"] != "10s" {
+		t.Fatalf("work_mem = %v, statement_timeout = %v", got["work_mem"], got["statement_timeout"])
+	}
+	if len(f.mgr.applied) == 0 || f.mgr.applied[len(f.mgr.applied)-1] != testRef+" postgres" {
+		t.Fatalf("the cluster was not told: %v", f.mgr.applied)
+	}
+}
+
 // The four settings the specs gained later are validated, saved, applied and read back like the
 // others, by the CLI's v1 route and in the v2 config with the dots of their names written as underscores.
 func TestPostgresConfigAutovacuumAndExtensionSettings(t *testing.T) {

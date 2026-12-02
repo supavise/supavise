@@ -42,6 +42,7 @@ func (s *Server) routesConfig(add func(string, handlerFunc)) {
 	// Postgres.
 	add("GET /v1/projects/{ref}/config/database/postgres", s.getPostgres)
 	add("PUT /v1/projects/{ref}/config/database/postgres", s.putPostgres)
+	add("PATCH /v1/projects/{ref}/config/database/postgres", s.putPostgres)
 }
 
 // ---- PostgREST -------------------------------------------------------------------
