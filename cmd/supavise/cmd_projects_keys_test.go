@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
+	"github.com/spf13/cobra"
 
 	"github.com/supavise/supavise/internal/secrets"
 )
@@ -107,6 +108,128 @@ func TestProjectKeysFromFilesRefusals(t *testing.T) {
 		k, err := projectKeysFromFiles(keysTestRef, time.Now(), c.secret, c.anon, c.svcFl)
 		if err == nil || !strings.Contains(err.Error(), c.want) || k != nil {
 			t.Errorf("%s: keys %v, err %v, want an error containing %q", c.name, k, err, c.want)
+		}
+	}
+}
+
+func genKeyFile(t *testing.T, alg string) (path string, rec secrets.SigningKeyRecord) {
+	t.Helper()
+	rec, err := secrets.GenerateSigningKey(keysTestRef, alg, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return writeKeyFile(t, string(rec.PrivateJWK)), rec
+}
+
+func TestSigningKeyFromFile(t *testing.T) {
+	for _, alg := range []string{secrets.AlgES256, secrets.AlgRS256} {
+		path, gen := genKeyFile(t, alg)
+		rec, err := signingKeyFromFile(keysTestRef, path, time.Now())
+		if err != nil {
+			t.Fatalf("%s: %v", alg, err)
+		}
+		if rec.Algorithm != alg || rec.ID != gen.ID {
+			t.Errorf("%s: imported %s %s, want the key's own kid %s", alg, rec.Algorithm, rec.ID, gen.ID)
+		}
+		// It makes a project's first key in use, with the legacy secret kept previously used.
+		k, err := secrets.NewProjectKeys(keysTestRef, time.Now())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := k.UseSigningKey(keysTestRef, rec, time.Now()); err != nil {
+			t.Fatalf("%s: %v", alg, err)
+		}
+		if k.Signing.InUse().ID != rec.ID || k.Signing.Legacy().Status != secrets.SigningPreviouslyUsed {
+			t.Errorf("%s: the key is not in use with the legacy secret previously used", alg)
+		}
+	}
+	for name, c := range map[string]struct{ content, want string }{
+		"not json":        {"nope", "not a JSON object"},
+		"no kty":          {`{"alg":""}`, "kty"},
+		"public key only": {`{"kty":"EC","crv":"P-256","x":"AA","y":"AA"}`, "--signing-key-file"},
+		"EdDSA":           {`{"kty":"OKP","crv":"Ed25519","x":"AA","d":"AA"}`, "EdDSA signing keys are not available"},
+	} {
+		if _, err := signingKeyFromFile(keysTestRef, writeKeyFile(t, c.content), time.Now()); err == nil || !strings.Contains(err.Error(), c.want) {
+			t.Errorf("%s: %v, want an error containing %q", name, err, c.want)
+		}
+	}
+	if _, err := signingKeyFromFile(keysTestRef, filepath.Join(t.TempDir(), "nope"), time.Now()); err == nil || !strings.Contains(err.Error(), "--signing-key-file") {
+		t.Errorf("missing file: %v", err)
+	}
+}
+
+func TestAlgorithmOfJWK(t *testing.T) {
+	for in, want := range map[string]string{
+		`{"kty":"EC","crv":"P-256"}`:         secrets.AlgES256,
+		`{"kty":"RSA"}`:                      secrets.AlgRS256,
+		`{"kty":"oct","k":"x"}`:              secrets.AlgHS256,
+		`{"kty":"RSA","alg":"RS256"}`:        secrets.AlgRS256,
+		`{"kty":"EC","alg":"ES256","d":"x"}`: secrets.AlgES256,
+	} {
+		if got, err := algorithmOfJWK([]byte(in)); err != nil || got != want {
+			t.Errorf("%s: %q %v, want %q", in, got, err, want)
+		}
+	}
+}
+
+// trustedKeysFromFile takes the Management API's list as `curl .../signing-keys` saved it, or a JWKS, and leaves out
+// what hosted cannot give: revoked keys, the legacy secret and shared secrets have no public key to trust.
+func TestTrustedKeysFromFile(t *testing.T) {
+	_, a := genKeyFile(t, secrets.AlgES256)
+	_, b := genKeyFile(t, secrets.AlgRS256)
+	_, c := genKeyFile(t, secrets.AlgES256)
+	list := `{"keys":[
+	  {"id":"` + a.ID + `","algorithm":"ES256","status":"in_use","public_jwk":` + string(a.PublicJWK) + `},
+	  {"id":"` + b.ID + `","algorithm":"RS256","status":"previously_used","public_jwk":` + string(b.PublicJWK) + `},
+	  {"id":"` + c.ID + `","algorithm":"ES256","status":"revoked","public_jwk":` + string(c.PublicJWK) + `},
+	  {"id":"3e0d1b6a-6b4f-4a5b-9d0e-0c1d2e3f4a5b","algorithm":"HS256","status":"previously_used","public_jwk":null}]}`
+	keys, err := trustedKeysFromFile(writeKeyFile(t, list))
+	if err != nil || len(keys) != 2 {
+		t.Fatalf("list: %d keys, %v", len(keys), err)
+	}
+	keys, err = trustedKeysFromFile(writeKeyFile(t, `{"keys":[`+string(a.PublicJWK)+`]}`))
+	if err != nil || len(keys) != 1 {
+		t.Fatalf("jwks: %d keys, %v", len(keys), err)
+	}
+	for name, c := range map[string]struct{ content, want string }{
+		"not a list":        {`{"x":1}`, `{"keys"`},
+		"private key":       {`{"keys":[` + string(a.PrivateJWK) + `]}`, "private material"},
+		"nothing to trust":  {`{"keys":[{"id":"x","status":"revoked","public_jwk":null}]}`, "no public key to trust"},
+		"key not an object": {`{"keys":[1]}`, "not an object"},
+	} {
+		if _, err := trustedKeysFromFile(writeKeyFile(t, c.content)); err == nil || !strings.Contains(err.Error(), c.want) {
+			t.Errorf("%s: %v, want an error containing %q", name, err, c.want)
+		}
+	}
+}
+
+func TestSigningKeysCommandTree(t *testing.T) {
+	var sk *cobra.Command
+	for _, c := range projectsCmd.Commands() {
+		if c.Name() == "signing-keys" {
+			sk = c
+		}
+	}
+	if sk == nil {
+		t.Fatal("projects has no signing-keys command")
+	}
+	have := map[string]bool{}
+	for _, c := range sk.Commands() {
+		have[c.Name()] = true
+	}
+	for _, name := range []string{"list", "migrate", "create", "rotate", "standby", "previously-used", "revoke", "delete", "trust", "export-jwks"} {
+		if !have[name] {
+			t.Errorf("signing-keys has no %s command", name)
+		}
+	}
+	for _, c := range projectsCmd.Commands() {
+		if c.Name() != "create" {
+			continue
+		}
+		for _, f := range []string{"signing-keys", "signing-key-file", "trusted-jwks-file"} {
+			if c.Flags().Lookup(f) == nil {
+				t.Errorf("projects create has no --%s", f)
+			}
 		}
 	}
 }

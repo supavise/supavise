@@ -21,10 +21,6 @@ func (s *Server) routesUnsupported(add func(string, handlerFunc)) {
 	add("GET /v1/projects/{ref}/ssl-enforcement", s.refuse(http.StatusBadRequest, sslMsg))
 	add("PUT /v1/projects/{ref}/ssl-enforcement", s.refuse(http.StatusBadRequest, sslMsg))
 
-	// JWT signing keys: a project signs its tokens with the JWT secret (HS256), so no key has an id. The rest of
-	// the signing-keys routes and the JWT secret change are in jwt_secret.go.
-	add("GET /v1/projects/{ref}/config/auth/signing-keys/{id}", s.refuse(http.StatusNotFound, "Signing key not found."))
-
 	// Third-party auth integrations (Clerk, Auth0, Firebase and others): the services of a node accept the
 	// project's own JWTs only, and Supavise has no code that hands a JWKS to them. The page is not hidden
 	// (it could be built, and hosted offers it to every project): the list is empty, which is true, and an

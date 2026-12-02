@@ -40,8 +40,9 @@ func (s *Server) storageCall(ctx context.Context, p *registry.Project, keys *sec
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}
-	req.Header.Set("Authorization", "Bearer "+keys.ServiceRoleKey)
-	req.Header.Set("apikey", keys.ServiceRoleKey)
+	svcKey := serviceKey(keys, p.Ref, s.now())
+	req.Header.Set("Authorization", "Bearer "+svcKey)
+	req.Header.Set("apikey", svcKey)
 	req.Header.Set("X-Forwarded-Host", s.cfg.ProjectHost(p.Ref))
 	resp, err := s.hc.Do(req)
 	if err != nil {

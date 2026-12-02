@@ -302,6 +302,11 @@ func (s *Service) doCreate(ctx context.Context, j *createJob) (string, error) {
 		// Realtime limits, non-sizing Postgres settings), not on defaults; a reset keeps its own.
 		req.SettingsFrom = j.parent.Ref
 	}
+	if !j.recreate {
+		// The branch's keys are its own: a key of the parent's algorithm in use when the parent signs with one, the
+		// branch's JWT secret kept for its anon and service_role keys. A parent in legacy mode makes a legacy branch.
+		req.Signing = s.signingShape(ctx, j.parent.Ref)
+	}
 	method := MethodSchema
 	var stats *CloneStats
 	var reason string
@@ -507,6 +512,16 @@ func (s *Service) cloneParent(ctx context.Context, parentRef, method, dstData st
 	}
 	c := &cloner{method: method, log: s.log}
 	return c.Clone(ctx, cloneSource{DSN: dsn}, dstData)
+}
+
+// signingShape is the CreateRequest.Signing of a branch of parent; empty (the node's choice) when the parent's keys
+// cannot be read.
+func (s *Service) signingShape(ctx context.Context, parent string) string {
+	pk, err := s.eng.Keys(ctx, parent)
+	if err != nil {
+		return ""
+	}
+	return lifecycle.SigningChoice(pk)
 }
 
 // createFromBackup is the fallback for with_data: restore the parent's latest base backup

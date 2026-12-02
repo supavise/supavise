@@ -400,7 +400,7 @@ curl -fsS -m 30 -X POST -H "apikey: $OLD_ANON" -H 'Content-Type: application/jso
 log "the reverse direction: the same dumps from the new project, restored into a third"
 THIRD_REF=$(rand_ref)
 host_alias "$THIRD_REF"
-supavise projects create --name third --size micro --ref "$THIRD_REF" --json >/dev/null || fail "creating the third project"
+supavise projects create --name third --size micro --ref "$THIRD_REF" --signing-keys legacy --json >/dev/null || fail "creating the third project"
 THIRD_PW=$(project_field "$THIRD_REF" 'd["keys"]["db_password"]' --show-keys)
 THIRD_DB_URL="postgresql://postgres.$THIRD_REF:$THIRD_PW@127.0.0.1:$P_SESSION/postgres?sslmode=disable"
 for ((i = 0; i < 60; i++)); do
@@ -421,6 +421,8 @@ tq() { psql "$THIRD_DB_URL" -Atc "$1"; }
 [[ $(tq 'select count(*) from public.todos') == 10 && $(tq 'select count(*) from auth.users') == 2 && $(tq 'select public.add_numbers(2, 3)') == 5 ]] || fail "the third project does not hold what the second held"
 
 # ---- the legacy JWT secret as Studio changes it, and the pgsodium root key ---------------------
+# The third project signs with its legacy JWT secret (--signing-keys legacy): a project with signing keys cannot change that
+# secret through config/secrets (the call is a 409 that says to rotate to a standby key and revoke the legacy key).
 log "PATCH /platform/projects/{ref}/config/secrets on the third project, then the pgsodium key"
 THIRD_OLD_ANON=$(project_field "$THIRD_REF" 'd["keys"]["anon_key"]' --show-keys)
 third_rest() { curl -s -o /dev/null -w '%{http_code}' -m 30 -H "apikey: $1" "http://$THIRD_REF.api.$SUPAVISE_DOMAIN/rest/v1/todos?select=id&done=eq.true"; }

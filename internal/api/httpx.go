@@ -1,6 +1,7 @@
 package api
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -83,6 +84,21 @@ func decode(r *http.Request, dst any) error {
 		return nil
 	}
 	if err := json.Unmarshal(b, dst); err != nil {
+		return errf(http.StatusBadRequest, "invalid request body: %v", err)
+	}
+	return nil
+}
+
+// decodeStrict is decode for a body whose schema has no other members (additionalProperties: false):
+// a member the type does not have is a 400, not ignored.
+func decodeStrict(r *http.Request, dst any) error {
+	b, err := io.ReadAll(http.MaxBytesReader(nil, r.Body, maxBody))
+	if err != nil {
+		return errf(http.StatusBadRequest, "failed to read request body: %v", err)
+	}
+	dec := json.NewDecoder(bytes.NewReader(b))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(dst); err != nil {
 		return errf(http.StatusBadRequest, "invalid request body: %v", err)
 	}
 	return nil

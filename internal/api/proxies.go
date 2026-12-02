@@ -248,8 +248,9 @@ func (s *Server) adminProxy(svc string, m proxyRoute) handlerFunc {
 		} else if ct := r.Header.Get("Content-Type"); ct != "" {
 			req.Header.Set("Content-Type", ct)
 		}
-		req.Header.Set("Authorization", "Bearer "+keys.ServiceRoleKey)
-		req.Header.Set("apikey", keys.ServiceRoleKey)
+		svcKey := serviceKey(keys, p.Ref, s.now())
+		req.Header.Set("Authorization", "Bearer "+svcKey)
+		req.Header.Set("apikey", svcKey)
 		if svc == upStorage {
 			req.Header.Set("X-Forwarded-Host", s.cfg.ProjectHost(p.Ref))
 		}

@@ -21,7 +21,6 @@ func TestHostedOnlyFeaturesAreRefused(t *testing.T) {
 		// Studio matches this text to render a disabled switch instead of an error.
 		{"GET", p + "/ssl-enforcement", 400, "not allowed to configure SSL enforcements"},
 		{"PUT", p + "/ssl-enforcement", 400, "not allowed to configure SSL enforcements"},
-		{"GET", p + "/config/auth/signing-keys/11111111-2222-4333-8444-555555555555", 404, "Signing key not found"},
 		{"POST", p + "/config/auth/third-party-auth", 400, "third-party auth"},
 		{"GET", p + "/config/auth/third-party-auth/11111111-2222-4333-8444-555555555555", 404, "not found"},
 		{"DELETE", p + "/config/auth/third-party-auth/11111111-2222-4333-8444-555555555555", 404, "not found"},

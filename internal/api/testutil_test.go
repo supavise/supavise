@@ -52,6 +52,10 @@ type fakeManager struct {
 	// jwtSecrets records "ref:secret" for every SetJWTSecret; jwtErr is what it returns.
 	jwtSecrets []string
 	jwtErr     error
+	// signing is each project's signing keys (nil: legacy mode); signing_keys_fake_test.go has the
+	// SigningKeyManager methods that change them.
+	signing map[string]*secrets.SigningSet
+	sign    fakeSigningConfig
 	// hook, when set, runs inside Pause, Resume and Delete before they act.
 	hook func(op string, ctx context.Context)
 	// restores receives one record per finished restore; gate, when set, holds Run until it is
@@ -86,7 +90,7 @@ func (m *fakeManager) observe(op string, ctx context.Context) {
 }
 
 func newFakeManager(reg registry.Registry, sec secrets.Secrets) *fakeManager {
-	return &fakeManager{reg: reg, sec: sec, dsn: "postgres://postgres:pw@127.0.0.1:1/postgres?connect_timeout=1", keys: map[string]*secrets.ProjectKeys{}, applyErr: map[projectconfig.Service]error{}, keyCalls: map[string]int{}}
+	return &fakeManager{reg: reg, sec: sec, dsn: "postgres://postgres:pw@127.0.0.1:1/postgres?connect_timeout=1", keys: map[string]*secrets.ProjectKeys{}, signing: map[string]*secrets.SigningSet{}, applyErr: map[projectconfig.Service]error{}, keyCalls: map[string]int{}}
 }
 
 func (m *fakeManager) addProject(t testing.TB, ref, name string, orgID int64, status registry.Status) *registry.Project {
@@ -233,6 +237,7 @@ func (m *fakeManager) Keys(_ context.Context, ref string) (*secrets.ProjectKeys,
 			}
 		}
 		kk := *k
+		kk.Signing = m.signing[ref]
 		loaded := secrets.KeysFromMap(extra)
 		kk.Records, kk.LegacyDisabled = loaded.Records, loaded.LegacyDisabled
 		return &kk, nil

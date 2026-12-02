@@ -223,32 +223,6 @@ func TestJWTSecretUpdateFailures(t *testing.T) {
 	})
 }
 
-// Studio offers "Change legacy JWT secret" only when the legacy signing key call fails, and
-// signing keys cannot be changed here: the stubs would report a key that nothing signs with.
-func TestSigningKeysAreNotOffered(t *testing.T) {
-	f := newFixture(t)
-	const keys = "/v1/projects/" + testRef + "/config/auth/signing-keys"
-	if rec := f.do("GET", keys+"/legacy", nil); rec.Code != 404 {
-		t.Fatalf("GET legacy signing key: %d %s", rec.Code, rec.Body)
-	}
-	for _, c := range []struct{ method, path string }{
-		{"POST", keys}, {"POST", keys + "/legacy"},
-		{"PATCH", keys + "/3e0d1b6a-6b4f-4a5b-9d0e-0c1d2e3f4a5b"}, {"DELETE", keys + "/3e0d1b6a-6b4f-4a5b-9d0e-0c1d2e3f4a5b"},
-	} {
-		rec := f.do(c.method, c.path, map[string]any{"algorithm": "ES256", "status": "standby"})
-		if rec.Code != 501 || !strings.Contains(rec.Body.String(), "legacy JWT secret") {
-			t.Errorf("%s %s: %d %s", c.method, c.path, rec.Code, rec.Body)
-		}
-	}
-	// The list stays what the spec-derived stub answers.
-	if rec := f.do("GET", keys, nil); rec.Code != 200 {
-		t.Errorf("GET signing keys: %d", rec.Code)
-	}
-	if rec := f.do("GET", "/v1/projects/zzzzzzzzzzzzzzzzzzzz/config/auth/signing-keys/legacy", nil); rec.Code != 404 {
-		t.Errorf("unknown project: %d", rec.Code)
-	}
-}
-
 func TestJWTSecretUpdateNeedsALifecycleThatCanDoIt(t *testing.T) {
 	f := newFixture(t)
 	f.srv.mgr = managerWithoutJWT{f.mgr}
