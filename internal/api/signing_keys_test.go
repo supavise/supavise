@@ -23,6 +23,7 @@ const (
 func skList(t *testing.T, f *fixture) []map[string]any {
 	t.Helper()
 	rec := f.mustDo("GET", skBase, nil, 200)
+	validateAgainstSpec(t, "GET /v1/projects/{ref}/config/auth/signing-keys", rec.Body.Bytes())
 	raw, _ := bodyMap(t, rec)["keys"].([]any)
 	if raw == nil {
 		t.Fatalf("keys is not a list: %s", rec.Body)
@@ -138,6 +139,12 @@ func TestSigningKeysLifecycle(t *testing.T) {
 		t.Helper()
 		rec := f.mustDo(method, path, body, want)
 		bodies = append(bodies, rec.Body.String())
+		// Studio and the CLI decode these strictly: every answer satisfies the spec's schema.
+		tmpl := strings.Replace(path, testRef, "{ref}", 1)
+		if i := strings.LastIndex(tmpl, "/"); !strings.HasSuffix(tmpl, "signing-keys") && !strings.HasSuffix(tmpl, "/legacy") {
+			tmpl = tmpl[:i] + "/{id}"
+		}
+		validateAgainstSpec(t, method+" "+tmpl, rec.Body.Bytes())
 		return bodyMap(t, rec)
 	}
 	legacy := do("POST", skBase+"/legacy", nil, 201)
