@@ -586,3 +586,31 @@ func TestOnlyABranchHoldsBackSwitchesAndAnErrorFailsThePlan(t *testing.T) {
 		t.Errorf("err = %v", err)
 	}
 }
+
+// CLI 3.4 writes auth.email.enabled and auth.sms.enabled for the provider switch; the older enable_signup is
+// the deprecated spelling. `enabled` wins when a layer sets both, and a [remotes.*] block is folded by itself.
+func TestProviderSwitchesInTheSpellingOfCLI34(t *testing.T) {
+	const ref = "refrefrefrefrefrefref"
+	p := plan(t, "[auth.email]\nenabled = false\n[auth.sms]\nenabled = true\n", ref, false, nil)
+	a := p.Patches[projectconfig.Auth]
+	if a["external_email_enabled"] != false || a["external_phone_enabled"] != true {
+		t.Fatalf("auth patch = %v", a)
+	}
+	if hasWarning(p, "auth.email.enabled") || hasWarning(p, "auth.sms.enabled") {
+		t.Fatalf("warnings = %v", p.Warnings)
+	}
+	// Both set: `enabled` wins.
+	p = plan(t, "[auth.email]\nenabled = false\nenable_signup = true\n", ref, false, nil)
+	if p.Patches[projectconfig.Auth]["external_email_enabled"] != false {
+		t.Fatalf("enabled did not win: %v", p.Patches[projectconfig.Auth])
+	}
+	// A remote block with only the legacy spelling overrides the top level's `enabled`.
+	p = plan(t, "[auth.email]\nenabled = false\n[remotes.prod]\nproject_id = \""+ref+"\"\n[remotes.prod.auth.email]\nenable_signup = true\n", ref, true, nil)
+	if p.Patches[projectconfig.Auth]["external_email_enabled"] != true {
+		t.Fatalf("remote layer: %v", p.Patches[projectconfig.Auth])
+	}
+	p = plan(t, "[auth.email]\nenable_signup = true\n[remotes.prod]\nproject_id = \""+ref+"\"\n[remotes.prod.auth.email]\nenabled = false\n", ref, true, nil)
+	if p.Patches[projectconfig.Auth]["external_email_enabled"] != false {
+		t.Fatalf("remote enabled: %v", p.Patches[projectconfig.Auth])
+	}
+}

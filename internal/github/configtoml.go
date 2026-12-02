@@ -134,6 +134,7 @@ func effectiveConfig(doc map[string]any, ref string) (map[string]any, string) {
 			base[k] = v
 		}
 	}
+	base = foldProviderSignup(base)
 	if match == nil {
 		return base, ""
 	}
@@ -143,7 +144,52 @@ func effectiveConfig(doc map[string]any, ref string) (map[string]any, string) {
 			over[k] = v
 		}
 	}
-	return deepMerge(base, over), name
+	return deepMerge(base, foldProviderSignup(over)), name
+}
+
+// foldProviderSignup rewrites auth.email.enabled and auth.sms.enabled, the spelling CLI 3.4 writes, as the
+// older enable_signup the planner maps, `enabled` winning when a layer sets both, as the CLI does. It
+// works on one layer (the top-level values, or one [remotes.*] block) so that a block that sets only the
+// legacy spelling is not overridden by the top-level `enabled`. The input is not changed.
+func foldProviderSignup(layer map[string]any) map[string]any {
+	auth, ok := layer["auth"].(map[string]any)
+	if !ok {
+		return layer
+	}
+	var newAuth map[string]any
+	for _, provider := range []string{"email", "sms"} {
+		t, ok := auth[provider].(map[string]any)
+		if !ok {
+			continue
+		}
+		v, ok := t["enabled"]
+		if !ok {
+			continue
+		}
+		if newAuth == nil {
+			newAuth = make(map[string]any, len(auth))
+			for k, x := range auth {
+				newAuth[k] = x
+			}
+		}
+		nt := make(map[string]any, len(t))
+		for k, x := range t {
+			if k != "enabled" {
+				nt[k] = x
+			}
+		}
+		nt["enable_signup"] = v
+		newAuth[provider] = nt
+	}
+	if newAuth == nil {
+		return layer
+	}
+	out := make(map[string]any, len(layer))
+	for k, x := range layer {
+		out[k] = x
+	}
+	out["auth"] = newAuth
+	return out
 }
 
 func deepMerge(a, b map[string]any) map[string]any {
@@ -728,8 +774,6 @@ func (p *planner) auth() {
 			maps = kept
 		}
 	}
-	p.get("auth.email.enabled")
-	p.get("auth.sms.enabled")
 	for _, m := range maps {
 		// Only the settings the schema has: a provider has no url unless it is a self-hosted one.
 		if _, known := projectconfig.AuthSchema.Field(m.key); !known {
