@@ -9,8 +9,8 @@ import (
 // (realtime.subscription) and writes it with an upsert whose ON CONFLICT clause names a unique
 // index. Tenant migration 20261027120000_hash_subscription_filters_index replaced that index
 // (subscription_id, entity, filters, action_filter, coalesce(selected_columns, '{}')) with one on
-// realtime.filters_hash(filters), and the releases from v2.149.0 on write the upsert against the
-// new one. Migrations only go forward, so a Realtime older than v2.149.0 that serves a project
+// realtime.filters_hash(filters), and the releases from v2.148.5 on write the upsert against the
+// new one. Migrations only go forward, so a Realtime older than v2.148.5 that serves a project
 // whose tenant already ran the migration finds no unique index that matches its ON CONFLICT
 // clause: every Postgres Changes subscribe fails. Broadcast and Presence use no such upsert and
 // are unaffected. Supavise does not run the migration's down step on a rollback: the tenant
@@ -18,9 +18,9 @@ import (
 // index can drop subscriptions whose filters outgrew it (realtime v2.181.0, the migration's down).
 // A rollback across the boundary is allowed and says so, with the statements that restore the
 // index; the pre-upgrade backup is the other way back.
-const realtimeFiltersHashFrom = "2.149.0"
+const realtimeFiltersHashFrom = "2.148.5"
 
-// realtimeVersion extracts "2.149.0" from a pin such as "realtime-v2.149.0-r0".
+// realtimeVersion extracts "2.148.5" from a pin such as "realtime-v2.148.5-r0".
 func realtimeVersion(tag string) string {
 	v := strings.TrimPrefix(tag, "realtime-")
 	v = strings.TrimPrefix(v, "v")

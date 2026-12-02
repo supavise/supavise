@@ -8,7 +8,9 @@ import (
 func TestRealtimeBeforeFiltersHash(t *testing.T) {
 	for tag, want := range map[string]bool{
 		"realtime-v2.143.3-r0": true,
-		"realtime-v2.148.9-r1": true,
+		"realtime-v2.148.4-r0": true,
+		"realtime-v2.148.5-r0": false, // the first release with the migration and the new upsert
+		"realtime-v2.148.6-r0": false,
 		"realtime-v2.149.0-r0": false,
 		"realtime-v2.181.0-r0": false,
 		"realtime-v2.9.0-r0":   true, // numeric, not lexical
