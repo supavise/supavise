@@ -38,6 +38,9 @@
 #   replica-read       a write through the primary's Data API is read from the replica's endpoint within the lag
 #                      budget; the replica refuses a write
 #   replica-ddl        a new table is served by the replica's endpoint (the schema reload)
+#   signing-keys       a rotation and a revoke of the project's JWT signing keys on n1 reach the replica on n2 (its
+#                      PostgREST reloads its key file): the new key's token is accepted there, the revoked key's refused
+#                      within the follow time; the planned moves below keep the key in use and the JWKS
 #   pooler             the pooler of n2 serves the replica (a standby) and the primary (through the forwarder)
 #   lb                 the project's load balancer host answers with the route it took
 # 4. Planned move of one project, with a continuous writer through n2's proxy
@@ -82,7 +85,7 @@ RESULTS_TITLE="Two-server release test"
 MULTI_FAKE_AWS=0                 # lib-checks.sh does not start the fake AWS service (the spike's fakeaws checks use it)
 export MULTI_FAKE_AWS
 FACT_PREFIX=replication
-CHECK_ORDER="incus services launch boot prep net install claim projects storage token join cluster follower-status replica-setup replica-shapes replica-read replica-ddl pooler lb project-switchover branch-follower project-failback branch-plan server-switchover server-failback hard-failover fenced rejoin upgrade-refused upgrade-leader upgrade-follower status-final follower-status-final"
+CHECK_ORDER="incus services launch boot prep net install claim projects storage token join cluster follower-status replica-setup replica-shapes replica-read replica-ddl signing-keys pooler lb project-switchover branch-follower project-failback branch-plan server-switchover server-failback hard-failover fenced rejoin upgrade-refused upgrade-leader upgrade-follower status-final follower-status-final"
 CHECK_ON_FAIL=on_fail
 
 # One prefix and one domain for the cluster: a joining server takes the leader's settings, and a domain left to the
@@ -173,6 +176,7 @@ c_install() {
   multi_push_tests n1
   multi_install n1 --claim-token-file /root/claim-token \
     --set failover.fencing=command --set failover.fence_command=/usr/local/lib/supavise-ci/fence.sh \
+    --set auth.signing_key_cooldown=off \
     --set "fleet.storage_s3_bucket=$S3_OBJECTS_BUCKET" --set "fleet.storage_s3_endpoint=http://$BRIDGE_IP:$S3_PORT" \
     --set fleet.storage_s3_region=us-east-1 --set fleet.storage_s3_force_path_style=true \
     || { tail -n 40 "$d/install.log"; fail "n1: install.sh --binary failed"; }
@@ -332,6 +336,52 @@ c_replica_ddl() {
   echo "# a new table was served by the replica's endpoint after $secs s"
 }
 
+c_signing_keys() {
+  needs replica-ddl
+  local ref ident t1 t2 k1 k2 sb kids0
+  ref=$(sget ref1) ident=$(sget ident1)
+  # A project made by this build starts with a key in use; a token it signs is accepted by the primary's services and by
+  # the read replica's PostgREST, which has its own key file.
+  k1=$(onl n1 sk_in_use "$ref")
+  kids0=$(onl n1 sk_kids "$ref")
+  t1=$(onl n1 sk_user_token "$ref")
+  [[ $(onl n1 sk_jwt_header "$t1" | cut -d' ' -f2) == "$k1" ]] || fail "$ref: a new token is not signed by the key in use $k1: $(onl n1 sk_jwt_header "$t1")"
+  onl n1 sk_wait_rest "$ref" "$ref" "$t1" accepted 20
+  onl n2 sk_wait_rest "$ident" "$ref" "$t1" accepted 30
+  [[ $(onl n2 sk_kids "$ref") == "$kids0" ]] || fail "$ref: the JWKS through n2's proxy differs from n1's"
+  # A standby key and a rotation: the replica follows the change (its PostgREST reloads its key file on SIGUSR2).
+  sb=$(onl n1 sk_change POST "$ref" "" '{"algorithm":"ES256","status":"standby"}' | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')
+  onl n1 sk_change PATCH "$ref" "/$sb" '{"status":"in_use"}' >/dev/null
+  k2=$(onl n1 sk_in_use "$ref")
+  [[ $k2 == "$sb" ]] || fail "$ref: the key in use is $k2, want $sb"
+  t2=$(onl n1 sk_user_token "$ref")
+  [[ $(onl n1 sk_jwt_header "$t2") == "ES256 $k2" ]] || fail "$ref: the token after the rotation: $(onl n1 sk_jwt_header "$t2")"
+  onl n1 sk_wait_rest "$ref" "$ref" "$t2" accepted 20
+  onl n2 sk_wait_rest "$ident" "$ref" "$t2" accepted 30
+  onl n2 sk_wait_rest "$ident" "$ref" "$t1" accepted 30
+  # Revoking the old key refuses its tokens on the primary at once and on the replica within the follow time.
+  onl n1 sk_change PATCH "$ref" "/$k1" '{"status":"revoked"}' >/dev/null
+  onl n1 sk_wait_rest "$ref" "$ref" "$t1" refused 10
+  onl n2 sk_wait_rest "$ident" "$ref" "$t1" refused 30
+  onl n2 sk_wait_rest "$ident" "$ref" "$t2" accepted 5
+  # What the planned moves below must keep: the key in use and the JWKS.
+  sset sk_in_use "$k2"
+  sset sk_kids "$(onl n1 sk_kids "$ref")"
+  echo "# a rotation and a revoke on n1 reached the replica on n2: the new key's token accepted, the revoked key's refused"
+}
+
+# sk_after_move NODE: the project's home is NODE: it signs with the same key in use, the JWKS is unchanged, and the tokens
+# signed before the move are accepted there.
+sk_after_move() {
+  local node=$1 ref t
+  [[ -e $WORK/state/kv/sk_in_use ]] || return 0
+  ref=$(sget ref1)
+  [[ $(onl "$node" sk_kids "$ref") == "$(sget sk_kids)" ]] || fail "$ref: the JWKS changed when the project moved to $node"
+  t=$(onl "$node" sk_user_token "$ref")
+  [[ $(onl "$node" sk_jwt_header "$t" | cut -d' ' -f2) == "$(sget sk_in_use)" ]] || fail "$ref: on $node the key in use is $(onl "$node" sk_jwt_header "$t"), want $(sget sk_in_use)"
+  onl "$node" sk_wait_rest "$ref" "$ref" "$t" accepted 30
+}
+
 c_pooler() {
   needs replica-setup
   local ref ident
@@ -376,6 +426,7 @@ project_move() {
   sleep 10
   writer_verdict "$run" "$ref" "$to"
   no_lost_rows "$run"
+  sk_after_move "$to"
   onl n1 data_intact "$ref" "$sha1"
   onl n2 data_intact "$ref" "$sha1"
   onl n1 primary_write "$ref" $((9100000000 + RANDOM))
@@ -738,6 +789,7 @@ check_snap replica-setup "read replicas of both projects reach ACTIVE_HEALTHY th
 check replica-shapes "GET databases and databases-statuses have the shapes Studio reads" c_replica_shapes
 check replica-read "a write on the primary is read from the replica's endpoint within the lag budget" c_replica_read
 check replica-ddl "a new table is served by the replica's endpoint" c_replica_ddl
+check signing-keys "a rotation and a revoke of the signing keys reach the replica; a revoked key's tokens are refused there" c_signing_keys
 check pooler "the pooler of n2 serves the replica and the primary" c_pooler
 check lb "the load balancer host routes a read" c_lb
 check_snap project-switchover "projects failover moves the project to n2 with no acknowledged row lost" c_project_switchover

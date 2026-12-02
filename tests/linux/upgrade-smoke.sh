@@ -227,6 +227,15 @@ log "release 4, the good one: the upgrade through the API"
 use_pins new
 restart_daemon
 wait_status "$REF" ACTIVE_HEALTHY 180
+# A project created by this build signs with its own key (JWT signing keys): the services of the upgrade must verify the
+# tokens it signed before, with the same key set. A build that has no signing keys (the checkout before they landed) skips.
+SK_JWKS_BEFORE=$(curl -sS -m 10 -H "Host: $REF.api.$SUPAVISE_DOMAIN" "http://127.0.0.1/auth/v1/.well-known/jwks.json" | json_get '",".join(sorted(k["kid"] for k in d["keys"]))' 2>/dev/null || true)
+SK_TOKEN_BEFORE=
+if [[ -n $SK_JWKS_BEFORE ]]; then
+  project_keys "$REF"
+  SK_TOKEN_BEFORE=$(curl -sS -m 30 -H "Host: $REF.api.$SUPAVISE_DOMAIN" -H "apikey: $PUB" -H 'Content-Type: application/json' \
+    -d "{\"email\":\"$USER_EMAIL\",\"password\":\"$USER_PASSWORD\"}" 'http://127.0.0.1/auth/v1/token?grant_type=password' | json_get 'd["access_token"]') || fail "sign-in before the upgrade"
+fi
 must 201 POST "/v1/projects/$REF/upgrade" '{"target_version":"17"}'
 TRACK=$(papi GET "/v1/projects/$REF/upgrade/status" | json_get 'd["databaseUpgradeStatus"]["status"]')
 [[ $TRACK == 0 || $TRACK == 1 ]] || fail "status right after the upgrade began: $TRACK"
@@ -240,6 +249,12 @@ runs_not "$REF" gotrue "$OLD_AUTH"
 runs_not "$REF" postgrest "$OLD_REST"
 [[ $(pg_pid "$REF") == "$PG_PID" ]] || fail "PostgreSQL was restarted"
 intact "$REF"
+if [[ -n $SK_JWKS_BEFORE ]]; then
+  [[ $(curl -sS -m 10 -H "Host: $REF.api.$SUPAVISE_DOMAIN" "http://127.0.0.1/auth/v1/.well-known/jwks.json" | json_get '",".join(sorted(k["kid"] for k in d["keys"]))') == "$SK_JWKS_BEFORE" ]] || fail "the upgrade changed the project's JWKS"
+  project_keys "$REF"
+  [[ $(curl -s -o /dev/null -w '%{http_code}' -m 30 -H "Host: $REF.api.$SUPAVISE_DOMAIN" -H "apikey: $PUB" -H "Authorization: Bearer $SK_TOKEN_BEFORE" "http://127.0.0.1/rest/v1/smoke_items?select=id") != 401 ]] || fail "PostgREST of the upgrade refuses a token the project signed before it"
+  [[ $(curl -s -o /dev/null -w '%{http_code}' -m 30 -H "Host: $REF.api.$SUPAVISE_DOMAIN" -H "apikey: $PUB" -H "Authorization: Bearer $SK_TOKEN_BEFORE" "http://127.0.0.1/auth/v1/user") == 200 ]] || fail "GoTrue of the upgrade refuses a token the project signed before it"
+fi
 ELIG=$(papi GET "/v1/projects/$REF/upgrade/eligibility")
 [[ $(json_get 'd["eligible"]' <<<"$ELIG") == False && $(json_get 'len(d["target_upgrade_versions"])' <<<"$ELIG") == 0 ]] || fail "still eligible after the upgrade: $ELIG"
 [[ $(papi GET "/v1/projects/$REF/database/backups" | json_get 'len(d["backups"])') -ge 2 ]] || fail "each upgrade attempt takes a base backup first"

@@ -472,6 +472,49 @@ wait_rest "$REF" "$PUB" after_rollback 200
 [[ $(reg "select count(*) from supavise.events where ref = '$REF' and kind = 'project.data_api_defaults_revoked'") == "$REVOKES" ]] || fail "$REF: a second revoke was recorded"
 [[ $(pg_pid "$REF") == "$PG_PID" && $(pg_pid "$REF2") == "$PG_PID2" ]] || fail "a project's PostgreSQL was restarted by the daemon's restart"
 
+# JWT signing keys (docs/design.md, "JWT signing keys"): a project that existed before the release migrates when the
+# daemon starts on it: its JWT secret stays the key in use, a new key waits on standby, and nothing a client holds
+# or a service runs changes. The previous release is the merge base, so it has no signing keys until this code is
+# on main: the checks run when the installed binary knows the command, and the rollback below checks that the
+# previous binary still runs the migrated project.
+log "signing keys: an existing project migrates on upgrade (legacy in use, a standby key), no token changes and no service restarts"
+SK_ON=0
+if supavise projects signing-keys list "$REF" --json >"$WORK/sk.json" 2>/dev/null; then
+  SK_ON=1
+  sk_ids() { supavise projects signing-keys list "$1" --json | json_get '",".join(sorted(k["id"] for k in d["keys"]))'; }
+  sk_states() { supavise projects signing-keys list "$1" --json | json_get '",".join(sorted(k["algorithm"] + ":" + k["status"] for k in d["keys"]))'; }
+  svc_pids() { systemctl show -p MainPID --value "supavise-gotrue@$1.service" "supavise-postgrest@$1.service" | tr '\n' ' '; }
+  for r in "$REF" "$REF2"; do
+    for ((i = 0; i < 60; i++)); do [[ $(sk_states "$r") == "ES256:standby,HS256:in_use" ]] && break; sleep 2; done
+    [[ $(sk_states "$r") == "ES256:standby,HS256:in_use" ]] || { journalctl --no-pager -u supavise.service | tail -40 >&2; fail "$r: after the upgrade the signing keys are $(sk_states "$r"), want the legacy secret in use and an ES256 key on standby"; }
+    [[ $(papi GET "/v1/projects/$r/config/auth/signing-keys/legacy" | json_get 'd["status"] + ":" + str(d["public_jwk"])') == "in_use:None" ]] || fail "$r: GET signing-keys/legacy after the migration"
+    # The JWKS advertises the standby key (so a verifier has it before it signs) and no shared secret.
+    [[ $(curl -sS -m 10 -H "Host: $r.api.$BASE" "http://127.0.0.1/auth/v1/.well-known/jwks.json" | json_get '",".join(sorted(k["kty"] + "/" + k["alg"] for k in d["keys"]))') == "EC/ES256" ]] || fail "$r: the JWKS after the migration"
+    # A user signs in as before: HS256, no kid, the token every service accepts.
+    project_keys "$r"
+    tok=$(curl -sS -m 30 -H "Host: $r.api.$BASE" -H "apikey: $PUB" -H 'Content-Type: application/json' \
+      -d "{\"email\":\"$USER_EMAIL\",\"password\":\"$USER_PASSWORD\"}" 'http://127.0.0.1/auth/v1/token?grant_type=password' | json_get 'd["access_token"]') || fail "$r: sign-in after the migration"
+    [[ $(python3 -c 'import base64,json,sys; h=sys.argv[1].split(".")[0]; h+="="*(-len(h)%4); d=json.loads(base64.urlsafe_b64decode(h)); print(d["alg"], d.get("kid", "-"))' "$tok") == "HS256 -" ]] || fail "$r: the migration changed the signer of new tokens"
+    [[ $(curl -s -o /dev/null -w '%{http_code}' -m 30 -H "Host: $r.api.$BASE" -H "apikey: $PUB" -H "Authorization: Bearer $tok" "http://127.0.0.1/rest/v1/smoke_items?select=id") == 200 ]] || fail "$r: PostgREST refuses the HS256 token after the migration"
+    anon=$(papi GET "/v1/projects/$r/api-keys?reveal=true" | json_get '[x["api_key"] for x in d if str(x.get("api_key","")).startswith("eyJ") and x.get("name") == "anon"][0]') || fail "$r: no legacy anon key"
+    [[ $(rest_code "$r" "$anon" smoke_items) == 200 ]] || fail "$r: the legacy anon key stopped working after the migration"
+  done
+  # The migration is written once: a restart of the daemon neither migrates again nor restarts a service.
+  IDS_REF=$(sk_ids "$REF"); IDS_REF2=$(sk_ids "$REF2"); PIDS_REF=$(svc_pids "$REF"); PIDS_REF2=$(svc_pids "$REF2")
+  systemctl restart supavise.service
+  wait_daemon
+  wait_status "$REF" ACTIVE_HEALTHY 180; wait_status "$REF2" ACTIVE_HEALTHY 180
+  sleep 15
+  [[ $(sk_ids "$REF") == "$IDS_REF" && $(sk_ids "$REF2") == "$IDS_REF2" ]] || fail "a restart of the daemon changed the signing keys"
+  [[ $(svc_pids "$REF") == "$PIDS_REF" && $(svc_pids "$REF2") == "$PIDS_REF2" ]] || fail "a restart of the daemon restarted GoTrue or PostgREST of a migrated project"
+  [[ $(pg_pid "$REF") == "$PG_PID" && $(pg_pid "$REF2") == "$PG_PID2" ]] || fail "a project's PostgreSQL was restarted"
+  intact "$REF"; intact "$REF2"
+  # The first call on the upgraded node works: the standby key of a migrated project can be read and listed by the CLI.
+  [[ $(supavise projects signing-keys export-jwks "$REF" | json_get 'len(d["keys"])') == 1 ]] || fail "export-jwks after the migration"
+else
+  log "this build has no signing keys (the previous release is the build under test): the migration checks are skipped"
+fi
+
 # ---- 4. a daemon that dies --------------------------------------------------------------------
 log "a release whose daemon exits: exit status 3 and the node back on v0.0.2"
 cp "$B/v2" /opt/supavise-e2e/v2-real
@@ -590,6 +633,14 @@ else
   # upgrade finds the moves).
   [[ $RC -eq 0 && $($SV --version) == *v0.0.1* ]] || fail "second rollback: $RC $OUT"
   [[ $(versions_of "$REF") == "$OLD_AUTH $OLD_REST "* && $(versions_of "$REF2") == "$OLD_AUTH $OLD_REST "* ]] || fail "the second rollback left the projects on $(versions_of "$REF") / $(versions_of "$REF2")"
+  # The previous release runs the migrated project as it always ran it: the legacy secret is the key in use, so the units
+  # it renders are the units this release rendered, and it ignores the sigkey_* records it does not know.
+  wait_status "$REF" ACTIVE_HEALTHY 180; wait_status "$REF2" ACTIVE_HEALTHY 180
+  intact "$REF"; intact "$REF2"
+  if ((SK_ON)); then
+    [[ $(reg "select count(*) from supavise.project_secrets where ref = '$REF' and name like 'sigkey\\_%'") -ge 2 ]] || fail "the previous release's rollback lost the project's signing key records"
+    log "  the previous release runs the migrated projects"
+  fi
 fi
 
 # ---- 7. a release that renders the units differently ------------------------------------------

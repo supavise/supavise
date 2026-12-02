@@ -560,6 +560,43 @@ replica_sees_table() {
   fail "$ref: the new table $table is not served by the replica $ident after ${n}s"
 }
 
+# ---- JWT signing keys ----------------------------------------------------------------------------------------
+# sk_user_token REF: a token of a user of REF (created on the first call) signed in through this node's proxy; prints it.
+sk_user_token() {
+  local ref=$1 host="$1.api.$SUPAVISE_DOMAIN" email=sk-user@example.com pw=sk-correct-horse-battery
+  curl -sS -m 30 -o /dev/null -H "Host: $host" -H "@/root/keys/$ref.sec.hdr" -H "@/root/keys/$ref.auth.hdr" -H 'Content-Type: application/json' \
+    -d "{\"email\":\"$email\",\"password\":\"$pw\",\"email_confirm\":true}" "http://127.0.0.1/auth/v1/admin/users" || true
+  curl -sS -m 30 -H "Host: $host" -H "@/root/keys/$ref.pub.hdr" -H 'Content-Type: application/json' \
+    -d "{\"email\":\"$email\",\"password\":\"$pw\"}" "http://127.0.0.1/auth/v1/token?grant_type=password" | json_get 'd["access_token"]'
+}
+# sk_jwt_header TOKEN: "ALG KID" of a token.
+sk_jwt_header() { python3 -c 'import base64,json,sys; h=sys.argv[1].split(".")[0]; h+="="*(-len(h)%4); d=json.loads(base64.urlsafe_b64decode(h)); print(d["alg"], d.get("kid", "-"))' "$1"; }
+# sk_rest_code HOST_LABEL REF TOKEN: the status of a Data API read at HOST_LABEL.api.<domain> through this node's proxy; 401 is a
+# token the services refuse (a user who lacks a grant gets 403 or 200).
+sk_rest_code() { curl -s -o /dev/null -w '%{http_code}' -m 20 -H "Host: $1.api.$SUPAVISE_DOMAIN" -H "@/root/keys/$2.pub.hdr" -H "Authorization: Bearer $3" "http://127.0.0.1/rest/v1/items?select=id&limit=1" || true; }
+# sk_wait_rest HOST_LABEL REF TOKEN accepted|refused SECONDS: waits until the token is (not) refused with 401.
+sk_wait_rest() {
+  local i c
+  for ((i = 0; i < ${5:-30}; i++)); do
+    c=$(sk_rest_code "$1" "$2" "$3")
+    if [[ $4 == accepted && $c != 401 && $c != 000 ]] || [[ $4 == refused && $c == 401 ]]; then return 0; fi
+    sleep 1
+  done
+  fail "$2: $1 answers $c for the token after ${5:-30}s, want it $4"
+}
+# sk_kids REF: the sorted kids of the project's JWKS as this node's proxy serves it, with the id of the key in use.
+sk_kids() {
+  curl -sS -m 20 -H "Host: $1.api.$SUPAVISE_DOMAIN" "http://127.0.0.1/auth/v1/.well-known/jwks.json" | json_get '",".join(sorted(k["kid"] for k in d["keys"]))'
+}
+sk_in_use() { papi GET "/v1/projects/$1/config/auth/signing-keys" | json_get '[k["id"] for k in d["keys"] if k["status"] == "in_use"][0]'; }
+# sk_change METHOD REF PATH [BODY]: a signing-keys call that must answer 2xx; prints the body.
+sk_change() {
+  local m=$1 ref=$2 p=$3 b=${4:-} code
+  code=$(papi "$m" "/v1/projects/$ref/config/auth/signing-keys$p" -o /root/sk.json -w '%{http_code}' ${b:+-H 'Content-Type: application/json' -d "$b"})
+  [[ $code == 20* ]] || { cat /root/sk.json >&2; fail "$m signing-keys$p of $ref answered $code"; }
+  cat /root/sk.json
+}
+
 # pooler_is_recovery USER REF: through this node's Supavisor (session port) as USER with the project's
 # password; prints t on a standby and f on a primary.
 pooler_is_recovery() {

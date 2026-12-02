@@ -9,8 +9,13 @@
 # are deployed through the Management API (one public, one that asks for a bearer), and the walk calls
 # initialize, tools/list and tools/call through the proxy over SSE, with a preflight, a response that
 # streams, the PKCE code flow with consent through GoTrue's authorizations API, and the access token
-# verified in the function through GoTrue's /auth/v1/user. The project signs with HS256 (signing keys are
-# not implemented), which the walk records.
+# verified in the function through GoTrue's /auth/v1/user. That project signs with HS256 (the node pins
+# [projects] default_signing_keys = legacy), which the walk records. Then tests/linux/byo-mcp/walk-sk.mjs migrates
+# the same project to JWT signing keys, rotates to an ES256 key and runs the guide's own function
+# (tests/linux/byo-mcp/mcp-server-sk.ts: @supabase/server's withOAuthProtectedResource() and withSupabase({ auth: 'user' }),
+# which verify the bearer against the project's JWKS): the OAuth flow with the openid scope gives an access token
+# and an ID token, both ES256 of the project's key, a tool call sees only the user's rows, a token of the legacy
+# secret is refused, SUPABASE_JWKS reaches the function, and revoking the legacy secret breaks nothing.
 #
 #   sudo env "PATH=$PATH" SUPAVISE_BIN=/path/to/supavise-linux-amd64 tests/linux/byo-mcp-smoke.sh [--teardown]
 #
@@ -35,7 +40,7 @@ install_binary
 setup_node
 cat >>"$SUPAVISE_CONF" <<CONF
 
-# this walk records the HS256 case; the signing-keys walk replaces it
+# the first walk records the HS256 case; the signing-keys walk that follows migrates the project
 [projects]
 default_signing_keys = "legacy"
 
@@ -102,6 +107,22 @@ PROJECT_URL="http://$REF.api.$SUPAVISE_DOMAIN" API_URL="http://$API_HOST" PAT=$P
 
 log "the function's environment carries the project's public URL"
 [[ $(sudo -u "$SUPAVISE_USER" python3 -c 'import json,sys; d=json.load(open(sys.argv[1]))["supabase"]; print(d["SUPABASE_PUBLIC_URL"] == d["SUPABASE_URL"] != "")' "$SUPAVISE_STATE/system/edge-runtime/tenants/$REF/functions-env.json") == True ]] || fail "functions-env.json has no SUPABASE_PUBLIC_URL equal to SUPABASE_URL"
+
+log "JWT signing keys: the guide's function with @supabase/server in front"
+deploy_sk() {
+  local out
+  out=$(papi POST "/v1/projects/$REF/functions/deploy?slug=mcp-sk" -m 400 -w '\n%{http_code}' \
+    -F 'metadata={"entrypoint_path":"index.ts","name":"mcp-sk","verify_jwt":false};type=application/json' \
+    -F "file=@$REPO_ROOT/tests/linux/byo-mcp/mcp-server-sk.ts;filename=index.ts") || fail "curl: deploying mcp-sk"
+  [[ $(tail -n1 <<<"$out") =~ ^20[01]$ ]] || fail "deploying mcp-sk answered: $out"
+}
+deploy_sk
+PROJECT_URL="http://$REF.api.$SUPAVISE_DOMAIN" API_URL="http://$API_HOST" PAT=$PAT REF=$REF PUB=$PUB SEC=$SEC \
+  node "$REPO_ROOT/tests/linux/byo-mcp/walk-sk.mjs" || {
+  journalctl --no-pager -u supavise.service | tail -40 >&2
+  journalctl --no-pager -u supavise-edge-runtime.service | tail -60 >&2
+  fail "the BYO MCP signing keys walk failed"
+}
 
 log "byo-mcp smoke passed"
 rm -rf "$WORK"
