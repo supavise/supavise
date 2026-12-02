@@ -816,6 +816,12 @@ fenced primary instead of the error: it does not run here, so no restart is owed
   leaves the event `replica.restart_failed` and is reported through `ReplicaFleet.Failed`. A save that
   leaves the restart to the user restarts no replica, and neither does the restart that applies it later.
 
+## JWT signing keys
+
+`signing_keys.go` is `SigningKeyManager`: migrate the legacy secret, create (generated or imported), move (rotate is standby to in_use), delete, and add a verify-only public key. Each call takes the project's lock, loads the keys, asks `secrets.SigningSet` for a plan, and applies it: the registry, PostgREST (`SigningPlane.ReloadVerifiers`: the key file is rewritten and PostgREST gets `SIGUSR2`, or restarts when its unit changed), the Realtime and Storage tenants, GoTrue (`ReloadSigner`: its config directory is rewritten and it gets `SIGUSR1`, or restarts when its launcher changed), a probe of each service (`ProbeJWT`), and then the replicas. A step that fails puts the previous keys back (`*SigningKeysError`). A plane that is not a `SigningPlane`, or that answers `ErrNotSupported`, is driven with `Reconfigure`. Refusals are `*SigningKeyConflict` (409), `*SigningKeyInvalid` (400), `ErrSigningKeyNotFound` and `*SigningKeyThrottled` (429, with the text Studio parses).
+
+A project renders in the legacy way, byte for byte, while `SigningSet.NeedsKeySet` is false: legacy mode, and a migrated project whose key in use is still the legacy secret. `AutoMigrateSigningKeys` (the daemon calls it at start) migrates every legacy project of the node by writing the registry only. `Create` starts a project with an asymmetric key in use (`CreateRequest.Signing`, else `[projects] default_signing_keys`). `RotateKeys` and `SetJWTSecret` refuse a project whose services verify with a key set. See docs/design.md section 14.
+
 ## Tests
 
 The `test` job of the `ci` workflow runs `go test ./internal/lifecycle/` against fakes. The replica

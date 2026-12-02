@@ -27,6 +27,8 @@ Both backends read the same `Spec`, so the exec backend exercises the real launc
 environment files and quoting. `FormatEnv` writes `KEY="value"` lines with `\` and `"`
 escaped (valid for systemd `EnvironmentFile=` and for `ParseEnv`).
 
+`Reloader.Signal(ctx, unit, sig)` sends a signal to the main process of a running unit (systemd: `KillUnitWithTarget(main)`; exec: the recorded pid, the launcher script ends in `exec`). It is how PostgREST (`SIGUSR2`) and GoTrue (`SIGUSR1`) take a changed JWT key set without a restart. The method is not called `Reload` because `Systemd.Reload` reloads the manager.
+
 ## Tests
 
 `go test ./internal/units/` covers env round trips, launcher script rendering, the templates against the file

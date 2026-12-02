@@ -405,4 +405,30 @@ Whether hosted lets a Developer open the consent page, the `expires_in` of a hos
 
 `internal/oauth` (rules, PKCE vectors from RFC 7636, redirect matcher and its fuzz target, fake-clock tests for expiry and rotation, a dump of every `oauth_*` table that finds no plaintext), `internal/api` (the endpoints, the scope golden file, the revocation matrix, the role matrix) and `internal/proxy` (the `/mcp` forward, the frame headers) cover the rules. The `oauth-smoke` job of `linux.yml` runs the whole flow against a real node, and the `mcp-e2e` job of `studio.yml` adds the MCP route on the Studio build. `upgrade-e2e` checks migration 1350 and that a token made before the upgrade still works. The checks that only a person can make (the Claude Code, Cursor, VS Code, Codex and Claude desktop flows, and the consent page as a Developer) are listed in the pull request that ships the feature.
 
+## 14. JWT signing keys
+
+A project's tokens are signed by a key it can rotate, as on hosted Supabase's JWT Keys page. The model is `internal/secrets/signingkeys.go`; `internal/lifecycle/signing_keys.go` applies it.
+
+### 14.1 Modes and states
+
+A project is in one of two modes. In **legacy mode** (no `sigkey_*` secret) one HS256 secret, `jwt_secret`, signs and verifies everything, as before signing keys existed. In **signing-keys mode** each key is a sealed record `sigkey_<kid>` (private half included, never shown: its JSON, `String` and log forms carry none) and the legacy secret is one of them, the record with `legacy: true` whose key material stays `jwt_secret`. A project never goes back to legacy mode; the legacy record can only be revoked.
+
+A key is `in_use` (the one that signs), `standby` (advertised in the public JWKS, trusted once it has signed), `previously_used` (verifies) or `revoked` (nothing trusts it). The moves are a table, `secrets.SigningSet.Transition`: create gives standby (or in_use, which rotates in the same step); standby to in_use is the rotation and makes the previous key previously used; previously used or revoked goes back to standby only when no other key is on standby; previously used goes to revoked, and the legacy record only once the legacy anon and service_role API keys are off; a revoked key can be deleted, its private half with it. EdDSA is refused (400): the services take Ed25519 (spike S5), the libraries that verify a project's tokens in applications do not. A `SigningSet` is immutable: every change returns a plan with the new set, so a failed apply goes back to the set it started from.
+
+### 14.2 What each service is given
+
+| Service | Legacy mode, and migrated with the legacy secret in use | A key besides the legacy secret has signed |
+|---|---|---|
+| GoTrue | `GOTRUE_JWT_SECRET` in the unit | `auth serve --config-dir <gotrue dir>/config`; `10-jwt.json` holds `GOTRUE_JWT_KEYS` (the key in use as a private JWK with the sign operation, every other trusted key as a verify-only entry, the legacy secret as an `oct` entry while it is trusted), `GOTRUE_JWT_SECRET` (the legacy secret, then the inert one) and `GOTRUE_JWT_VALID_METHODS`; the unit's own `GOTRUE_JWT_SECRET` is the inert secret and never changes |
+| PostgREST | `PGRST_JWT_SECRET=<secret>` | `PGRST_JWT_SECRET=@<postgrest dir>/jwks.json`, public keys plus the legacy `oct` key |
+| Realtime, Storage | the secret in the tenant | the secret (legacy or inert) and `jwt_jwks` / `jwks` with the public keys; the legacy secret is never copied into them |
+
+`NeedsKeySet` is the line between the columns. A project that was migrated but still signs with the legacy secret renders as a legacy project, byte for byte: the standby key exists in the registry and the public JWKS (the proxy serves `/auth/v1/.well-known/jwks.json` from the registry in every mode) and nothing else knows it. So migrating a project, which the daemon does for every existing project at start (`[auth] auto_migrate_signing_keys`), restarts nothing, re-sends no tenant and changes no token, and a rollback of the binary finds every project as it left it.
+
+### 14.3 Applying a change
+
+Verifiers before the signer, so that no token is signed with a key a service does not trust yet. The registry first (the proxy's key cache drops at once), then PostgREST (the key file is rewritten and PostgREST gets `SIGUSR2`; a restart only when the unit's environment changed, the first conversion from a plain secret and a revoke of the legacy secret), then the Realtime and Storage tenants (synchronous, spike S3), then GoTrue (its key file is rewritten and it gets `SIGUSR1`; the grace period is one second, so the new signer is in force after about two), then a probe of PostgREST and of GoTrue: a token of the new key is accepted, one of a revoked key or the revoked legacy secret is refused, each time with a new token so that a cached answer cannot stand in for a reload. The call answers when the probes pass. A failure stores and applies the previous keys again (`*SigningKeysError`, `NotRestored` when that failed too). The project's read replicas are updated last, each on its node, which rewrites the key file and signals its PostgREST (`*ReplicaKeysError` when one could not be reached; the change stays). A plane that cannot signal (the router, for a project homed on another node) is driven with `Reconfigure`, which restarts GoTrue and PostgREST on the node that runs them and carries the project's signing keys over the peer API.
+
+Hosted throttles most changes for about five minutes (`[auth] signing_key_cooldown`, the same default; `0` turns it off); the migration does not start the clock. New projects start with a key in use and the legacy secret previously used (`[projects] default_signing_keys`: `rs256` by default, as hosted creates for new projects, `es256`, or `legacy`); a key created without an algorithm is ES256, what Studio preselects.
+
 Supavise is not affiliated with or endorsed by Supabase Inc.

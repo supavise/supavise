@@ -626,6 +626,12 @@ func startProjects(ctx context.Context, n *lifecycle.Node, recovered []lifecycle
 	for ref, err := range errs {
 		log.Error("project did not start", "ref", ref, "error", err)
 	}
+	// A project that still has only its JWT secret gets signing keys, as hosted projects did: the secret stays
+	// the key in use and a new key waits on standby. It writes the registry and touches no service, so it
+	// restarts nothing and changes no token ([auth] auto_migrate_signing_keys turns it off).
+	for ref, err := range n.Engine.AutoMigrateSigningKeys(ctx) {
+		log.Error("project was not migrated to signing keys", "ref", ref, "error", err)
+	}
 	// Every project has been tried: the daemon may register them with the shared services now.
 	// (The restore sweep below runs until the daemon stops, so it cannot be waited for.)
 	ready()
