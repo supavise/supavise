@@ -35,6 +35,7 @@ func TestLogEndpointsSayThereAreNoLogs(t *testing.T) {
 		{"GET", pp + "project.metrics.otel", "GET /platform/projects/{ref}/analytics/endpoints/project.metrics.otel"},
 		{"GET", pp + "service-health", "GET /platform/projects/{ref}/analytics/endpoints/service-health"},
 		{"GET", "/v1/projects/" + testRef + "/analytics/endpoints/logs", "GET /v1/projects/{ref}/analytics/endpoints/logs"},
+		{"POST", "/v1/projects/" + testRef + "/analytics/endpoints/logs", "POST /v1/projects/{ref}/analytics/endpoints/logs"},
 		{"GET", "/v1/projects/" + testRef + "/analytics/endpoints/functions.combined-stats", "GET /v1/projects/{ref}/analytics/endpoints/functions.combined-stats"},
 	}
 	for _, c := range cases {

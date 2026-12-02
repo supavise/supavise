@@ -39,6 +39,7 @@ func (s *Server) routesAnalytics(add func(string, handlerFunc)) {
 		add("GET "+p+name, s.logsUnavailable)
 	}
 	add("GET /v1/projects/{ref}/analytics/endpoints/logs", s.logsUnavailable)
+	add("POST /v1/projects/{ref}/analytics/endpoints/logs", s.logsUnavailable)
 	add("GET /v1/projects/{ref}/analytics/endpoints/functions.combined-stats", s.logsUnavailable)
 	// Hosted removed logs.all from the Management API on 2026-09-23 (its spec lists only 410).
 	add("GET /v1/projects/{ref}/analytics/endpoints/logs.all", func(http.ResponseWriter, *http.Request) error {
