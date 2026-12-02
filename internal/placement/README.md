@@ -93,7 +93,7 @@ node, the peer API for another.
   sequence fits, one replica of the project per node, room for it: `Engine.AdmitReplica`) and sets it up
   in the background, answering at once; a repeated request reports what is there and starts nothing.
   The node finds the replica it holds by `replica.json` as well as in memory, so a request for a second
-  one after a restart of the daemon is refused. A replica with no room for it (`ErrNoRoom`, 507: the
+  one after a restart of the daemon is refused. A data directory that holds a cluster refuses the request before it is recorded (a setup over it can only fail, and its failed record would refuse every later replica of the project here; a promotion deletes the record of the replica it turned into the primary, and the replica controller may ask for the instance before the home moves). A replica with no room for it (`ErrNoRoom`, 507: the
   memory budget or the disk) is recorded nowhere, so the leader asks again once there is room.
   The setup follows design 2.7.2 and records its step in `projects/<ref>/replica.json` (0600):
 
