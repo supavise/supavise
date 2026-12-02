@@ -2,9 +2,11 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"strings"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -32,6 +34,8 @@ var (
 	pSkipBackup                        bool
 	// Files that carry the credentials of a project moved from hosted Supabase.
 	pJWTSecretFile, pAnonKeyFile, pServiceKeyFile string
+	// How the project signs its tokens: --signing-keys, a key of its own, and the public keys of a hosted project.
+	pSigning, pSigningKeyFile, pTrustedJWKSFile string
 )
 
 type projectView struct {
@@ -97,8 +101,9 @@ func init() {
 			if err != nil {
 				return err
 			}
-			req := lifecycle.CreateRequest{Name: pName, OrgSlug: pOrg, Class: pClass, Ref: pRef, Region: pRegion, DataAPI: dataAPI}
-			if pJWTSecretFile != "" || pAnonKeyFile != "" || pServiceKeyFile != "" {
+			req := lifecycle.CreateRequest{Name: pName, OrgSlug: pOrg, Class: pClass, Ref: pRef, Region: pRegion, DataAPI: dataAPI, Signing: strings.ToLower(pSigning)}
+			var trusted []json.RawMessage
+			if pJWTSecretFile != "" || pAnonKeyFile != "" || pServiceKeyFile != "" || pSigningKeyFile != "" {
 				// The legacy keys name the ref, so the ref is fixed before they are signed.
 				if req.Ref == "" {
 					req.Ref = secrets.NewRef()
@@ -109,11 +114,56 @@ func init() {
 				if err != nil {
 					return err
 				}
+				if pSigningKeyFile != "" {
+					if pSigning != "" {
+						return errors.New("--signing-key-file and --signing-keys both say how the project signs: give one")
+					}
+					rec, err := signingKeyFromFile(req.Ref, pSigningKeyFile, time.Now())
+					if err != nil {
+						return err
+					}
+					if keys == nil {
+						if keys, err = secrets.NewProjectKeys(req.Ref, time.Now()); err != nil {
+							return err
+						}
+					}
+					// The key is the first one in use; the project's JWT secret stays as the legacy key, previously used.
+					if err := keys.UseSigningKey(req.Ref, rec, time.Now()); err != nil {
+						return err
+					}
+				}
 				req.Keys = keys
+			}
+			if req.Signing == "" && req.Keys != nil && req.Keys.Signing == nil {
+				// Keys that are given carry no signing keys of their own: the node's choice applies to them too, as it
+				// does to generated keys (the engine leaves given keys in legacy mode when none is named).
+				req.Signing = n.Cfg.Projects.SigningKeys()
+			}
+			if pTrustedJWKSFile != "" {
+				if req.Signing == config.SigningKeysLegacy || (req.Signing == "" && req.Keys == nil && n.Cfg.Projects.SigningKeys() == config.SigningKeysLegacy) {
+					return errors.New("--trusted-jwks-file needs a project with signing keys: pass --signing-keys es256 or rs256 (this node's [projects] default_signing_keys is legacy)")
+				}
+				var err error
+				if trusted, err = trustedKeysFromFile(pTrustedJWKSFile); err != nil {
+					return err
+				}
 			}
 			p, err := n.Engine.Create(cmd.Context(), req)
 			if err != nil {
 				return err
+			}
+			for i, k := range trusted {
+				if _, err := n.Engine.AddTrustedSigningKey(cmd.Context(), p.Ref, k); err != nil {
+					var re *lifecycle.ReplicaKeysError
+					if !errors.As(err, &re) {
+						return fmt.Errorf("project %s was created, but trusting key %d of %d from --trusted-jwks-file failed (add the rest with `supavise projects signing-keys trust %s --jwks-file %s`): %w", p.Ref, i+1, len(trusted), p.Ref, pTrustedJWKSFile, err)
+					}
+				}
+			}
+			if len(trusted) > 0 && n.Cfg.Functions.Enabled {
+				if err := syncFunctions(cmd.Context(), n, p.Ref); err != nil {
+					fmt.Fprintf(cmd.ErrOrStderr(), "warning: the Edge Functions of %s learn the trusted keys at the API server's next reconcile: %v\n", p.Ref, err)
+				}
 			}
 			v := viewOf(n.Cfg, p)
 			if pShowKeys {
@@ -137,7 +187,13 @@ legacy JWT secret (Project settings, JWT keys, Legacy JWT secret) in a file and 
 keys the app already has. The proxy accepts such a key when its ref claim names the project, so also
 pass the hosted project's ref with --ref. To keep the two keys whatever the ref, save them in files
 and pass --anon-key-file and --service-role-key-file: they must verify under the secret and carry
-their roles. The publishable and secret keys (sb_...) and every password are new.`
+their roles. The publishable and secret keys (sb_...) and every password are new.
+
+A new project signs its tokens with a key of its own (see --signing-keys and [projects] default_signing_keys), and the
+JWT secret stays trusted, so the anon and service_role keys keep working. Hosted cannot export its own signing keys:
+users' access tokens that hosted signed with one stop verifying after a move. Save the hosted project's keys
+(GET /v1/projects/<ref>/config/auth/signing-keys) in a file and pass it with --trusted-jwks-file to keep those
+tokens valid until they expire; revoke the keys afterwards (supavise projects signing-keys).`
 	create.Flags().StringVar(&pName, "name", "", "project name (default: the ref)")
 	create.Flags().StringVar(&pOrg, "org", "", "organization slug (default \"default\", created on first use)")
 	create.Flags().StringVar(&pClass, "size", "", fmt.Sprintf("compute size %v (default %s; a size named here must fit the node, see `projects sizes`)", lifecycle.ClassNames(), lifecycle.DefaultClass))
@@ -149,6 +205,9 @@ their roles. The publishable and secret keys (sb_...) and every password are new
 	create.Flags().StringVar(&pJWTSecretFile, "jwt-secret-file", "", "use the JWT secret in this file (a project moved from hosted Supabase keeps the anon and service_role keys its app holds)")
 	create.Flags().StringVar(&pAnonKeyFile, "anon-key-file", "", "with --jwt-secret-file: keep this anon key as it is, accepted whatever the project's ref")
 	create.Flags().StringVar(&pServiceKeyFile, "service-role-key-file", "", "with --jwt-secret-file: keep this service_role key as it is, accepted whatever the project's ref")
+	create.Flags().StringVar(&pSigning, "signing-keys", "", "how the project signs its tokens: es256 or rs256 (a key of its own in use, the JWT secret kept for the anon and service_role keys) or legacy (HS256 with the JWT secret); default: the node's [projects] default_signing_keys")
+	create.Flags().StringVar(&pSigningKeyFile, "signing-key-file", "", "make the private JWK in this file the first key in use (the output of `supabase gen signing-key` works); the JWT secret stays as the legacy key")
+	create.Flags().StringVar(&pTrustedJWKSFile, "trusted-jwks-file", "", "trust the public keys in this file (a hosted project's signing-keys list or a JWKS) for verification, so tokens that hosted signed with a key it cannot export stay valid until they expire")
 	create.Flags().BoolVar(&pShowKeys, "show-keys", false, "print the project's keys and database password")
 	create.Flags().BoolVar(&pJSON, "json", false, "print JSON")
 

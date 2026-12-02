@@ -62,9 +62,9 @@ func (s *Server) signingManager() (lifecycle.SigningKeyManager, error) {
 	return m, nil
 }
 
-// signingKeyView is hosted's SigningKeyResponse of a record: the public half only. The legacy secret
+// SigningKeyView is hosted's SigningKeyResponse of a record: the public half only. The legacy secret
 // and an HS256 key have no public key (null), and nothing private is ever copied from the record.
-func signingKeyView(r secrets.SigningKeyRecord) v1.SigningKeyResponseOutput {
+func SigningKeyView(r secrets.SigningKeyRecord) v1.SigningKeyResponseOutput {
 	var id openapi_types.UUID
 	_ = id.UnmarshalText([]byte(r.ID))
 	out := v1.SigningKeyResponseOutput{
@@ -171,7 +171,7 @@ func (s *Server) listSigningKeys(w http.ResponseWriter, r *http.Request) error {
 	}
 	keys := []v1.SigningKeyResponseOutput{}
 	for _, rec := range set.Records() {
-		keys = append(keys, signingKeyView(rec))
+		keys = append(keys, SigningKeyView(rec))
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"keys": keys})
 	return nil
@@ -195,7 +195,7 @@ func (s *Server) getSigningKey(w http.ResponseWriter, r *http.Request) error {
 	if !ok {
 		return errf(http.StatusNotFound, signingKeyNotFound)
 	}
-	writeJSON(w, http.StatusOK, signingKeyView(rec))
+	writeJSON(w, http.StatusOK, SigningKeyView(rec))
 	return nil
 }
 
@@ -219,7 +219,7 @@ func (s *Server) getLegacySigningKey(w http.ResponseWriter, r *http.Request) err
 	if legacy == nil {
 		return errf(http.StatusNotFound, signingLegacyNotMigrated)
 	}
-	writeJSON(w, http.StatusOK, signingKeyView(*legacy))
+	writeJSON(w, http.StatusOK, SigningKeyView(*legacy))
 	return nil
 }
 
@@ -246,7 +246,7 @@ func (s *Server) migrateLegacySigningKey(w http.ResponseWriter, r *http.Request)
 		return err
 	}
 	s.log.Info("legacy JWT secret migrated to a signing key", "ref", p.Ref, "key", rec.ID)
-	writeJSON(w, http.StatusCreated, signingKeyView(rec))
+	writeJSON(w, http.StatusCreated, SigningKeyView(rec))
 	return nil
 }
 
@@ -296,7 +296,7 @@ func (s *Server) createSigningKey(w http.ResponseWriter, r *http.Request) error 
 		return err
 	}
 	s.log.Info("signing key created", "ref", p.Ref, "key", rec.ID, "algorithm", rec.Algorithm, "status", rec.Status)
-	writeJSON(w, http.StatusCreated, signingKeyView(rec))
+	writeJSON(w, http.StatusCreated, SigningKeyView(rec))
 	return nil
 }
 
@@ -331,7 +331,7 @@ func (s *Server) updateSigningKey(w http.ResponseWriter, r *http.Request) error 
 		return err
 	}
 	s.log.Info("signing key moved", "ref", p.Ref, "key", rec.ID, "status", rec.Status)
-	writeJSON(w, http.StatusOK, signingKeyView(rec))
+	writeJSON(w, http.StatusOK, SigningKeyView(rec))
 	return nil
 }
 
@@ -357,6 +357,6 @@ func (s *Server) deleteSigningKey(w http.ResponseWriter, r *http.Request) error 
 		return err
 	}
 	s.log.Info("signing key deleted", "ref", p.Ref, "key", rec.ID)
-	writeJSON(w, http.StatusOK, signingKeyView(rec))
+	writeJSON(w, http.StatusOK, SigningKeyView(rec))
 	return nil
 }

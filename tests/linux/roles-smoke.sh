@@ -479,12 +479,12 @@ after=$(req_sum)
 [[ $(json_get 'len(d["result"])' <"$WORK/last.json") -ge 60 ]] || fail "usage.api-counts 1hr has fewer than 60 minute buckets"
 
 # Hosted features a node does not offer say so instead of succeeding: SSL enforcement is "not allowed" (Studio shows a
-# disabled switch), the legacy signing key does not exist (Studio offers to migrate), a JWT secret of fewer than 32
+# disabled switch), the legacy signing key of a project with signing keys is listed (a project in legacy mode answers 404 and Studio offers to migrate), a JWT secret of fewer than 32
 # characters is refused with 400 and its length (a valid change is migrate-smoke's job: it re-signs the project's keys and
 # restarts its services), and a refused request leaves no JWT secret update "running" (a stub's status 0 means "updating").
 [[ $(st "${PAT[owner]}" GET "$CFG/ssl-enforcement") == 400 ]] || fail "GET ssl-enforcement is not refused with 400"
 body "${PAT[owner]}" GET "$CFG/ssl-enforcement" | grep -q "not allowed to configure SSL enforcements" || fail "ssl-enforcement does not say that configuring it is not allowed"
-[[ $(st "${PAT[owner]}" GET "$CFG/config/auth/signing-keys/legacy") == 404 ]] || fail "GET signing-keys/legacy is not 404"
+[[ $(st "${PAT[owner]}" GET "$CFG/config/auth/signing-keys/legacy") == 200 ]] || fail "GET signing-keys/legacy of a project with signing keys is not 200"
 # The secret below has 31 characters. Do not lengthen it: a secret of 32 or more would be applied, and every later call here
 # holds keys signed with the old one.
 code=$(papi "${JWT[owner]}" PATCH "/platform/projects/$REF/config/secrets" '{"jwt_secret":"a-new-secret-a-new-secret-a-new","change_tracking_id":"00000000-0000-4000-8000-000000000000"}')
