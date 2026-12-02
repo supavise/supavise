@@ -256,6 +256,10 @@ if (MODE === "main") {
     await sleep(3000);
     const applied = [];
     // The rotation, then a new standby (a generated RS256 key): both inside the loop.
+    // The first rotation changes the units' environment, so PostgREST restarts inside the call: requests
+    // that start while it runs may fail, and are in neither window below. What the apply promises is that
+    // none fails once it has answered.
+    const applyStart = Date.now();
     await change("PATCH standby -> in_use", () => kpatch(ctx.s1, "in_use")); applied.push(Date.now());
     await sleep(2000);
     const s2 = await change("POST standby (RS256)", () => kpost("", { algorithm: "RS256", status: "standby" })); applied.push(Date.now());
@@ -265,8 +269,8 @@ if (MODE === "main") {
     const results = await stop();
     const after = results.filter((r) => r.t0 >= applied[0]);
     const bad = after.filter((r) => r.status !== 200);
-    const during = results.filter((r) => r.t0 < applied[0] && r.status !== 200);
-    log(`  ${results.length} requests, ${after.length} started after the first apply returned, ${bad.length} failed after it, ${during.length} failed before it`);
+    const during = results.filter((r) => r.t0 < applyStart && r.status !== 200);
+    log(`  ${results.length} requests, ${after.length} started after the first apply returned, ${bad.length} failed after it, ${during.length} failed before the apply started`);
     ok(results.length > 400, `the loop only made ${results.length} requests`);
     ok(bad.length === 0, `failures after the apply returned: ${JSON.stringify(bad.slice(0, 5))}`);
     ok(during.length === 0, `failures before the rotation, with nothing changing: ${JSON.stringify(during.slice(0, 5))}`);

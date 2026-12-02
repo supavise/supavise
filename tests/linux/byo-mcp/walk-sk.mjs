@@ -154,6 +154,9 @@ step("S-04 the OAuth code flow with the openid scope: an access token and an ID 
   const authId = new URL(loc).searchParams.get("authorization_id");
   ok(authId, `no authorization_id in ${loc}`);
   const user = { apikey: PUB, authorization: `Bearer ${ctx.session}` };
+  // The consent page reads the authorization first: that call is what binds it to the signed-in user.
+  const det = await req("GET", `${ISSUER}/oauth/authorizations/${authId}`, { headers: user });
+  ok(det.status === 200 && det.json, `authorization details: ${show(det)}`);
   const ap = await req("POST", `${ISSUER}/oauth/authorizations/${authId}/consent`, { headers: { ...user, "content-type": "application/json" }, body: JSON.stringify({ action: "approve" }) });
   ok(ap.status === 200, `consent: ${show(ap)}`);
   const back = new URL(ap.json?.redirect_url ?? ap.json?.redirect_to);
