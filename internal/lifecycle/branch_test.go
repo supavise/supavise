@@ -5,8 +5,10 @@ import (
 	"errors"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/supavise/supavise/internal/registry"
+	"github.com/supavise/supavise/internal/secrets"
 )
 
 // A branch is a project created with CreateRequest.Branch: the registry row carries the
@@ -154,5 +156,46 @@ func TestDeleteBacksOutWhenABranchLandsAfterTheFirstLook(t *testing.T) {
 	}
 	if p, err := h.reg.GetProject(ctx, parent.Ref); err != nil || p.Status != registry.StatusActiveHealthy {
 		t.Fatalf("parent after the refused delete: %+v %v", p, err)
+	}
+}
+
+// A project that is created again keeps nothing of the signing keys of its earlier life: rows left in the registry
+// would be a second legacy record beside the new set, which no project can load.
+func TestRecreateDropsTheSigningKeysOfAnEarlierLife(t *testing.T) {
+	h := newHarness(t)
+	ctx := context.Background()
+	parent := h.create(t)
+	info := &registry.BranchInfo{ID: "6f9619ff-8b86-4011-b42d-00c04fc964ff", ParentRef: parent.Ref, Name: "feature", State: registry.BranchCreatingProject}
+	const ref = "bbbbbbbbbbbbbbbbbbbb"
+	if _, err := h.e.Create(ctx, CreateRequest{Name: "feature", Ref: ref, Class: "micro", Branch: info, Signing: "es256"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := h.e.DeleteWith(ctx, ref, DeleteOptions{SkipFinalBackup: true, KeepRecord: true}); err != nil {
+		t.Fatal(err)
+	}
+	// Whatever the first life left, plant a full set of it.
+	old, err := secrets.NewProjectKeys(ref, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := old.UseNewSigningKey(ref, secrets.AlgRS256, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	rows, err := old.SigningSecrets()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := h.e.putSigningRows(ctx, ref, rows); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := h.e.Create(ctx, CreateRequest{Ref: ref, Class: "micro", Recreate: true, Signing: "es256"}); err != nil {
+		t.Fatal(err)
+	}
+	k, err := h.e.Keys(ctx, ref)
+	if err != nil {
+		t.Fatalf("keys of the recreated project: %v", err)
+	}
+	if in := k.Signing.InUse(); in == nil || in.Algorithm != secrets.AlgES256 || len(k.Signing.Records()) != 2 {
+		t.Fatalf("signing keys after the recreate: %v", k.Signing.Records())
 	}
 }

@@ -341,6 +341,26 @@ func (e *Engine) storeKeys(ctx context.Context, ref string, keys *secrets.Projec
 	return e.putSigningRows(ctx, ref, rows)
 }
 
+// dropStaleSigningRows deletes the signing-key rows of ref that keys does not carry (and the bookkeeping row
+// when keys has no signing keys).
+func (e *Engine) dropStaleSigningRows(ctx context.Context, ref string, keys *secrets.ProjectKeys) error {
+	have, err := e.reg.GetSecrets(ctx, ref)
+	if err != nil {
+		return err
+	}
+	rows, err := keys.SigningSecrets()
+	if err != nil {
+		return err
+	}
+	var stale []string
+	for name := range have {
+		if (strings.HasPrefix(name, secrets.NamePrefixSigningKey) || name == secrets.NameSigningMeta) && rows[name] == nil {
+			stale = append(stale, name)
+		}
+	}
+	return e.deleteSigningRows(ctx, ref, stale)
+}
+
 // putRecords stores key records as the sealed secrets the proxy and the API read.
 func (e *Engine) putRecords(ctx context.Context, ref string, recs []secrets.APIKeyRecord) error {
 	for _, r := range recs {
@@ -593,6 +613,13 @@ func (e *Engine) Create(ctx context.Context, req CreateRequest) (*registry.Proje
 		}
 		e.event(cctx, ref, "project.init_failed", map[string]string{"stage": stage, "error": cause.Error()})
 		return nil, fmt.Errorf("lifecycle: create %s failed at %s (project left INIT_FAILED, nothing running; remove it with `supavise projects delete %s --skip-final-backup`): %w", ref, stage, ref, cause)
+	}
+	if req.Recreate {
+		// A project that is created again (a reset of a branch) may hold signing keys of an earlier life: rows the
+		// new keys do not name would make a second legacy record, so they go before the new ones are stored.
+		if err := e.dropStaleSigningRows(ctx, ref, keys); err != nil {
+			return fail("store secrets", err)
+		}
 	}
 	if err := e.storeKeys(ctx, ref, keys); err != nil {
 		return fail("store secrets", err)
