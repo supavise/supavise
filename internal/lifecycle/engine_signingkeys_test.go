@@ -662,3 +662,48 @@ func TestTrustedPublicKeyVerifiesAndNeverSigns(t *testing.T) {
 		t.Fatal("a public-only key is in use")
 	}
 }
+
+// routedSigPlane is a sigPlane that routes by home, as the leader's placement router does.
+type routedSigPlane struct{ *sigPlane }
+
+func (routedSigPlane) RoutesByHome() {}
+
+// The leader migrates the projects homed on a follower too, through the plane that routes by home; an
+// Engine that cannot reach them (no router) leaves them to their own node, and a read-only follower
+// migrates nothing.
+func TestAutoMigrateReachesProjectsHomedOnAFollower(t *testing.T) {
+	ctx := context.Background()
+	h := newSigHarness(t, "legacy")
+	a, b := h.create(t), h.create(t)
+	n2 := &registry.Node{Name: "second", State: registry.NodeActive}
+	if err := h.reg.CreateNode(ctx, n2); err != nil {
+		t.Fatal(err)
+	}
+	cl, err := h.reg.GetCluster(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := h.reg.SetProjectNode(ctx, b.Ref, n2.ID, cl.Epoch); err != nil {
+		t.Fatal(err)
+	}
+	h.e.opts.NodeID = "n1"
+
+	if errs := h.e.AutoMigrateSigningKeys(ctx); len(errs) != 0 {
+		t.Fatal(errs)
+	}
+	if !h.keys(t, a.Ref).Signing.Migrated() || h.keys(t, b.Ref).Signing.Migrated() {
+		t.Fatal("without a router only the project homed here is migrated")
+	}
+	h.e.SetPlane(routedSigPlane{h.sp})
+	h.e.opts.ReadOnly = true
+	if errs := h.e.AutoMigrateSigningKeys(ctx); len(errs) != 0 || h.keys(t, b.Ref).Signing.Migrated() {
+		t.Fatalf("a read-only follower migrated a project: %v", errs)
+	}
+	h.e.opts.ReadOnly = false
+	if errs := h.e.AutoMigrateSigningKeys(ctx); len(errs) != 0 {
+		t.Fatal(errs)
+	}
+	if !h.keys(t, b.Ref).Signing.Migrated() {
+		t.Fatal("the leader did not migrate the project homed on a follower")
+	}
+}

@@ -651,7 +651,8 @@ func probeClaims(ref string, now time.Time) jwt.MapClaims {
 	}
 }
 
-// AutoMigrateSigningKeys migrates every project homed on this node that is still in legacy mode, when
+// AutoMigrateSigningKeys migrates every project this node drives (the ones homed on it, and on the leader
+// every project, through the plane that routes by home) that is still in legacy mode, when
 // [auth] auto_migrate_signing_keys allows it, one at a time, and returns the errors by ref. The migration
 // of a project touches the registry only (see MigrateLegacy), so nothing restarts and no token changes;
 // a node that is rolled back to a release without signing keys renders every project as it did. A
@@ -668,7 +669,7 @@ func (e *Engine) AutoMigrateSigningKeys(ctx context.Context) map[string]error {
 	}
 	for i := range ps {
 		p := ps[i]
-		if p.Ref == config.SystemRef || !e.homedHere(&p) || (p.Status != registry.StatusInactive && !p.Status.Running()) {
+		if p.Ref == config.SystemRef || !e.drives(&p) || (p.Status != registry.StatusInactive && !p.Status.Running()) {
 			continue
 		}
 		if _, _, err := e.changeSigning(ctx, p.Ref, "migrate the JWT secret of", false, func(old *secrets.ProjectKeys, now time.Time) (*secrets.SigningPlan, error) {
