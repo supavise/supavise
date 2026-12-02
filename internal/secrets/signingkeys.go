@@ -122,6 +122,11 @@ type SigningKeyRecord struct {
 	// PublicOnly is a key that verifies and cannot sign: the public key of a project that was moved
 	// here from hosted Supabase, whose private half is not extractable there.
 	PublicOnly bool
+	// Signed is true once the key has been in use (or stands for tokens that exist already: the legacy
+	// secret, a trusted public key). A standby key that never signed is advertised in the public JWKS
+	// but is not trusted by any service: nothing can hold a token it signed, so the services learn it
+	// when it is rotated in. A key that was in use and went back to standby stays trusted.
+	Signed bool
 	// Ref is the project the record belongs to. A sealed record carries it so that a row moved to another
 	// project's secrets is noticed when the keys are loaded (the sealing has no associated data).
 	Ref       string
@@ -138,6 +143,7 @@ type storedSigningKey struct {
 	PrivateJWK json.RawMessage `json:"private_jwk,omitempty"`
 	PublicJWK  json.RawMessage `json:"public_jwk,omitempty"`
 	PublicOnly bool            `json:"public_only,omitempty"`
+	Signed     bool            `json:"signed,omitempty"`
 	Ref        string          `json:"ref,omitempty"`
 	CreatedAt  time.Time       `json:"created_at"`
 	UpdatedAt  time.Time       `json:"updated_at"`
@@ -348,8 +354,29 @@ func (s *SigningSet) Standby() *SigningKeyRecord {
 	return nil
 }
 
-// Trusted returns the keys that verify: in use, standby and previously used.
-func (s *SigningSet) Trusted() []SigningKeyRecord {
+// verifies reports whether tokens signed by the key verify: it is in use, previously used, or on standby
+// after it has signed. A standby key that never signed is advertised but not trusted (see Signed).
+func (r SigningKeyRecord) verifies() bool {
+	return r.Status.Trusted() && (r.Status != SigningStandby || r.Signed)
+}
+
+// Verifies returns the keys that verify tokens.
+func (s *SigningSet) Verifies() []SigningKeyRecord {
+	if s == nil {
+		return nil
+	}
+	var out []SigningKeyRecord
+	for _, r := range s.recs {
+		if r.verifies() {
+			out = append(out, r)
+		}
+	}
+	return out
+}
+
+// Advertised returns the keys the public JWKS lists: every trusted key, a standby that never signed
+// included, so that clients have it cached before the rotation.
+func (s *SigningSet) Advertised() []SigningKeyRecord {
 	if s == nil {
 		return nil
 	}
@@ -360,6 +387,23 @@ func (s *SigningSet) Trusted() []SigningKeyRecord {
 		}
 	}
 	return out
+}
+
+// NeedsKeySet reports whether the services must be given a key set instead of the plain JWT secret:
+// some key besides the legacy secret verifies tokens. A project whose key in use is the legacy secret
+// and that has no other key that ever signed renders exactly as a legacy project does, so migrating
+// it (the standby key only exists in the registry) touches no service and a rollback of the binary
+// finds the units as it left them.
+func (s *SigningSet) NeedsKeySet() bool {
+	if !s.Migrated() {
+		return false
+	}
+	for _, r := range s.recs {
+		if !r.Legacy && r.verifies() {
+			return true
+		}
+	}
+	return false
 }
 
 // LegacyTrusted reports whether tokens signed with the project's JWT secret verify: always in legacy
@@ -437,16 +481,11 @@ type SigningPlan struct {
 // NoChange reports whether the plan changes nothing.
 func (p *SigningPlan) NoChange() bool { return p.Kind == PlanNone }
 
-// trustedIDs is the set of ids that verify.
+// trustedIDs is the set of ids whose tokens verify.
 func (s *SigningSet) trustedIDs() map[string]bool {
 	out := map[string]bool{}
-	if s == nil {
-		return out
-	}
-	for _, r := range s.recs {
-		if r.Status.Trusted() {
-			out[r.ID] = true
-		}
+	for _, r := range s.Verifies() {
+		out[r.ID] = true
 	}
 	return out
 }
@@ -588,6 +627,8 @@ func (s *SigningSet) Transition(id string, to SigningStatus, o TransitionOpts) (
 	moved.Status, moved.UpdatedAt = to, o.Now
 	changed := []SigningKeyRecord{moved}
 	if to == SigningInUse {
+		moved.Signed = true
+		changed[0] = moved
 		p.Kind = PlanRotated
 		prev := s.byID[s.inUse].rec
 		prev.Status, prev.UpdatedAt = SigningPreviouslyUsed, o.Now
@@ -620,6 +661,7 @@ func (s *SigningSet) Create(rec SigningKeyRecord, status SigningStatus, o Transi
 		return nil, conflictf("You may only have one standby key at a time.")
 	}
 	rec.Status, rec.CreatedAt, rec.UpdatedAt = status, o.Now, o.Now
+	rec.Signed = status == SigningInUse
 	changed := []SigningKeyRecord{rec}
 	p := &SigningPlan{Kind: PlanCreated, Key: rec}
 	if status == SigningInUse {
@@ -646,7 +688,7 @@ func (s *SigningSet) CreatePublic(rec SigningKeyRecord, o TransitionOpts) (*Sign
 	if _, dup := s.byID[rec.ID]; dup {
 		return nil, conflictf("A signing key with that id exists.")
 	}
-	rec.Status, rec.CreatedAt, rec.UpdatedAt = SigningPreviouslyUsed, o.Now, o.Now
+	rec.Status, rec.CreatedAt, rec.UpdatedAt, rec.Signed = SigningPreviouslyUsed, o.Now, o.Now, true
 	next, err := s.with([]SigningKeyRecord{rec}, nil, o.Now, true)
 	if err != nil {
 		return nil, err
@@ -690,7 +732,7 @@ func MigrateLegacy(ref, alg string, now time.Time) (*SigningPlan, error) {
 	}
 	standby.Status = SigningStandby
 	legacy := SigningKeyRecord{
-		ID: NewUUID(), Algorithm: AlgHS256, Status: SigningInUse, Legacy: true, Ref: ref,
+		ID: NewUUID(), Algorithm: AlgHS256, Status: SigningInUse, Legacy: true, Signed: true, Ref: ref,
 		CreatedAt: now.Add(-time.Nanosecond), UpdatedAt: now,
 	}
 	changed := []SigningKeyRecord{legacy, standby}
@@ -707,9 +749,9 @@ func MigrateLegacy(ref, alg string, now time.Time) (*SigningPlan, error) {
 // NewSigningSetFor builds the set of a new project: the key key in use and the legacy record
 // previously used, so that the anon and service_role keys and the opaque keys keep verifying.
 func NewSigningSetFor(ref string, key SigningKeyRecord, now time.Time) (*SigningSet, error) {
-	key.Status, key.CreatedAt, key.UpdatedAt, key.Ref = SigningInUse, now, now, ref
+	key.Status, key.CreatedAt, key.UpdatedAt, key.Ref, key.Signed = SigningInUse, now, now, ref, true
 	legacy := SigningKeyRecord{
-		ID: NewUUID(), Algorithm: AlgHS256, Status: SigningPreviouslyUsed, Legacy: true, Ref: ref,
+		ID: NewUUID(), Algorithm: AlgHS256, Status: SigningPreviouslyUsed, Legacy: true, Signed: true, Ref: ref,
 		CreatedAt: now.Add(-time.Nanosecond), UpdatedAt: now,
 	}
 	return NewSigningSet([]SigningKeyRecord{legacy, key}, SigningMeta{Version: 1})

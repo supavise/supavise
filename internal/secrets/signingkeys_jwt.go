@@ -24,8 +24,22 @@ const (
 	TargetTenant
 )
 
-// verifySet returns the keys that verify, in stored order.
+// verifySet returns the keys whose tokens verify, in stored order.
 func (s *SigningSet) verifySet() []*parsedKey {
+	var out []*parsedKey
+	if s == nil {
+		return nil
+	}
+	for _, r := range s.recs {
+		if r.verifies() {
+			out = append(out, s.byID[r.ID])
+		}
+	}
+	return out
+}
+
+// advertisedSet returns the keys the public JWKS lists.
+func (s *SigningSet) advertisedSet() []*parsedKey {
 	var out []*parsedKey
 	if s == nil {
 		return nil
@@ -41,11 +55,12 @@ func (s *SigningSet) verifySet() []*parsedKey {
 func rawOf(m json.RawMessage) any { return m }
 
 // VerifierJWKS is the key set that PostgREST (a file), Realtime (jwt_jwks) and Storage (jwks) verify
-// with: the public JWK of every trusted asymmetric key, an oct key for every trusted HS256 key, and,
-// for PostgREST, the legacy secret while it is trusted. It returns nil in legacy mode, where those
-// services get the plain secret as they always did. It holds no private key.
+// with: the public JWK of every key whose tokens verify, an oct key for every HS256 key, and, for
+// PostgREST, the legacy secret while it is trusted. It returns nil when the services need no key set
+// (NeedsKeySet is false: legacy mode, or a migrated project whose key in use is still the legacy
+// secret), where they get the plain secret as they always did. It holds no private key.
 func (s *SigningSet) VerifierJWKS(legacySecret string, t VerifierTarget) ([]byte, error) {
-	if !s.Migrated() {
+	if !s.NeedsKeySet() {
 		return nil, nil
 	}
 	keys := []any{}
@@ -65,10 +80,11 @@ func (s *SigningSet) VerifierJWKS(legacySecret string, t VerifierTarget) ([]byte
 }
 
 // PublicJWKS is what /auth/v1/.well-known/jwks.json serves and what an Edge Function gets as
-// SUPABASE_JWKS: the public JWK of every trusted asymmetric key; no oct key, in any mode.
+// SUPABASE_JWKS: the public JWK of every advertised asymmetric key (a standby key included); no oct
+// key, in any mode.
 func (s *SigningSet) PublicJWKS() []byte {
 	keys := []any{}
-	for _, pk := range s.verifySet() {
+	for _, pk := range s.advertisedSet() {
 		if pk.rec.Algorithm != AlgHS256 {
 			keys = append(keys, rawOf(pk.rec.PublicJWK))
 		}
@@ -205,7 +221,7 @@ func (s *SigningSet) Verify(token, legacySecret string, opts ...jwt.ParserOption
 				}
 				used = s.Legacy()
 				return []byte(legacySecret), nil
-			case pk == nil || !pk.rec.Status.Trusted():
+			case pk == nil || !pk.rec.verifies():
 				return nil, errors.New("the token's kid is not a trusted key")
 			case pk.rec.Legacy:
 				r := pk.rec
@@ -219,7 +235,7 @@ func (s *SigningSet) Verify(token, legacySecret string, opts ...jwt.ParserOption
 			return nil, errors.New("the token's kid is not an HS256 key")
 		}
 		pk := s.byID[kid]
-		if kid == "" || pk == nil || !pk.rec.Status.Trusted() || pk.rec.Algorithm != alg || pk.pub == nil {
+		if kid == "" || pk == nil || !pk.rec.verifies() || pk.rec.Algorithm != alg || pk.pub == nil {
 			return nil, errors.New("the token's kid is not a trusted key of its algorithm")
 		}
 		r := pk.rec

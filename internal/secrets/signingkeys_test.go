@@ -354,8 +354,9 @@ func TestTransitionTable(t *testing.T) {
 	build := func(t *testing.T, st start) (*SigningSet, string, string, string) {
 		t.Helper()
 		a, b := mustGen(t, AlgES256), mustGen(t, AlgES256)
-		l := SigningKeyRecord{ID: NewUUID(), Algorithm: AlgHS256, Legacy: true, Status: st.legacy, Ref: testRef, CreatedAt: t0, UpdatedAt: t0}
+		l := SigningKeyRecord{ID: NewUUID(), Algorithm: AlgHS256, Legacy: true, Signed: true, Status: st.legacy, Ref: testRef, CreatedAt: t0, UpdatedAt: t0}
 		a.Status, b.Status = st.a, st.b
+		a.Signed, b.Signed = st.a != SigningStandby, st.b != SigningStandby
 		recs := []SigningKeyRecord{l, a}
 		if st.b != "" {
 			recs = append(recs, b)
@@ -458,8 +459,9 @@ func TestRotationPlan(t *testing.T) {
 	if ns.InUse().ID != std || statusOf(ns, legacy) != SigningPreviouslyUsed || ns.Standby() != nil {
 		t.Errorf("after rotation: in use %s, legacy %s", ns.InUse().ID, statusOf(ns, legacy))
 	}
-	if plan.Kind != PlanRotated || !plan.SignerChanged || plan.TrustGrew || plan.TrustShrank || plan.LegacyTrustChanged {
-		t.Errorf("a rotation changes the signer and nothing about trust: %+v", plan)
+	// The services learn the standby key when it is rotated in: it never signed, so they did not trust it.
+	if plan.Kind != PlanRotated || !plan.SignerChanged || !plan.TrustGrew || plan.TrustShrank || plan.LegacyTrustChanged {
+		t.Errorf("a rotation changes the signer and makes the new key trusted: %+v", plan)
 	}
 	if len(plan.Changed) != 2 || ns.Meta().Version != s.Meta().Version+1 || !ns.Meta().LastChangeAt.Equal(t0.Add(time.Hour)) {
 		t.Errorf("changed=%d meta=%+v", len(plan.Changed), ns.Meta())
@@ -470,6 +472,14 @@ func TestRotationPlan(t *testing.T) {
 	}
 	if !ns.AsymmetricInUse() {
 		t.Error("an asymmetric key is in use after the rotation")
+	}
+	// NeedsKeySet is what keeps a migrated project that signs with the legacy secret rendering as a
+	// legacy project: the standby key only exists in the registry until it is rotated in.
+	if s.NeedsKeySet() || !ns.NeedsKeySet() || (*SigningSet)(nil).NeedsKeySet() {
+		t.Errorf("NeedsKeySet: migrated %v, rotated %v", s.NeedsKeySet(), ns.NeedsKeySet())
+	}
+	if len(s.Advertised()) != 2 || len(s.Verifies()) != 1 {
+		t.Errorf("the standby is advertised (%d) but not trusted (%d)", len(s.Advertised()), len(s.Verifies()))
 	}
 }
 
@@ -569,13 +579,10 @@ func TestGoTrueKeysPerState(t *testing.T) {
 	s := migrated(t, AlgES256)
 	legacy, std := s.Legacy().ID, s.Standby().ID
 
-	// legacy in use + standby: an oct signer and an EC verifier.
+	// legacy in use + a standby that never signed: the oct signer alone (the standby is not trusted yet).
 	e := oneOf(t, mustStr(t)(s.GoTrueKeysJSON(secret)))
-	if len(e) != 2 || signers(e) != 1 || e[0]["kid"] != legacy || e[0]["kty"] != "oct" || e[1]["kid"] != std {
+	if len(e) != 1 || signers(e) != 1 || e[0]["kid"] != legacy || e[0]["kty"] != "oct" {
 		t.Errorf("legacy in use: %v", e)
-	}
-	if _, has := e[1]["d"]; has {
-		t.Error("a verify-only EC entry has d")
 	}
 	// after the rotation: EC signer, the legacy oct verifies.
 	r := rotated(t, s)
@@ -664,8 +671,13 @@ func TestJWKSContents(t *testing.T) {
 	if fmt.Sprint(kids) != fmt.Sprint([]string{std}) {
 		t.Errorf("public JWKS = %v", kids)
 	}
-	// PostgREST gets the legacy secret as an oct key; the tenants do not.
-	pr, err := s.VerifierJWKS(secret, TargetPostgREST)
+	// Legacy in use and a standby that never signed: the services need no key set.
+	if pr, _ := s.VerifierJWKS(secret, TargetPostgREST); pr != nil {
+		t.Errorf("a migrated project that still signs with the legacy secret got a key set: %s", pr)
+	}
+	// After the rotation PostgREST gets the legacy secret as an oct key; the tenants do not.
+	rr := rotated(t, s)
+	pr, err := rr.VerifierJWKS(secret, TargetPostgREST)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -673,7 +685,7 @@ func TestJWKSContents(t *testing.T) {
 	if len(kids) != 2 || !strings.Contains(string(pr), `"kty":"oct"`) || !strings.Contains(string(pr), base64.RawURLEncoding.EncodeToString([]byte(secret))) {
 		t.Errorf("PostgREST key set = %s", pr)
 	}
-	tn, _ := s.VerifierJWKS(secret, TargetTenant)
+	tn, _ := rr.VerifierJWKS(secret, TargetTenant)
 	kids, _ = jwksKids(t, tn)
 	if fmt.Sprint(kids) != fmt.Sprint([]string{std}) || strings.Contains(string(tn), "oct") {
 		t.Errorf("tenant key set = %s", tn)
@@ -709,6 +721,9 @@ func TestJWKSContents(t *testing.T) {
 			docs = append(docs, d)
 		}
 		for i, d := range docs {
+			if d == nil {
+				continue // no key set: the plain secret
+			}
 			var doc map[string]any
 			_ = json.Unmarshal(d, &doc)
 			for _, k := range doc["keys"].([]any) {
@@ -886,14 +901,17 @@ func TestVerifyFollowsTrust(t *testing.T) {
 	const secret = "legacy-secret-legacy-secret-legacy-secret"
 	s := migrated(t, AlgES256)
 	std := s.Standby()
-	// A token of the standby key verifies before the rotation (rotation is a signer-only change)...
+	// A token of a standby key that never signed does not verify (nothing can hold one), and does after the
+	// rotation.
 	stdRec, _ := s.Record(std.ID)
 	tok := signWith(t, stdRec, claimsFor())
-	if _, _, err := s.Verify(tok, secret); err != nil {
-		t.Errorf("a standby key's token before the rotation: %v", err)
+	if _, _, err := s.Verify(tok, secret); err == nil {
+		t.Error("a never-used standby key's token verified")
 	}
-	// ...and a revoked key's token does not.
 	r := rotated(t, s)
+	if _, _, err := r.Verify(tok, secret); err != nil {
+		t.Errorf("the rotated key's token: %v", err)
+	}
 	legacyTok := hs256(t, secret, "", claimsFor())
 	rv, err := r.Transition(r.Legacy().ID, SigningRevoked, TransitionOpts{Now: t0, LegacyDisabled: true})
 	if err != nil {
@@ -918,9 +936,19 @@ func TestVerifyFollowsTrust(t *testing.T) {
 	if _, _, err := rot.Set.Verify(oldTok, secret); err != nil {
 		t.Errorf("the previously used key's token: %v", err)
 	}
-	toStd, _ := rot.Set.Transition(old.ID, SigningStandby, TransitionOpts{Now: t0})
-	_ = toStd
-	revoked, err := rot.Set.Transition(old.ID, SigningRevoked, TransitionOpts{Now: t0})
+	// Back to standby it stays trusted: it signed, and its tokens are still in circulation.
+	toStd, err := rot.Set.Transition(old.ID, SigningStandby, TransitionOpts{Now: t0})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := toStd.Set.Verify(oldTok, secret); err != nil {
+		t.Errorf("a key moved back to standby after it signed: %v", err)
+	}
+	pu, err := toStd.Set.Transition(old.ID, SigningPreviouslyUsed, TransitionOpts{Now: t0})
+	if err != nil {
+		t.Fatal(err)
+	}
+	revoked, err := pu.Set.Transition(old.ID, SigningRevoked, TransitionOpts{Now: t0})
 	if err != nil {
 		t.Fatal(err)
 	}
