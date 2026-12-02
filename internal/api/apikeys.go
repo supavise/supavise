@@ -456,6 +456,11 @@ func (s *Server) setLegacyKeys(w http.ResponseWriter, r *http.Request) error {
 		writeJSON(w, http.StatusOK, &v1.LegacyApiKeysResponseOutput{Enabled: enabled})
 		return nil
 	}
+	// The legacy keys are signed with the legacy JWT secret: once that is revoked they verify nowhere, and
+	// switching them on would list keys that no service accepts.
+	if enabled && !k.Signing.LegacyTrusted() {
+		return errf(http.StatusConflict, "The legacy JWT secret is revoked, so the legacy anon and service_role API keys cannot be enabled. Move the legacy signing key to standby first.")
+	}
 	sealed, err := s.sec.Seal(secrets.MarshalLegacyState(enabled))
 	if err != nil {
 		return err

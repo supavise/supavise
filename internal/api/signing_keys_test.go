@@ -186,6 +186,12 @@ func TestSigningKeysLifecycle(t *testing.T) {
 		t.Fatalf("revoked legacy = %v", k)
 	}
 
+	// Keys signed with a revoked secret stay off until the secret is trusted again.
+	rec = f.do("PUT", "/v1/projects/"+testRef+"/api-keys/legacy?enabled=true", nil)
+	if rec.Code != 409 || !strings.Contains(skMessage(t, rec), "legacy JWT secret is revoked") {
+		t.Fatalf("enabling the legacy keys after the revoke: %d %s", rec.Code, rec.Body)
+	}
+
 	// Only a revoked key is deleted, and never the legacy one.
 	rec = f.do("DELETE", skBase+"/"+lid, nil)
 	if rec.Code != 409 || skMessage(t, rec) != "The legacy JWT secret cannot be deleted." {
