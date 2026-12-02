@@ -915,6 +915,12 @@
    "reason": "The list is empty, so no integration has an id to read."
   },
   {
+   "op": "GET /v1/projects/{ref}/config/auth/signing-keys/legacy",
+   "status": 404,
+   "reach": "crawl",
+   "reason": "A project in legacy mode has no legacy signing key yet: the answer is what makes the JWT Keys page offer \"Start using JWT signing keys\", as on hosted. The crawl's projects start with a key in use; the JWT Keys probe makes one in legacy mode."
+  },
+  {
    "op": "GET /v1/projects/{ref}/ssl-enforcement",
    "status": 400,
    "reach": "crawl",

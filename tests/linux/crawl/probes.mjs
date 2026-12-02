@@ -542,7 +542,7 @@ export const PROBES = [
       await page.getByRole('button', { name: 'Migrate JWT secret' }).first().click()
       await dialog(page).getByRole('button', { name: 'Migrate JWT secret' }).click()
       await waitFor('the migration to show on the server', async () => (await states()) === 'ES256:standby,HS256:in_use', { timeout: 60_000, every: 1000 })
-      await e.expectText(page, /Rotate Signing Key/, 30_000, 'the page after the migration')
+      await e.expectText(page, /Rotate Signing Key/i, 30_000, 'the page after the migration')
       await e.expectNoText(page, /Start using JWT signing keys/, 'the page after the migration')
 
       // rotate to the standby key
