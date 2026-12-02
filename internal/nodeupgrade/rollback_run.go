@@ -112,7 +112,7 @@ func Rollback(ctx context.Context, h Host, o Options) error {
 		defer end()
 	}
 	o.notify(ctx, Event{Kind: EventStarted, Rollback: true, From: node.Version, To: prev.Version, Projects: len(moves)})
-	if err := rollBackTo(ctx, h, o, rollbackArgs{From: node.Version, FromPins: node.Pins, To: prev, Moves: moves, Verdict: node.Verdict, Mark: r.mark}); err != nil {
+	if err := rollBackTo(ctx, h, o, rollbackArgs{From: node.Version, FromPins: node.Pins, To: prev, Moves: moves, Verdict: node.Verdict, Mark: r.mark, Warned: true}); err != nil {
 		r.mark(PhaseFailed, err.Error())
 		o.log().Error("rollback_failed", "error", err.Error())
 		o.notify(ctx, Event{Kind: EventNeedsOperator, Rollback: true, From: node.Version, To: prev.Version, Cause: err.Error()})

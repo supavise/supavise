@@ -83,6 +83,12 @@ type rollbackArgs struct {
 	// the node is no worse.
 	Verdict string
 	Mark    func(phase, detail string)
+	// Warned is set by `supavise rollback`, which printed the Realtime note before it asked; the
+	// automatic rollback has asked no one, so rollBackTo prints it and Notes carries it to the
+	// final message and the notification.
+	Warned bool
+	// Notes receives the warnings about what the rollback cannot undo (not when Warned).
+	Notes *[]string
 }
 
 // rollBackTo is the common part of the automatic rollback after a failed upgrade and of
@@ -123,6 +129,19 @@ func rollBackTo(ctx context.Context, h Host, o Options, a rollbackArgs) error {
 	for _, m := range DiffPins(a.FromPins, a.To.Pins) {
 		if m.Service != config.SvcPostgREST {
 			undo = append(undo, m)
+		}
+	}
+	if !a.Warned {
+		for _, m := range undo {
+			if m.Service != config.SvcRealtime {
+				continue
+			}
+			if n := RealtimeRollbackNote(m.From, m.To); n != "" {
+				o.say("note: %s", n)
+				if a.Notes != nil {
+					*a.Notes = append(*a.Notes, n)
+				}
+			}
 		}
 	}
 	if err := h.WaitShared(ctx, undo); err != nil {

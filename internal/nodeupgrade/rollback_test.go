@@ -272,3 +272,31 @@ func TestRollbackWithoutTheEndOfTheUpgradeLeavesTheProjects(t *testing.T) {
 	mustContain(t, h.out.String(), "does not say when its upgrade ended")
 	mustContain(t, h.out.String(), "rolled back: Supavise v1.0.0 is running")
 }
+
+// The automatic rollback of a failed upgrade puts Realtime below the index swap too; it says so in its output and carries
+// the note out in Notes, which the final message and the notification include.
+func TestAutomaticRollbackWarnsAboutTheRealtimeIndex(t *testing.T) {
+	h := rollbackHost()
+	from := newPins()
+	from["realtime"] = "realtime-v2.181.0-r0"
+	h.prev.Pins["realtime"] = "realtime-v2.143.3-r0"
+	var notes []string
+	err := rollBackTo(context.Background(), h, runOpts(h), rollbackArgs{From: "v1.1.0", FromPins: from, To: h.prev, Verdict: h.node.Verdict, Mark: func(string, string) {}, Notes: &notes})
+	if err != nil {
+		t.Fatalf("%v\n%s", err, h.out)
+	}
+	if len(notes) != 1 || !strings.Contains(notes[0], "Postgres Changes") || !strings.Contains(notes[0], "CREATE UNIQUE INDEX") {
+		t.Fatalf("notes = %q", notes)
+	}
+	mustContain(t, h.out.String(), "note: Realtime")
+	// The manual rollback printed the note before it asked, so it is not printed again.
+	h = rollbackHost()
+	h.prev.Pins["realtime"] = "realtime-v2.143.3-r0"
+	notes = nil
+	if err := rollBackTo(context.Background(), h, runOpts(h), rollbackArgs{From: "v1.1.0", FromPins: from, To: h.prev, Verdict: h.node.Verdict, Mark: func(string, string) {}, Warned: true, Notes: &notes}); err != nil {
+		t.Fatal(err)
+	}
+	if len(notes) != 0 || strings.Contains(h.out.String(), "note: Realtime") {
+		t.Fatalf("repeated the note: %q\n%s", notes, h.out)
+	}
+}

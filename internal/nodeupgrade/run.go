@@ -601,7 +601,8 @@ func (r *run) rollback(ctx context.Context, prev Record, moves []ProjectMove, ca
 	if !r.plan.BinaryChange {
 		return r.revertProjectsOnly(ctx, moves, cause)
 	}
-	if err := rollBackTo(ctx, r.h, r.o, rollbackArgs{From: r.plan.To, FromPins: r.plan.Target.Pins, To: &prev, Moves: moves, Verdict: r.node.Verdict, Mark: r.mark}); err != nil {
+	var notes []string
+	if err := rollBackTo(ctx, r.h, r.o, rollbackArgs{From: r.plan.To, FromPins: r.plan.Target.Pins, To: &prev, Moves: moves, Verdict: r.node.Verdict, Mark: r.mark, Notes: &notes}); err != nil {
 		r.mark(PhaseFailed, err.Error())
 		o.log().Error("upgrade_needs_operator", "error", err.Error())
 		if errors.Is(err, ErrRegistryNewer) {
@@ -614,8 +615,13 @@ func (r *run) rollback(ctx context.Context, prev Record, moves []ProjectMove, ca
 	r.mark(PhaseRolledBack, cause.Error())
 	o.log().Warn("upgrade_rolled_back", "to", prev.Version, "error", cause.Error())
 	o.say("rolled back: Supavise %s is running again", prev.Version)
-	o.notify(ctx, Event{Kind: EventRolledBack, From: r.node.Version, To: r.plan.To, BackTo: prev.Version, Halted: r.halted(), Cause: cause.Error()})
-	return &Failure{Code: ExitRolledBack, Err: fmt.Errorf("the upgrade to %s failed and the node is back on %s: %w", r.plan.To, prev.Version, cause)}
+	// What the rollback cannot undo goes with the news, so that a clean verdict is not read as "nothing is left".
+	suffix := ""
+	if len(notes) > 0 {
+		suffix = " Note: " + strings.Join(notes, " ")
+	}
+	o.notify(ctx, Event{Kind: EventRolledBack, From: r.node.Version, To: r.plan.To, BackTo: prev.Version, Halted: r.halted(), Cause: cause.Error() + suffix})
+	return &Failure{Code: ExitRolledBack, Err: fmt.Errorf("the upgrade to %s failed and the node is back on %s: %w%s", r.plan.To, prev.Version, cause, suffix)}
 }
 
 // revertProjectsOnly is the rollback of an upgrade that did not change the binary (the services
