@@ -11,6 +11,7 @@ This guide picks up after the install in the [README](../README.md#get-started).
   - [See what a branch operation did](#see-what-a-branch-operation-did)
 - [Build a preview branch from every pull request](#build-a-preview-branch-from-every-pull-request)
 - [Connect an AI tool to a project](#connect-an-ai-tool-to-a-project)
+- [Sign tokens with JWT signing keys](#sign-tokens-with-jwt-signing-keys)
 - [Use the AI Assistant](#use-the-ai-assistant)
 - [Check a project with the advisors](#check-a-project-with-the-advisors)
 - [Back up and restore](#back-up-and-restore)
@@ -200,6 +201,33 @@ Two things to know about the server. Its documentation search, `search_docs`, ca
 
 To turn OAuth sign-in off, set `disable_oauth = true` in the `[api]` section of `/etc/supavise/config.toml` and restart `supavise.service`: the MCP URL, the sign-in endpoints and the OAuth Apps page then stop working, and Studio is no longer given the URL. Personal access tokens and the dashboard keep working. [Design, section 13](design.md#13-oauth-sign-in-and-the-remote-mcp-endpoint) describes how it works.
 
+## Sign tokens with JWT signing keys
+
+A project signs the access tokens of its users with a key of its own, as on hosted Supabase. A new project starts with an RS256 key in use and keeps its JWT secret as a second key that is still trusted, so the `anon` and `service_role` keys keep working and nothing in your app changes. Services check a token against the project's public keys (`/auth/v1/.well-known/jwks.json` lists them), so an app can verify a user's token without the secret. Choose ES256 for new projects with `default_signing_keys = "es256"` under `[projects]` in `config.toml`, or `"legacy"` to keep signing with the JWT secret alone. `supavise projects create --signing-keys es256|rs256|legacy` sets it for one project.
+
+A project that exists before signing keys keeps its tokens as they are. When the node starts on a release that has them, it migrates each project: the JWT secret becomes the key in use, a new ES256 key waits on standby, and no token changes and no service restarts. Set `auto_migrate_signing_keys = false` under `[auth]` to migrate each project yourself, with **Project settings**, **JWT keys**, **Migrate JWT secret** or `supavise projects signing-keys migrate <ref>` (`--all` for every project on the node). A project that migrated and has not rotated yet still renders as it did, so a node that goes back to an older release runs it unchanged; after a rotation, an older release does not know the key in use.
+
+Studio's **Project settings**, **JWT keys** page does the day-to-day work, and the same calls are in the Management API (`/v1/projects/{ref}/config/auth/signing-keys`) and in the CLI:
+
+```bash
+sudo -u supavise supavise projects signing-keys list <ref>
+sudo -u supavise supavise projects signing-keys create <ref> --algorithm es256   # a key on standby
+sudo -u supavise supavise projects signing-keys rotate <ref>                      # the standby key signs from now on
+sudo -u supavise supavise projects signing-keys previously-used <ref> <key-id>    # the old key, once it was rotated out
+sudo -u supavise supavise projects signing-keys revoke <ref> <key-id>             # nothing trusts it any more
+sudo -u supavise supavise projects signing-keys delete <ref> <key-id>             # a revoked key, private half and all
+```
+
+A key moves through four states. A key on **standby** is listed in the project's public keys but does not sign. The key **in use** signs. A **previously used** key still verifies, so tokens issued before a rotation stay valid until they expire. A **revoked** key verifies nothing. Rotate by moving the standby key to in use: the old key becomes previously used, and users keep their sessions because refresh tokens do not depend on the key. A project has one standby key at a time. To get a key back, move a previously used or revoked key to standby and rotate. Only a revoked key can be deleted, and the JWT secret's key can never be deleted.
+
+Before you rotate, know what stops working. New tokens carry the new key's signature, so code that checks user tokens with the shared JWT secret (your own backend, a gateway, a function that calls `jose.jwtVerify` with the secret) stops accepting them. Point that code at the project's public keys first. Wait about 20 minutes after you create a standby key, so clients that cache the key list have fetched it, then rotate. Changes to the keys are throttled for 5 minutes (`signing_key_cooldown` under `[auth]`): a second change inside the window is refused with the time you can try again.
+
+Revoking the JWT secret's key is the step with consequences. It needs the legacy `anon` and `service_role` API keys to be off first (**Project settings**, **API keys**, **Legacy API keys**), because they are signed with the secret. After it, every legacy key and every token that carries one stops working, and so does anything that holds one: a `pg_cron` job or a database webhook that calls your project with the `service_role` JWT, a secret in the vault, a function with the key in its code. Search for those and use a secret API key (`sb_secret_...`) first. Wait at least the access-token lifetime plus 15 minutes after the rotation. Once the JWT secret is revoked, `PATCH /platform/projects/{ref}/config/secrets` and **Change legacy JWT secret** are refused, because the secret is a key like the others: a project with signing keys changes it by rotating to a standby key and then revoking the old one.
+
+A key that you already have imports with `--private-jwk-file` (`supabase gen signing-key` writes one) or, for a new project, `supavise projects create --signing-key-file <file>`. Private keys never leave the node's secret store: they are not in the project's public keys, not in an API answer, not in a log or an event, and not in the environment of a service that only verifies. EdDSA keys are refused until the libraries that verify a project's tokens in apps accept them.
+
+A branch gets keys of its own, of the same algorithm as its parent's key in use, and never the parent's private keys: a token of the parent does not open the branch. A project that you restore into a new project gets its own keys the same way. Restoring a project in place brings the data back and leaves its signing keys as they are, so a key that was revoked after the backup stays revoked.
+
 ## Build an MCP server for your app
 
 An Edge Function on your project can be the MCP server of your own app, and your users can sign in to it with the project's Supabase Auth, which acts as an OAuth 2.1 authorization server. This is a different server from the one in the previous section: that one connects your coding agent to Supavise, and this one gives your app's users an MCP endpoint at `https://<ref>.api.<domain>/functions/v1/<name>`. The steps follow the Supabase guide [Deploy MCP servers](https://supabase.com/docs/guides/getting-started/byo-mcp).
@@ -224,7 +252,7 @@ An Edge Function on your project can be the MCP server of your own app, and your
 
 These endpoints answer on your project's address without an `apikey`, as on hosted Supabase: `/auth/v1/oauth/authorize`, `/auth/v1/oauth/clients/register`, `/auth/v1/oauth/token` and `/auth/v1/oauth/userinfo`, and the discovery documents at `/auth/v1/.well-known/oauth-authorization-server` and `/auth/v1/.well-known/openid-configuration`, and, for clients that build the address from the issuer (RFC 8414 and OpenID Connect Discovery), at `/.well-known/oauth-authorization-server/auth/v1` and `/.well-known/openid-configuration/auth/v1`. The consent calls under `/auth/v1/oauth/authorizations/` still need the project's key. A bare `/.well-known/oauth-authorization-server` on a project address answers `404`, as on hosted Supabase. If you serve the project on a custom domain, give `@supabase/server` the authorization server explicitly, because the metadata is built from `SUPABASE_PUBLIC_URL`.
 
-**What does not work yet: projects sign JWTs with HS256, not with an asymmetric key.** The Supabase guide verifies the bearer with `withSupabase({ auth: 'user' })` from `@supabase/server`, which checks the token against the project's JWKS and rejects HS256 tokens, and its `openid` scope hands out ID tokens that need an asymmetric key. A Supavise project has no signing keys yet (creating one through `/v1/projects/{ref}/config/auth/signing-keys` is refused), its JWKS endpoint lists no asymmetric key, and `SUPABASE_JWKS` is not set in functions. Until signing keys arrive:
+**What does not work yet: the project's JWKS in functions.** The Supabase guide verifies the bearer with `withSupabase({ auth: 'user' })` from `@supabase/server`, which checks the token against the project's JWKS, and its `openid` scope hands out ID tokens that need an asymmetric key. A project signs with an asymmetric key once one is in use (see [Sign tokens with JWT signing keys](#sign-tokens-with-jwt-signing-keys)), and a project that was created before signing keys is on HS256 until you rotate to one. `SUPABASE_JWKS` is not set in functions yet, and `@supabase/server` finds the keys at `<SUPABASE_URL>/auth/v1/.well-known/jwks.json` instead. Until the functions get the keys:
 
 - Skip the `openid` scope; `email` and `profile` work.
 - Verify the bearer in the function by asking Auth: `GET <SUPABASE_URL>/auth/v1/user` with `Authorization: Bearer <access token>` and `apikey: <SUPABASE_ANON_KEY>`. Auth accepts the access token of an OAuth client on that endpoint (its code marks this as temporary), and the answer is the user. Use the user's id to scope queries, or create a client with `createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { global: { headers: { Authorization: 'Bearer <token>' } } })` so that row level security applies to the user.
@@ -349,7 +377,7 @@ If you want your app to keep the `anon` and `service_role` keys it holds, create
 curl -fsS -H "Authorization: Bearer $OLD_TOKEN" "$OLD_API/v1/projects/$OLD_REF/postgrest" | jq -r .jwt_secret > jwt-secret.txt
 ```
 
-A project that exists already takes the secret in the dashboard: **Project settings**, **JWT keys**, **Legacy JWT secret**, **Change legacy JWT secret**, **Create my own secret**. The node signs the `anon` and `service_role` keys again with it, so the hosted keys then work only if the project's ref is the hosted one.
+Create the project with the secret, as below. A project that has signing keys (every project made on this release, and every older one after it migrated) can't take another legacy secret afterwards: the dashboard hides **Change legacy JWT secret** and the API refuses it, as on hosted Supabase. A project that is still in legacy mode, created with `--signing-keys legacy`, takes the secret in the dashboard: **Project settings**, **JWT keys**, **Legacy JWT secret**, **Change legacy JWT secret**, **Create my own secret**. The node signs the `anon` and `service_role` keys again with it, so the hosted keys then work only if the project's ref is the hosted one.
 
 If the hosted project has revoked its legacy secret, there is nothing to copy. Create the project without the three key flags below: the node then generates new keys, and your app needs them.
 
@@ -371,6 +399,15 @@ sudo -u supavise supavise projects create --name "$NEW_NAME" --ref "$NEW_REF" --
 ```
 
 The command prints the new project's database password. The project also has its own publishable and secret keys (`sb_...`), because hosted keys of that kind can't be imported: if your app uses them, switch it to the new ones.
+
+The new project signs new tokens with a key of its own, and the hosted JWT secret stays trusted, so the `anon` and `service_role` keys keep working. Hosted can't export a signing key that it generated, so the access tokens that hosted signed with one stop verifying after the move and users sign in again. To keep them valid until they expire, save the hosted project's keys and trust their public halves on the node (they verify tokens and sign nothing); revoke them afterwards with `supavise projects signing-keys`:
+
+```bash
+curl -fsS -H "Authorization: Bearer $OLD_TOKEN" "$OLD_API/v1/projects/$OLD_REF/config/auth/signing-keys" > hosted-signing-keys.json
+sudo -u supavise supavise projects create ... --trusted-jwks-file hosted-signing-keys.json   # the create command above, with this flag
+```
+
+For a project that exists already, `supavise projects signing-keys trust <ref> --jwks-file hosted-signing-keys.json` adds them.
 
 Delete the files now, with the directory:
 
@@ -532,7 +569,7 @@ What doesn't move, in short: the `sb_` keys, Vault secrets and the pgsodium key,
 
 Hosted Supabase, or any Postgres 17, takes a Supavise project the same way: you dump through the node's pooler and restore into the new database. Follow [the steps above](#move-a-project-from-hosted-supabase) with the two sides swapped: `OLD_DB_URL` is the node's connection string (`postgres.<ref>` on `pooler.<domain>:5432`) and `NEW_DB_URL` the new project's. The dump commands, the restore, the pg_cron step, the grants comparison and the Storage loop are the same.
 
-- **Keys.** Hosted can't import keys. If you want users' access tokens to stay valid, set the node's JWT secret on the new hosted project (**Project settings**, **JWT keys**, **Change legacy JWT secret**, **Create my own secret**; read the node's secret with `supavise projects get <ref> --show-keys`). Hosted then signs new `anon` and `service_role` keys, and your app needs them.
+- **Keys.** Hosted can't import keys. If you want users' access tokens that the node signed with its JWT secret (HS256) to stay valid, set the node's JWT secret on the new hosted project (**Project settings**, **JWT keys**, **Change legacy JWT secret**, **Create my own secret**; read the node's secret with `supavise projects get <ref> --show-keys`). Hosted then signs new `anon` and `service_role` keys, and your app needs them. Tokens that the node signed with a signing key can't move: users sign in again.
 - **Edge Functions.** Download each function from the node with the profile (`supabase --profile ./supavise-profile.yaml functions download <slug> --remote=<ref>`), then deploy it to the hosted project. The node never returns secret values: `supabase secrets list` shows digests, so set the values again from your own records.
 - **Settings.** Use the loop in step 5 the other way round. The node reports the same hashes for secrets, so the same filter applies.
 - **Vault and pgsodium.** The dumps leave them out. `GET /v1/projects/<ref>/pgsodium` returns the node project's root key if you need to decrypt data that you export yourself.
@@ -574,7 +611,7 @@ Studio is the real hosted dashboard. Where a page depends on something a server 
 - **Image transformation.** Storage's **Enable image transformation** switch is refused with a message, because the server does not run the image service (imgproxy) that resizes images. Leave `[storage.image_transformation] enabled` (`"storage": {"image_transformation": {"enabled": false}}` in `config.jsonc`) at `false` in your config file, or leave it out. A file that says `true` (the default file of some CLI versions does, and so can a file written for a hosted project) makes `supabase config push` stop at that setting with the message. A GitHub preview branch or production skips the setting and names it in the run's log, and the rest of the file applies.
 - **Settings the server cannot honor.** **Auth > Multi-factor > Allow low AAL** and similar switches that have no equivalent in a node's GoTrue are refused with a message when you change them, where they used to save and snap back. **Auth > Audit Logs > Disable Postgres writes** is kept and applied to GoTrue. **Auth > Emails > Reset to default** restores the default template and keeps the rest of the settings. **Auth > Users > Remove MFA factors** removes the user's factors. Changing the email address of a dashboard account, deleting an account, the organization's legal documents, the transfer of a project and the storage archive and backup download of a paused project are hidden or refused with a message; **Organization settings > SSO** is shown.
 - **GitHub.** The GitHub card, the Connections row of your account preferences and "Sync with a GitHub branch" appear only when the server has a GitHub App (see [Build a preview branch from every pull request](#build-a-preview-branch-from-every-pull-request)).
-- **Features a server cannot offer.** Iceberg and vector buckets in Storage are hidden. SSL enforcement shows as unavailable. Adding a Third-party Auth provider, creating JWT signing keys and sending feedback are refused with a message. A project signs its tokens with the legacy JWT secret: change it under **Project settings**, **JWT keys**, **Legacy JWT secret**, or rotate it together with the API keys with `sudo -u supavise supavise projects rotate-keys <ref>`. The read replicas of the project take the new secret too (see "Do read replicas follow a change of the JWT secret?").
+- **Features a server cannot offer.** Iceberg and vector buckets in Storage are hidden. SSL enforcement shows as unavailable. Adding a Third-party Auth provider and sending feedback are refused with a message. JWT signing keys work as on hosted (see [Sign tokens with JWT signing keys](#sign-tokens-with-jwt-signing-keys)). A project in legacy mode changes its JWT secret under **Project settings**, **JWT keys**, **Legacy JWT secret**; any project rotates its secret together with the API keys with `sudo -u supavise supavise projects rotate-keys <ref>` until the JWT secret's key is revoked. The read replicas of the project take the new secret and the new keys too (see "Do read replicas follow a change of the JWT secret?").
 
 ## Read replicas and failover
 
@@ -716,7 +753,7 @@ A replica on the project's own server would share the failures it should protect
 A project's Auth (GoTrue) runs where the project's primary runs. A failover starts it again on the server that took over, behind the same project URL, with the same keys and JWT secret, so tokens that clients already hold stay valid. Its users and sessions live in the project's database, which the replica copied, so a failover loses the sign-ins and token refreshes that were inside the replication lag (the lag shows in Studio, and a failover refuses a replica more than 30 seconds behind unless you pass `--force`). A planned switchover loses nothing. While a move runs, the project shows RESTARTING and requests to it can fail; they work again at the same URL when the move ends.
 
 **Do read replicas follow a change of the JWT secret?**
-Yes, while their server answers. Changing the legacy JWT secret in the dashboard restarts the PostgREST of each running replica on its own server, after the project's own services; the replica's database keeps running. If a replica can't be updated, the dashboard shows a failure and names it. The change stays in force, because taking it back would restore the old secret. Until you restart that replica (**Database**, **Read Replicas**) or save the same secret again, it refuses the new keys and still accepts tokens signed with the old secret. `supavise projects rotate-keys` can't reach other servers: it prints the new keys and then names the replicas to restart.
+Yes, while their server answers. Changing the legacy JWT secret in the dashboard restarts the PostgREST of each running replica on its own server, after the project's own services; the replica's database keeps running. If a replica can't be updated, the dashboard shows a failure and names it. The change stays in force, because taking it back would restore the old secret. Until you restart that replica (**Database**, **Read Replicas**) or save the same secret again, it refuses the new keys and still accepts tokens signed with the old secret. `supavise projects rotate-keys` can't reach other servers: it prints the new keys and then names the replicas to restart. A change to the project's signing keys reaches the replicas the same way: PostgREST on the replica reloads its key file, and a replica that could not follow is named in the answer and keeps trusting the previous keys until you restart it.
 
 **Can I use the file backend?**
 It depends on which one:
