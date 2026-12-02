@@ -425,7 +425,7 @@ A key is `in_use` (the one that signs), `standby` (advertised in the public JWKS
 
 `NeedsKeySet` is the line between the columns. A project that was migrated but still signs with the legacy secret renders as a legacy project, byte for byte: the standby key exists in the registry and the public JWKS (the proxy serves `/auth/v1/.well-known/jwks.json` from the registry in every mode) and nothing else knows it. So migrating a project, which the daemon does for every existing project at start (`[auth] auto_migrate_signing_keys`), restarts nothing, re-sends no tenant and changes no token, and a rollback of the binary finds every project as it left it.
 
-`supavise rollback` refuses while any project signs with a key other than the legacy secret or has revoked it (`SigningSet.LeftLegacy`), and names the projects: the previous release renders the legacy secret alone and would trust a revoked secret again. A migrated project that still signs with the legacy secret rolls back safely.
+`supavise rollback` to a release before v0.5.0 refuses while any project signs with a key other than the legacy secret or has revoked it (`SigningSet.LeftLegacy`), and names the projects: that release renders the legacy secret alone and would trust a revoked secret again. A migrated project that still signs with the legacy secret rolls back safely. A release that knows signing keys says so in `release-info` (`features: ["signing_keys"]`), the kept record carries it, and a rollback to such a release skips the check: it renders the key set as this one does.
 
 ### 14.3 Applying a change
 

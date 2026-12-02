@@ -54,6 +54,25 @@ type Info struct {
 	// fact about this release against the ones before it), so the upgrade fills it in from the
 	// manifest after the binary has described itself.
 	WALIncompatible bool `json:"-"`
+	// Features are the capabilities the binary has that a rollback must know about, because the
+	// release before it lacked them (FeatureSigningKeys). A binary built before the list existed
+	// reports none.
+	Features []string `json:"features,omitempty"`
+}
+
+// FeatureSigningKeys is the Feature of a release that knows asymmetric JWT signing keys: it renders
+// a project's key set, not the legacy JWT secret alone, so a rollback to it keeps a project that
+// rotated or revoked the secret working.
+const FeatureSigningKeys = "signing_keys"
+
+// Knows says whether features lists f.
+func Knows(features []string, f string) bool {
+	for _, x := range features {
+		if x == f {
+			return true
+		}
+	}
+	return false
 }
 
 // PinsOf maps a versions.yaml to service names.
@@ -86,7 +105,8 @@ func OwnInfo(version string) (*Info, error) {
 		return nil, err
 	}
 	return &Info{Version: version, Platform: runtime.GOOS + "-" + runtime.GOARCH, Pins: PinsOf(v), RegistrySchema: registry.SchemaVersion(), RegistryMigrations: registry.MigrationNames(),
-		HostChanges: hostsetup.Titles(), ConvergeRevision: hostsetup.Revision, InfraRevision: infra.Current}, nil
+		HostChanges: hostsetup.Titles(), ConvergeRevision: hostsetup.Revision, InfraRevision: infra.Current,
+		Features: []string{FeatureSigningKeys}}, nil
 }
 
 // ParseInfo reads the JSON `supavise release-info --json` prints.

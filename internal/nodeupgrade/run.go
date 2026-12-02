@@ -421,7 +421,11 @@ func (r *run) apply(ctx context.Context, staged *Staged) error {
 	if node.BinaryInfo != nil && len(node.BinaryInfo.RegistryMigrations) > 0 {
 		prev.Migrations, prev.MigrationsFrom = node.BinaryInfo.RegistryMigrations, MigrationsFromBinary
 	}
-	next := Record{Version: plan.To, Platform: staged.Info.Platform, Pins: staged.Info.Pins, Migrations: staged.Info.RegistryMigrations, MigrationsFrom: MigrationsFromBinary, InstalledAt: o.now().UTC(), UpgradeStartedAt: r.started.UTC()}
+	if node.BinaryInfo != nil {
+		prev.Features = node.BinaryInfo.Features
+	}
+	next := Record{Version: plan.To, Platform: staged.Info.Platform, Pins: staged.Info.Pins, Migrations: staged.Info.RegistryMigrations, MigrationsFrom: MigrationsFromBinary, InstalledAt: o.now().UTC(), UpgradeStartedAt: r.started.UTC(),
+		Features: staged.Info.Features}
 
 	if plan.BinaryChange {
 		r.mark(PhaseSwitching, "installing "+plan.To+" and restarting the daemon")

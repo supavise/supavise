@@ -111,6 +111,25 @@ func TestRollbackRefusals(t *testing.T) {
 	}
 }
 
+// A previous release that knows signing keys runs a rotated project as this one does, so the
+// rollback goes through without reading the keys; one that does not (an empty list: a binary too
+// old to say) still refuses.
+func TestRollbackToAReleaseThatKnowsSigningKeys(t *testing.T) {
+	h := rollbackHost()
+	h.pastLegacy = []string{"aaaaaaaaaaaaaaaaaaaa"}
+	h.pastLegacyErr = errBoom
+	h.prev.Features = []string{FeatureSigningKeys}
+	if err := Rollback(context.Background(), h, runOpts(h)); err != nil {
+		t.Fatalf("%v\n%s", err, h.out)
+	}
+	h = rollbackHost()
+	h.pastLegacy = []string{"aaaaaaaaaaaaaaaaaaaa"}
+	h.prev.Features = []string{"something_else"}
+	if err := Rollback(context.Background(), h, runOpts(h)); code(t, err) != ExitRefused {
+		t.Fatalf("a release without signing keys: %v", err)
+	}
+}
+
 // Restoring the system project's pre-upgrade backup brings the registry back to the old schema, and
 // the same command then goes through.
 func TestRollbackAfterTheBackupWasRestored(t *testing.T) {

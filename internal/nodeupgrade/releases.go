@@ -49,6 +49,9 @@ type Record struct {
 	// back to it, so that a second rollback keeps stepping backwards. Installing the release
 	// again writes a fresh record.
 	Withdrawn bool `json:"withdrawn,omitempty"`
+	// Features are what the release's binary reported (Info.Features); empty for a release whose
+	// binary could not say, which a rollback treats as knowing none of them.
+	Features []string `json:"features,omitempty"`
 }
 
 // Sources of Record.Migrations.
