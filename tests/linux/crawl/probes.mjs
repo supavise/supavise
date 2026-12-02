@@ -526,7 +526,7 @@ export const PROBES = [
       const probe = await e.node.api('GET', `/v1/projects/${e.fx.projects.P}/config/auth/signing-keys`, undefined, { expect: [404, 501] })
       if (probe.status !== 200) return `skipped: this build has no signing keys (${probe.status})`
       // A project in legacy mode: only the CLI can make one now that new projects start with a key in use.
-      const made = JSON.parse(execFileSync('sudo', ['-u', 'supavise', '-H', '/usr/local/bin/supavise', 'projects', 'create', '--name', 'crawl-signing-keys', '--class', 'default', '--signing-keys', 'legacy', '--json'], { encoding: 'utf8', timeout: 120_000 }))
+      const made = JSON.parse(execFileSync('sudo', ['-u', 'supavise', '-H', '/usr/local/bin/supavise', 'projects', 'create', '--name', 'crawl-signing-keys', '--org', e.cfg.org, '--class', 'default', '--signing-keys', 'legacy', '--json'], { encoding: 'utf8', timeout: 120_000 }))
       const ref = made.ref
       await waitFor('the legacy-mode project to be healthy', async () => (await e.node.status(ref)) === 'ACTIVE_HEALTHY', { timeout: 600_000, every: 5000 })
       const keys = async () => (await e.node.api('GET', `/v1/projects/${ref}/config/auth/signing-keys`)).json.keys

@@ -565,3 +565,39 @@ func TestDiscoveryDocumentsStayGoTrues(t *testing.T) {
 		t.Errorf("jwks.json/x without a key: %d, want the protected route's 401", resp.StatusCode)
 	}
 }
+
+// A project whose key in use is asymmetric while the legacy keys are still on: the dashboard's temporary key is
+// signed with that key, not with the project secret, and the gateway has to take it all the same.
+func TestTemporaryKeyIsAcceptedWhileTheLegacyKeysAreOn(t *testing.T) {
+	k := testKeys(t, testRef)
+	now := time.Now()
+	if err := k.UseNewSigningKey(testRef, secrets.AlgRS256, now); err != nil {
+		t.Fatal(err)
+	}
+	if k.LegacyDisabled || !k.Signing.LegacyTrusted() {
+		t.Fatal("the legacy keys must be on for this case")
+	}
+	claims := func(temporary bool) jwt.MapClaims {
+		c := jwt.MapClaims{"role": "service_role", "ref": testRef, "iat": now.Unix(), "exp": now.Add(10 * time.Minute).Unix()}
+		if temporary {
+			c[secrets.TemporaryClaim] = true
+		}
+		return c
+	}
+	tmp, err := k.SignJWT(claims(true))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if role, tok, ok := classify(k, testRef, tmp); !ok || role != secrets.RoleServiceRole || tok != tmp {
+		t.Errorf("temporary key of the key in use: role %q ok=%v", role, ok)
+	}
+	// What is not marked as temporary is not a credential, whoever signed it.
+	plain, _ := k.SignJWT(claims(false))
+	if _, _, ok := classify(k, testRef, plain); ok {
+		t.Error("a service_role JWT of the key in use, not marked temporary, was accepted as an apikey")
+	}
+	// The legacy keys still work beside it.
+	if _, _, ok := classify(k, testRef, k.ServiceRoleKey); !ok {
+		t.Error("the legacy service_role key stopped working")
+	}
+}

@@ -91,7 +91,12 @@ func classifyWith(m *minter, k *secrets.ProjectKeys, ref, apikey string, ws bool
 	if k.LegacyDisabled {
 		return temporaryKey(k, ref, apikey)
 	}
-	return legacyKey(k, ref, apikey)
+	if role, jwt, ok := legacyKey(k, ref, apikey); ok {
+		return role, jwt, true
+	}
+	// The dashboard's temporary key is signed with the key in use, which is not the legacy secret once the
+	// project has an asymmetric key; it is accepted whether or not the legacy keys are on.
+	return temporaryKey(k, ref, apikey)
 }
 
 // legacyKey reports whether apikey is a legacy credential of the project: it equals the
