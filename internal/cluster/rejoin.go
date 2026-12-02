@@ -240,6 +240,9 @@ func MoveDiverged(cfg *config.Config, epoch int64, now time.Time) ([]string, err
 			return moved, fmt.Errorf("cluster: the retention of %s could not start, so it was left where it was: %w", data, err)
 		}
 		moved = append(moved, dst)
+		// The record of a replica's setup (placement's replica.json) describes the directory that is gone; left
+		// behind, it makes the node refuse every replica of the project until it is removed by hand.
+		_ = os.Remove(filepath.Join(filepath.Dir(filepath.Dir(data)), "replica.json"))
 	}
 	pruneDiverged(cfg, now)
 	return moved, nil

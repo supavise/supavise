@@ -325,6 +325,42 @@ func TestEnsureRefusesWhatIsNotAReplica(t *testing.T) {
 	}
 }
 
+// A promotion deletes the replica's record, and the replica controller may ask for the instance it
+// no longer finds before the registry names the new home. The request must leave no failed record
+// behind: it would refuse every later replica of the project on this node.
+func TestEnsureRecordsNothingWhenADirectoryHoldsACluster(t *testing.T) {
+	ctx := context.Background()
+	e := newAgentEnv(t)
+	data := e.cfg.Paths().PostgresData(testRef)
+	if err := os.MkdirAll(data, 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(data, "PG_VERSION"), []byte("17\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.a.Ensure(ctx, e.spec()); !errors.Is(err, lifecycle.ErrInvalidState) || !strings.Contains(err.Error(), "holds a cluster") {
+		t.Fatalf("Ensure over a cluster = %v", err)
+	}
+	if e.a.recorded(testRef) != "" || e.plane.all() != "" {
+		t.Fatalf("the request left a record (%q) or touched the plane (%s)", e.a.recorded(testRef), e.plane.all())
+	}
+	// The data set aside, another replica of the project is set up as usual.
+	if err := os.Rename(data, data+".diverged-3"); err != nil {
+		t.Fatal(err)
+	}
+	s := e.spec()
+	s.Identifier = registry.ReplicaIdentifier(testRef, "us-east-1", "zzz999")
+	if _, err := e.a.Ensure(ctx, s); err != nil {
+		t.Fatalf("Ensure after the data was set aside: %v", err)
+	}
+	in := e.a.get(s.Identifier)
+	for deadline := time.Now().Add(10 * time.Second); in != nil && time.Now().Before(deadline); time.Sleep(time.Millisecond) {
+		if _, _, _, running := e.a.snapshot(in); !running {
+			break
+		}
+	}
+}
+
 func TestEnsureAdmitsTheReplicaOnThisNodesRoom(t *testing.T) {
 	e := newAgentEnv(t)
 	var asked []int64
