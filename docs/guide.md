@@ -196,6 +196,8 @@ Then start `claude`, run `/mcp` and choose **Authenticate**. The client opens St
 - **Your own clients.** Owners and Administrators can publish an app with fixed scopes and a client secret on the **OAuth Apps** page, **Published** tab. Clients that register themselves (all the tools above) are listed under **Authorized** once someone approves them.
 - **Personal access tokens still work.** A client that can set a header can send `Authorization: Bearer sbp_…` to the same URL.
 
+- **Tools.** The server runs `@supabase/mcp-server-supabase` 0.21.0. Its Notebooks tools work and save to the same notebooks as Studio's Explorer, and their links open your dashboard. The Feedback group is not offered, because it posts to a Supabase-owned project, and the **Connect** panel hides its checkbox.
+
 Two things to know about the server. Its documentation search, `search_docs`, calls `supabase.com` from your node, as on hosted Supabase. And the `skip_elicitations` option is accepted and ignored, because the endpoint cannot ask the client to confirm a cost.
 
 To turn OAuth sign-in off, set `disable_oauth = true` in the `[api]` section of `/etc/supavise/config.toml` and restart `supavise.service`: the MCP URL, the sign-in endpoints and the OAuth Apps page then stop working, and Studio is no longer given the URL. Personal access tokens and the dashboard keep working. [Design, section 13](design.md#13-oauth-sign-in-and-the-remote-mcp-endpoint) describes how it works.
@@ -675,6 +677,10 @@ sudo supavise update status    # settings, the next window, the last automatic r
 An automatic upgrade runs only inside the window and only when the node is healthy and backed up. If one fails, automatic upgrades pause until you run `sudo supavise update resume`.
 
 **Project upgrades.** As on hosted Supabase, a project's Owner or Administrator upgrades that project's services from **Project Settings**, **General**, **Service versions**, or with `sudo -u supavise supavise projects upgrade <ref>`. `sudo supavise upgrade --include-postgres` moves every project's Postgres release as part of a node upgrade.
+
+**What a project upgrade checks.** The plan refuses an upgrade that would leave an extension without its code, and says why. For example, Postgres 17.12.0.006 ships `pg_graphql` 1.6.3 without a 1.6.2 script. When both releases' scripts are the same bytes, the upgrade only records the new extension version. When they differ, which is the case for the arm64 build of Postgres 17.11.0.004-r1, the plan refuses and names the choices: stay on the current release, or drop the extension (without `CASCADE`) and create it again. The upgrade also runs the reviewed migrations that the new Postgres release ships and the old one lacks.
+
+**Rolling Realtime back.** A Realtime release older than v2.149.0 can't subscribe to Postgres Changes on a project whose database a newer Realtime already migrated. Broadcast and Presence keep working. The plan and `supavise rollback` say so, and print the SQL that restores the old index. Restoring the pre-upgrade backup is the other way back.
 
 **OS patches.** New installs apply security updates for Ubuntu or Debian automatically. When a patch needs a reboot, the node reboots inside the maintenance window, and projects start again on their own. Turn this off with `sudo supavise update config --os-security-updates=false` or `--os-reboot never`.
 

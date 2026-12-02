@@ -392,7 +392,7 @@ FEATURES = [
     ("terminal", "Supabase CLI", "Link, push migrations and manage branches, with a profile file"),
     ("branch", "Branching", "Like hosted: branches carry schema, functions and settings, and merge in the dashboard"),
     ("pullreq", "GitHub previews", "A preview branch per pull request, with a check and a comment, from your own GitHub App"),
-    ("plug", "MCP for AI tools", "Claude Code, Cursor and VS Code sign in to your server's MCP endpoint with OAuth"),
+    ("plug", "MCP for AI tools", "AI tools sign in to your server's MCP endpoint with OAuth, and your own app can serve an MCP server from an Edge Function"),
     ("assistant", "AI Assistant", "Studio's AI Assistant with your own key, on OpenAI or any OpenAI-compatible gateway"),
     ("advisors", "Advisors", "Hosted's security and performance database checks, in the dashboard, CLI and MCP"),
     ("pulse", "Monitoring", "CPU, memory and disk reports, resource warnings, and alerts by email or webhook"),
