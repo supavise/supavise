@@ -35,6 +35,10 @@ install_binary
 setup_node
 cat >>"$SUPAVISE_CONF" <<CONF
 
+# this walk records the HS256 case; the signing-keys walk replaces it
+[projects]
+default_signing_keys = "legacy"
+
 [ports]
 supavisor_session = $P_SESSION
 supavisor_transaction = $P_TRANSACTION

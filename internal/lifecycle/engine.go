@@ -501,6 +501,14 @@ func (e *Engine) Create(ctx context.Context, req CreateRequest) (*registry.Proje
 	if req.Keys != nil {
 		k := *req.Keys
 		keys = &k
+		// Signing keys belong to the project they were made for: keys copied from another project (a branch
+		// starts from its parent's) would carry that project's private keys, so they are left behind.
+		for _, r := range k.Signing.Records() {
+			if r.Ref != "" && r.Ref != ref {
+				keys.Signing, keys.SigningErr, keys.InertSecret = nil, nil, ""
+				break
+			}
+		}
 	} else if keys, err = secrets.NewProjectKeys(ref, e.opts.Now()); err != nil {
 		return nil, err
 	}
@@ -1080,17 +1088,16 @@ func (e *Engine) RotateKeys(ctx context.Context, ref string) (*secrets.ProjectKe
 	return &nk, e.updateReplicaKeys(ctx, p, &nk)
 }
 
-// refuseLegacySecretChange refuses a change of the JWT secret of a project whose services verify with a
-// key set: the legacy secret is one key of it, other tokens depend on the rest, and what a leaked secret
-// needs is the other way, a rotation to another key and a revocation of the legacy one (hosted says the
-// same: the secret "can only be changed by rotating to a standby key and then revoking it"). A project
-// that was migrated but still signs with the legacy secret renders as a legacy project and may still
-// change it.
+// refuseLegacySecretChange refuses a change of the JWT secret of a project whose legacy secret is revoked:
+// nothing verifies with it, so a new one would only look like a rotation of something. While the legacy
+// secret is trusted it can still change, with the effect it always had (the legacy anon and service_role
+// keys are signed again, tokens signed with the old secret stop verifying); the key file, the tenants and
+// GoTrue's directory follow, because applyKeys renders every unit from the new keys.
 func refuseLegacySecretChange(p *registry.Project, k *secrets.ProjectKeys) error {
-	if !k.Signing.NeedsKeySet() {
+	if k.Signing.LegacyTrusted() {
 		return nil
 	}
-	return fmt.Errorf("%w: %s verifies tokens with signing keys; its legacy JWT secret can only be changed by rotating to a standby key and then revoking the legacy key (supavise projects signing-keys)", ErrInvalidState, p.Ref)
+	return fmt.Errorf("%w: the legacy JWT secret of %s is revoked; it can be restored to standby and rotated in again (supavise projects signing-keys)", ErrInvalidState, p.Ref)
 }
 
 // KeyStep names the step of a key change that failed, for JWTSecretError.

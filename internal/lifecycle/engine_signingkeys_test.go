@@ -260,6 +260,19 @@ func TestMigrateLegacyTouchesNoService(t *testing.T) {
 	if _, err := h.e.SetJWTSecret(ctx, p.Ref, hostedSecret); err != nil {
 		t.Fatalf("a migrated project that signs with the legacy secret keeps its secret changeable: %v", err)
 	}
+	// So does one that signs with an asymmetric key and still trusts the legacy secret: the units follow.
+	std := h.keys(t, p.Ref).Signing.Standby().ID
+	h.tick()
+	if _, err := h.e.SetSigningKeyStatus(ctx, p.Ref, std, secrets.SigningInUse); err != nil {
+		t.Fatal(err)
+	}
+	nk, err := h.e.RotateKeys(ctx, p.Ref)
+	if err != nil {
+		t.Fatalf("RotateKeys of a project with signing keys: %v", err)
+	}
+	if h.sp.rest.JWTSecret != nk.JWTSecret || nk.Signing.InUse().ID != std {
+		t.Fatal("the services did not take the new legacy secret, or the key in use changed")
+	}
 	// Auto-migration of a node's projects: only legacy-mode ones, once.
 	h2 := newSigHarness(t, "legacy")
 	a, b := h2.create(t), h2.create(t)
@@ -386,9 +399,9 @@ func TestRevokeLegacySecretRefusesItEverywhere(t *testing.T) {
 	if spec.JWTSecret != k.InertSecret || strings.Contains(string(spec.JWKS), `"oct"`) {
 		t.Fatalf("the tenants still carry the legacy secret: %+v", spec)
 	}
-	// The keys of a project cannot be rotated or its secret changed by the old calls now.
-	if _, err := h.e.SetJWTSecret(ctx, p.Ref, hostedSecret); !errors.Is(err, ErrInvalidState) || !strings.Contains(err.Error(), "rotating to a standby key") {
-		t.Fatalf("SetJWTSecret after the migration: %v", err)
+	// The secret of a project whose legacy secret is revoked cannot be changed by the old calls.
+	if _, err := h.e.SetJWTSecret(ctx, p.Ref, hostedSecret); !errors.Is(err, ErrInvalidState) || !strings.Contains(err.Error(), "is revoked") {
+		t.Fatalf("SetJWTSecret after the revoke: %v", err)
 	}
 	if _, err := h.e.RotateKeys(ctx, p.Ref); !errors.Is(err, ErrInvalidState) {
 		t.Fatalf("RotateKeys after the migration: %v", err)
