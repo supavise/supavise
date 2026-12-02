@@ -60,6 +60,11 @@ type nodeHost struct {
 	// restart restarts supavise.service and waits until it answers; nil is restartAndWait. A test
 	// sets it, so that it never touches the machine's units.
 	restart func(ctx context.Context) error
+	// stopDaemon stops supavise.service and returns when it has stopped; nil is `systemctl stop`. A test
+	// sets it.
+	stopDaemon func(ctx context.Context) error
+	// supervisor is the units backend; nil is units.New. A test sets it.
+	supervisor units.Supervisor
 	// openRegistry opens the registry the maintenance announcement is written to; nil opens the node's
 	// own. A test sets it.
 	openRegistry func(ctx context.Context) (registry.Registry, error)
@@ -806,6 +811,13 @@ func (h *nodeHost) Restore(ctx context.Context, from string, rec nodeupgrade.Rec
 	if err := replaceFile(src, h.binPath); err != nil {
 		return fmt.Errorf("installing the kept %s: %w", rec.Version, err)
 	}
+	// The old daemon cannot be changed. When the Postgres pins of the two releases differ it restarts the
+	// system cluster at its start, while it starts the shared services that require the cluster, and their
+	// start jobs cancel the cluster's stop job (systemd's "replace" mode): the cluster keeps the newer
+	// Postgres and the services stay down. So the cluster goes back first, with nothing else running.
+	if err := h.putSystemClusterBack(ctx, rec.Pins[config.SvcPostgres]); err != nil {
+		fmt.Fprintf(h.errw, "warning: the system cluster was not put back on its old Postgres before the old daemon starts: %v\n", err)
+	}
 	if err := h.activate(ctx, false); err != nil {
 		return err
 	}
@@ -821,6 +833,86 @@ func (h *nodeHost) Restore(ctx context.Context, from string, rec nodeupgrade.Rec
 		return err
 	}
 	return nil
+}
+
+// putSystemClusterBack makes the system cluster's launcher and environment name the Postgres release `to`
+// and stops the cluster, so that it starts from them when the daemon of the release being restored starts
+// (systemd starts it for supavise.service, which wants it). That daemon renders the same two files, finds
+// them unchanged and leaves the cluster alone: the two releases render the cluster the same but for the
+// Postgres artifact's path (when they do not, it restarts the cluster as before). Nothing is touched when
+// the files already name `to`, or do not exist (a held or fenced cluster), or `to` is unknown.
+//
+// The daemon is stopped first, since a running one would see the registry go away, and the cluster's
+// stop job takes the shared services that require it down with it and waits for them.
+func (h *nodeHost) putSystemClusterBack(ctx context.Context, to string) error {
+	if to == "" {
+		return nil
+	}
+	from := h.renderedTags()[config.SvcPostgres]
+	if from == "" || from == to {
+		return nil
+	}
+	files := units.FilesFor(h.cfg, units.Spec{Service: config.SvcPostgres, Ref: config.SystemRef})
+	paths := []string{files.Env, files.Run}
+	if !anyFileHas(paths, "/"+config.ArtifactName(config.SvcPostgres)+"/"+from+"/") {
+		return nil
+	}
+	sup := h.supervisor
+	if sup == nil {
+		var err error
+		if sup, err = units.New(h.cfg, h.log); err != nil {
+			return err
+		}
+	}
+	stopDaemon := h.stopDaemon
+	if stopDaemon == nil {
+		stopDaemon = func(ctx context.Context) error {
+			if out, err := exec.CommandContext(ctx, "systemctl", "stop", "supavise.service").CombinedOutput(); err != nil {
+				return fmt.Errorf("systemctl stop supavise.service: %v: %s", err, strings.TrimSpace(string(out)))
+			}
+			return nil
+		}
+	}
+	if err := stopDaemon(ctx); err != nil {
+		return err
+	}
+	for _, f := range paths {
+		if _, err := retagFile(f, config.ArtifactName(config.SvcPostgres), from, to); err != nil {
+			return err
+		}
+	}
+	unit := config.UnitName(config.SvcPostgres, config.SystemRef)
+	if err := sup.Stop(ctx, unit); err != nil {
+		return fmt.Errorf("stopping %s: %w", unit, err)
+	}
+	return nil
+}
+
+// anyFileHas says whether one of the files contains s.
+func anyFileHas(paths []string, s string) bool {
+	for _, p := range paths {
+		if b, err := os.ReadFile(p); err == nil && strings.Contains(string(b), s) {
+			return true
+		}
+	}
+	return false
+}
+
+// retagFile replaces the artifact path /<name>/<from>/ with /<name>/<to>/ in the file, in place (the
+// file keeps its owner and mode), and says whether it changed. A file that does not exist is left alone.
+func retagFile(path, name, from, to string) (bool, error) {
+	b, err := os.ReadFile(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	old, repl := "/"+name+"/"+from+"/", "/"+name+"/"+to+"/"
+	if !strings.Contains(string(b), old) {
+		return false, nil
+	}
+	return true, os.WriteFile(path, []byte(strings.ReplaceAll(string(b), old, repl)), 0o600)
 }
 
 // replaceFile copies src next to dst and renames it over dst, so a reader sees one or the other.

@@ -325,6 +325,7 @@ if [[ ${UPGRADE_E2E_ROLLBACK_LOOPS:-0} -gt 0 ]]; then
     log "round trip $n of $UPGRADE_E2E_ROLLBACK_LOOPS: upgrade to v0.0.2, rollback to v0.0.1"
     run upgrade "$B/v2" --yes --version v0.0.2
     [[ $RC -eq 0 ]] || { journalctl --no-pager -u supavise.service | tail -60 >&2; fail "round trip $n: the upgrade exited $RC: $OUT"; }
+    trip_start=$(date +%s)
     run "$SV" rollback --yes
     if [[ $RC -ne 0 ]]; then
       failed=$((failed + 1))
@@ -336,6 +337,8 @@ if [[ ${UPGRADE_E2E_ROLLBACK_LOOPS:-0} -gt 0 ]]; then
     wait_daemon
     wait_status "$REF" ACTIVE_HEALTHY 180; wait_status "$REF2" ACTIVE_HEALTHY 180
     [[ $(marker) == rolled_back* ]] || fail "round trip $n: marker after the rollback: $(marker)"
+    # Whether the old daemon found the system cluster as it expects it, or restarted it (its log says so).
+    log "round trip $n: the old daemon restarted the system cluster $(journalctl --no-pager -u supavise.service --since "@$trip_start" | grep -c 'postgres settings changed; restarting the running cluster.*system') time(s)"
   done
   log "rollback round trips: $UPGRADE_E2E_ROLLBACK_LOOPS of $UPGRADE_E2E_ROLLBACK_LOOPS passed"
   exit 0
