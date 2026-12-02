@@ -164,14 +164,10 @@ func (e *Engine) MigrateLegacy(ctx context.Context, ref string) (secrets.Signing
 	return rec, err
 }
 
-// newKeyAlgorithm is the algorithm of the key a migration adds on standby: what new projects start with,
-// ES256 when the node keeps new projects in legacy mode.
-func (e *Engine) newKeyAlgorithm() string {
-	if e.cfg.Projects.SigningKeys() == config.SigningKeysES256 || e.cfg.Projects.SigningKeys() == config.SigningKeysLegacy {
-		return secrets.AlgES256
-	}
-	return secrets.AlgRS256
-}
+// newKeyAlgorithm is the algorithm of the key a migration adds on standby: ES256, the one Studio and the
+// CLI preselect and the one that is cheap to generate (the daemon migrates every project at start, and an
+// RSA key takes a fraction of a second each).
+func (e *Engine) newKeyAlgorithm() string { return secrets.AlgES256 }
 
 // CreateSigningKey implements SigningKeyManager.
 func (e *Engine) CreateSigningKey(ctx context.Context, ref string, in CreateSigningKey) (secrets.SigningKeyRecord, error) {

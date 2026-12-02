@@ -1019,6 +1019,7 @@ func TestStorageRoundTripThroughKeysFromMap(t *testing.T) {
 	}
 	// Store what the engine stores, then load it as KeysFromMap does.
 	m := k.Map()
+	m[NameInertSecret] = k.InertSecret
 	sec, err := k.SigningSecrets()
 	if err != nil {
 		t.Fatal(err)
