@@ -993,7 +993,10 @@ func (h *nodeHost) waitService(ctx context.Context, sup units.Supervisor, mgr *f
 	h.mu.Unlock()
 	deadline := time.Now().Add(serviceWait)
 	var last string
+	failedSeen := false
 	for {
+		prevFailed := failedSeen
+		failedSeen = false
 		tag, terr := fleet.RenderedTag(h.cfg, m.Service)
 		if parked && terr == nil && tag == m.To {
 			return nil
@@ -1006,8 +1009,14 @@ func (h *nodeHost) waitService(ctx context.Context, sup units.Supervisor, mgr *f
 			last = fmt.Sprintf("set to run %s, want %s", tag, m.To)
 		case serr != nil:
 			last = serr.Error()
-		case st.State == units.StateFailed:
+		case st.State == units.StateFailed && prevFailed:
 			return fmt.Errorf("%s failed on %s", unit, short(m.Service, m.To))
+		case st.State == units.StateFailed:
+			// A service that exits with a nonzero status when it is told to stop (the Edge Runtime exits 15 on
+			// SIGTERM) is "failed" from its stop until the daemon starts it again, a fraction of a second later.
+			// It counts as failed when it is still failed at the next look, which comes sooner.
+			failedSeen = true
+			last = unit + " is failed"
 		case st.State != units.StateActive:
 			last = fmt.Sprintf("%s is %s/%s", unit, st.State, st.SubState)
 		case mustHaveRestarted(st.Since, h.swappedAt, h.tagsAtSwap[m.Service], m.To):
@@ -1029,13 +1038,20 @@ func (h *nodeHost) waitService(ctx context.Context, sup units.Supervisor, mgr *f
 		if time.Now().After(deadline) {
 			return fmt.Errorf("not on %s and healthy after %s: %s", short(m.Service, m.To), serviceWait, last)
 		}
+		wait := 2 * time.Second
+		if failedSeen {
+			wait = failedGrace
+		}
 		select {
 		case <-ctx.Done():
 			return ctx.Err()
-		case <-time.After(2 * time.Second):
+		case <-time.After(wait):
 		}
 	}
 }
+
+// failedGrace is how long waitService waits before it looks again at a unit that is failed.
+const failedGrace = time.Second
 
 // mustHaveRestarted says whether a service that is active since `since` is still the process of
 // the release before the swap, and so has to restart before it counts as moved. A unit that was

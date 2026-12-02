@@ -7,8 +7,10 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/supavise/supavise/internal/config"
+	"github.com/supavise/supavise/internal/nodeupgrade"
 	"github.com/supavise/supavise/internal/units"
 )
 
@@ -177,5 +179,47 @@ func TestPutSystemClusterBackRewritesTheFilesAndStopsTheClusterAfterTheDaemon(t 
 	}
 	if err := h.putSystemClusterBack(context.Background(), "17.11.0.004-r1"); err != nil || len(events) != 0 {
 		t.Fatalf("no launcher: %v, %v", err, events)
+	}
+}
+
+// seqSup answers Status with the states in order, then the last one again.
+type seqSup struct {
+	units.Supervisor
+	states []units.State
+	n      int
+}
+
+func (s *seqSup) Status(context.Context, string) (units.Status, error) {
+	st := s.states[min(s.n, len(s.states)-1)]
+	s.n++
+	return units.Status{State: st, Since: time.Now()}, nil
+}
+
+func waitSystemPostgres(t *testing.T, states ...units.State) (*seqSup, error) {
+	t.Helper()
+	cfg := config.Default()
+	cfg.StateDir = t.TempDir()
+	files := units.FilesFor(cfg, units.Spec{Service: config.SvcPostgres, Ref: config.SystemRef})
+	if err := os.MkdirAll(filepath.Dir(files.Run), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	run := "#!/bin/sh\nexec " + cfg.Paths().Artifacts() + "/postgres/17.12.0.006-r0/bin/postgres\n"
+	if err := os.WriteFile(files.Run, []byte(run), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	sup := &seqSup{states: states}
+	h := &nodeHost{cfg: cfg, out: &bytes.Buffer{}, errw: &bytes.Buffer{}}
+	err := h.waitService(context.Background(), sup, nil, nodeupgrade.ServiceMove{Service: config.SvcPostgres, From: "17.11.0.004-r1", To: "17.12.0.006-r0"})
+	return sup, err
+}
+
+// A unit that is failed between its stop and its start (a service that exits nonzero on SIGTERM) is
+// not a failed upgrade; one that stays failed is.
+func TestWaitServiceToleratesTheFailedStateBetweenAStopAndAStart(t *testing.T) {
+	if sup, err := waitSystemPostgres(t, units.StateFailed, units.StateActive); err != nil || sup.n != 2 {
+		t.Fatalf("failed once: %v after %d looks", err, sup.n)
+	}
+	if _, err := waitSystemPostgres(t, units.StateFailed); err == nil || !strings.Contains(err.Error(), "failed on") {
+		t.Fatalf("failed twice in a row: %v", err)
 	}
 }
