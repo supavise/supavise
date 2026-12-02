@@ -311,6 +311,17 @@ for r in "$REF" "$REF2"; do
   fi
 done
 log "the previous release $( ((PREV_GRANTS)) && echo grants new tables by default || echo already revokes the defaults, as this release does)"
+# Signing keys: on a branch the previous release is the old main and has none, so the projects migrate on upgrade.
+# On main the previous release is this code: it created the projects with their signing keys, and the upgrade must
+# leave those keys as they are. PREV_SK says which one ran; PREV_SK_REF/PREV_SK_REF2 hold the keys it created.
+PREV_SK=0
+if $SV projects signing-keys list "$REF" --json >/dev/null 2>&1; then
+  PREV_SK=1
+  prev_sk() { $SV projects signing-keys list "$1" --json | python3 -c 'import json,sys; d=json.load(sys.stdin); print(",".join(sorted(k["id"] + "/" + k["algorithm"] + ":" + k["status"] for k in d["keys"])))'; }
+  PREV_SK_REF=$(prev_sk "$REF"); PREV_SK_REF2=$(prev_sk "$REF2")
+  [[ -n $PREV_SK_REF && -n $PREV_SK_REF2 ]] || fail "the previous release lists no signing keys for its projects"
+  log "the previous release already creates projects with signing keys: the upgrade must keep them ($PREV_SK_REF)"
+fi
 
 # ---- 1. --check and --plan change nothing ----------------------------------------------------
 make_release v0.0.2 "$B/v2" "$BINS/v2.versions.yaml" latest
@@ -513,7 +524,15 @@ if supavise projects signing-keys list "$REF" --json >"$WORK/sk.json" 2>/dev/nul
   sk_ids() { supavise projects signing-keys list "$1" --json | json_get '",".join(sorted(k["id"] for k in d["keys"]))'; }
   sk_states() { supavise projects signing-keys list "$1" --json | json_get '",".join(sorted(k["algorithm"] + ":" + k["status"] for k in d["keys"]))'; }
   svc_pids() { systemctl show -p MainPID --value "supavise-gotrue@$1.service" "supavise-postgrest@$1.service" | tr '\n' ' '; }
+  sk_full() { supavise projects signing-keys list "$1" --json | json_get '",".join(sorted(k["id"] + "/" + k["algorithm"] + ":" + k["status"] for k in d["keys"]))'; }
+  if ((PREV_SK)); then
+    # The projects were born with signing keys: the upgrade neither migrates them again nor changes a key.
+    sleep 15
+    [[ $(sk_full "$REF") == "$PREV_SK_REF" ]] || fail "$REF: the upgrade changed the signing keys from $PREV_SK_REF to $(sk_full "$REF")"
+    [[ $(sk_full "$REF2") == "$PREV_SK_REF2" ]] || fail "$REF2: the upgrade changed the signing keys from $PREV_SK_REF2 to $(sk_full "$REF2")"
+  fi
   for r in "$REF" "$REF2"; do
+    ((PREV_SK)) && continue
     for ((i = 0; i < 60; i++)); do [[ $(sk_states "$r") == "ES256:standby,HS256:in_use" ]] && break; sleep 2; done
     [[ $(sk_states "$r") == "ES256:standby,HS256:in_use" ]] || { journalctl --no-pager -u supavise.service | tail -40 >&2; fail "$r: after the upgrade the signing keys are $(sk_states "$r"), want the legacy secret in use and an ES256 key on standby"; }
     [[ $(papi GET "/v1/projects/$r/config/auth/signing-keys/legacy" | json_get 'd["status"] + ":" + str(d["public_jwk"])') == "in_use:None" ]] || fail "$r: GET signing-keys/legacy after the migration"
@@ -538,8 +557,9 @@ if supavise projects signing-keys list "$REF" --json >"$WORK/sk.json" 2>/dev/nul
   [[ $(svc_pids "$REF") == "$PIDS_REF" && $(svc_pids "$REF2") == "$PIDS_REF2" ]] || fail "a restart of the daemon restarted GoTrue or PostgREST of a migrated project"
   [[ $(pg_pid "$REF") == "$PG_PID" && $(pg_pid "$REF2") == "$PG_PID2" ]] || fail "a project's PostgreSQL was restarted"
   intact "$REF"; intact "$REF2"
-  # The first call on the upgraded node works: the standby key of a migrated project can be read and listed by the CLI.
-  [[ $(supavise projects signing-keys export-jwks "$REF" | json_get 'len(d["keys"])') == 1 ]] || fail "export-jwks after the migration"
+  # The first call on the upgraded node works: the public keys of the project can be read and listed by the CLI
+  # (a migrated project has its standby key; a project born with keys has the key in use).
+  [[ $(supavise projects signing-keys export-jwks "$REF" | json_get 'len(d["keys"])') -ge 1 ]] || fail "export-jwks after the upgrade"
 else
   log "this build has no signing keys (the previous release is the build under test): the migration checks are skipped"
 fi
@@ -666,7 +686,10 @@ else
   # it renders are the units this release rendered, and it ignores the sigkey_* records it does not know.
   wait_status "$REF" ACTIVE_HEALTHY 180; wait_status "$REF2" ACTIVE_HEALTHY 180
   intact "$REF"; intact "$REF2"
-  if ((SK_ON)); then
+  if ((PREV_SK)); then
+    [[ $(prev_sk "$REF") == "$PREV_SK_REF" && $(prev_sk "$REF2") == "$PREV_SK_REF2" ]] || fail "the rollback changed the projects' signing keys"
+    log "  the previous release runs the projects with the keys it created"
+  elif ((SK_ON)); then
     [[ $(reg "select count(*) from supavise.project_secrets where ref = '$REF' and name like 'sigkey\\_%'") -ge 2 ]] || fail "the previous release's rollback lost the project's signing key records"
     log "  the previous release runs the migrated projects"
   fi
