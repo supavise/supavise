@@ -2,6 +2,7 @@ package lifecycle
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -75,14 +76,17 @@ func (f UpgradeFollowUps) Describe() []string {
 		for i, m := range f.Migrations {
 			names[i] = upgradeMigrations[m.Name]
 		}
-		out = append(out, "The new PostgreSQL release fixes helper functions that every project carries ("+strings.Join(names, "; ")+"). The upgrade replaces them in the project's postgres database once the new cluster is up; each change can be run again without effect.")
+		out = append(out, "Every project carries helper functions that PostgreSQL releases fix ("+strings.Join(names, "; ")+"). The upgrade replaces them in the project's postgres database once the new cluster is up, also when an earlier upgrade could not; each change can be run again without effect.")
 	}
 	return out
 }
 
-// ReleaseMigrationsBetween lists the migrations that the artifact at newArt has and the artifact at
-// oldArt does not, split into those the upgrade applies and the names it leaves out. A missing
-// directory in either artifact is an empty list.
+// ReleaseMigrationsBetween lists the migrations an upgrade from the artifact at oldArt to the one at
+// newArt applies, and the names it leaves out. Apply is every file of the new artifact that
+// upgradeMigrations names, whether or not the old one has it: each was read and can run twice, so a
+// file that failed on an earlier upgrade runs again on the next one. Skipped are the files the new
+// artifact has, the old one lacks and upgradeMigrations does not name. A missing directory in either
+// artifact is an empty list.
 func ReleaseMigrationsBetween(oldArt, newArt string) (apply []ReleaseMigration, skipped []string, err error) {
 	have := map[string]bool{}
 	if es, rerr := os.ReadDir(filepath.Join(oldArt, releaseMigrationsDir)); rerr == nil {
@@ -96,8 +100,10 @@ func ReleaseMigrationsBetween(oldArt, newArt string) (apply []ReleaseMigration, 
 	}
 	var names []string
 	for _, e := range es {
-		if !e.IsDir() && strings.HasSuffix(e.Name(), ".sql") && !have[e.Name()] {
-			names = append(names, e.Name())
+		if !e.IsDir() && strings.HasSuffix(e.Name(), ".sql") {
+			if _, named := upgradeMigrations[e.Name()]; named || !have[e.Name()] {
+				names = append(names, e.Name())
+			}
 		}
 	}
 	sort.Strings(names)
@@ -127,8 +133,82 @@ func migrationUp(sql string) string {
 	return strings.TrimSpace(sql)
 }
 
+// pendingFollowUpsFile is the record, in the project's state directory, of the extension relabels an
+// upgrade owed and could not make. The old release's script for the old label is gone, so the next
+// upgrade's check could not prove the label harmless (or reach it with ALTER EXTENSION UPDATE) any
+// more; the record keeps the proof: the same SQL under the label the relabel was to record.
+const pendingFollowUpsFile = "upgrade-followups.json"
+
+type pendingFollowUps struct {
+	Relabels []ExtensionRelabel `json:"relabels"`
+}
+
+func (e *Engine) pendingFollowUpsPath(ref string) string {
+	return filepath.Join(e.cfg.Paths().Project(ref), pendingFollowUpsFile)
+}
+
+// readPendingRelabels returns the relabels an earlier upgrade could not make; an unreadable record is none.
+func (e *Engine) readPendingRelabels(ref string) []ExtensionRelabel {
+	raw, err := os.ReadFile(e.pendingFollowUpsPath(ref))
+	if err != nil {
+		return nil
+	}
+	var pf pendingFollowUps
+	if json.Unmarshal(raw, &pf) != nil {
+		return nil
+	}
+	return pf.Relabels
+}
+
+// writePendingRelabels records rl, or removes the record when rl is empty.
+func (e *Engine) writePendingRelabels(ref string, rl []ExtensionRelabel) error {
+	path := e.pendingFollowUpsPath(ref)
+	if len(rl) == 0 {
+		if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+			return err
+		}
+		return nil
+	}
+	raw, err := json.Marshal(pendingFollowUps{Relabels: rl})
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
+		return err
+	}
+	return os.WriteFile(path, raw, 0o640)
+}
+
+// throughPending reads the installed extensions as if the relabels an earlier upgrade could not make were
+// made, and returns the relabels that still apply to something installed, in the order they are to run.
+func throughPending(installed []InstalledExtension, pending []ExtensionRelabel) ([]InstalledExtension, []ExtensionRelabel) {
+	if len(pending) == 0 {
+		return installed, nil
+	}
+	out := make([]InstalledExtension, len(installed))
+	copy(out, installed)
+	used := make([]bool, len(pending))
+	for i := range out {
+		for j, r := range pending {
+			if out[i].Name == r.Name && out[i].Version == r.From {
+				out[i].Version = r.To
+				used[j] = true
+			}
+		}
+	}
+	var live []ExtensionRelabel
+	for j, r := range pending {
+		if used[j] {
+			live = append(live, r)
+		}
+	}
+	return out, live
+}
+
 // Events of the follow-up step. A failure is an event and a warning, not a failed upgrade: the
-// cluster runs the new release, and what is left undone is a fix to a helper function or a label.
+// cluster runs the new release, and what is left undone is a fix to a helper function or a label. The
+// next upgrade of the Postgres release tries both again (the migrations run every time; the relabels
+// are kept in pendingFollowUpsFile).
 const EventUpgradeFollowUpsFailed = "project.upgrade_followups_failed"
 
 // ApplyUpgradeFollowUps implements ExtensionInspector. Every step is tried; the errors are joined.

@@ -848,7 +848,7 @@ func (r *upgradeRun) swap(ctx context.Context) error {
 // applyFollowUps runs the catalog steps the new release owes the project (version labels of
 // extensions whose SQL did not change, the release's fixes to helper functions). The new cluster
 // runs and its extension code loads, so a failure is not a reason to undo the upgrade: it is an
-// event and a warning, and every step can be run again by hand or by the next upgrade's check.
+// event and a warning, and the next upgrade of the PostgreSQL release runs the steps again.
 func (r *upgradeRun) applyFollowUps(ctx context.Context, target *registry.Project) {
 	e, ref := r.e, r.up.Ref
 	f := r.followUps
@@ -860,8 +860,15 @@ func (r *upgradeRun) applyFollowUps(ctx context.Context, target *registry.Projec
 		return
 	}
 	if err := insp.ApplyUpgradeFollowUps(ctx, target, f); err != nil {
-		e.log.Warn("the catalog steps after the PostgreSQL upgrade failed; the project runs the new release", "ref", ref, "error", err)
+		e.log.Warn("the catalog steps after the PostgreSQL upgrade failed; the project runs the new release, and the next upgrade of its PostgreSQL release tries them again", "ref", ref, "error", err)
 		e.event(ctx, ref, EventUpgradeFollowUpsFailed, map[string]any{"tracking_id": r.up.TrackingID, "error": err.Error()})
+		if werr := e.writePendingRelabels(ref, f.Relabels); werr != nil {
+			e.log.Warn("cannot record the extension relabels that failed", "ref", ref, "error", werr)
+		}
+		return
+	}
+	if werr := e.writePendingRelabels(ref, nil); werr != nil {
+		e.log.Warn("cannot remove the record of the extension relabels", "ref", ref, "error", werr)
 	}
 }
 

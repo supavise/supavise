@@ -107,7 +107,8 @@ func TestReleaseMigrationsBetween(t *testing.T) {
 		t.Fatalf("a file nobody reviewed was not left out: skipped %v", skipped)
 	}
 	// Nothing new, or no directory: nothing to run.
-	if a, s, err := ReleaseMigrationsBetween(newArt, newArt); err != nil || len(a)+len(s) != 0 {
+	// The same release: the reviewed files run again (they can), and nothing is left out.
+	if a, s, err := ReleaseMigrationsBetween(newArt, newArt); err != nil || len(a) != 2 || len(s) != 0 {
 		t.Fatalf("same release: %v %v %v", a, s, err)
 	}
 	if a, s, err := ReleaseMigrationsBetween(oldArt, t.TempDir()); err != nil || len(a)+len(s) != 0 {
@@ -223,5 +224,51 @@ func TestExtensionWithoutCompiledCodeNeedsNoLibrary(t *testing.T) {
 	// The current release shipped the library and the target does not: refused, whatever the script says.
 	if probs, _ := CheckExtensionFilesFrom(mk([]string{"pgmq"}, plain), mk(nil, plain), inst); len(probs) != 1 {
 		t.Fatalf("a dropped library: %v", probs)
+	}
+}
+
+// A relabel that failed after an upgrade is recorded and tried again by the next upgrade's check, which reads
+// the installed version through it: without that the old release has no script for the label that is left and
+// the project is refused with a reason ALTER EXTENSION UPDATE cannot fix.
+func TestFailedRelabelIsRetriedByTheNextUpgrade(t *testing.T) {
+	ctx := context.Background()
+	h := upgradeWithFollowUps(t, errors.New("could not connect"))
+	h.cfg.StateDir = t.TempDir()
+	if _, err := h.e.UpgradeProject(ctx, h.ref, nil); err != nil {
+		t.Fatal(err)
+	}
+	// pg_extension still says 1.6.2 (the plane failed), and the next release ships 1.6.4 with the same SQL.
+	const third = "postgres-17.3.0-r0"
+	h.arts.dirs[config.SvcPostgres+" "+third] = gqlArtifact(t, "1.6.4", gqlSQL, "$libdir/pg_graphql")
+	h.arts.pin(config.SvcPostgres, third)
+	el, err := h.e.UpgradeEligibility(ctx, h.ref)
+	if err != nil || !el.Eligible || len(el.Extensions) != 0 {
+		t.Fatalf("a project with an unrecorded label was refused: %+v, %v", el, err)
+	}
+	h.plane.followUps, h.plane.followErr = nil, nil
+	if _, err := h.e.UpgradeProject(ctx, h.ref, nil); err != nil {
+		t.Fatal(err)
+	}
+	if len(h.plane.followUps) != 1 {
+		t.Fatalf("follow-ups ran %d times", len(h.plane.followUps))
+	}
+	want := []ExtensionRelabel{{Name: "pg_graphql", From: "1.6.2", To: "1.6.3"}, {Name: "pg_graphql", From: "1.6.3", To: "1.6.4"}}
+	if got := h.plane.followUps[0].Relabels; len(got) != 2 || got[0] != want[0] || got[1] != want[1] {
+		t.Fatalf("relabels = %+v, want %+v", got, want)
+	}
+	// It worked, so nothing is owed any more.
+	if _, err := os.Stat(h.e.pendingFollowUpsPath(h.ref)); !os.IsNotExist(err) {
+		t.Fatalf("the record of the failed relabel is still there: %v", err)
+	}
+}
+
+// The reviewed migrations run on every upgrade of the Postgres release, not only the ones the old release lacked, so
+// a migration that failed once is run again.
+func TestReviewedMigrationsRunAgainOnTheNextUpgrade(t *testing.T) {
+	const f = "20261023000000_pgmq_drop_queue_search_path.sql"
+	art := migrationsArtifact(t, map[string]string{f: "-- migrate:up\nselect 1;\n-- migrate:down\n"})
+	apply, skipped, err := ReleaseMigrationsBetween(art, art)
+	if err != nil || len(apply) != 1 || apply[0].Name != f || len(skipped) != 0 {
+		t.Fatalf("apply %+v skipped %v err %v", apply, skipped, err)
 	}
 }

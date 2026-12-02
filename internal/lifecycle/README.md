@@ -392,13 +392,15 @@ Nothing is dropped or recreated, so grants, comments and dependent objects stay.
 release's files are gone, nothing is proven and the strict check applies.
 
 **Release migrations.** The Postgres artifact ships `share/supabase-cli/migrations/migrations`, which the
-launcher runs only on an empty data directory. For existing projects an upgrade runs the files the target
-has and the current release lacks, as supabase_admin in the `postgres` database, each in a transaction,
+launcher runs only on an empty data directory. For existing projects an upgrade runs the files of the target
+that `upgradeMigrations` names, whether or not the current release has them, as supabase_admin in the `postgres` database, each in a transaction,
 after the new cluster is verified, and only the files named in `upgradeMigrations` (`followups.go`): each
-was read and every statement in it can run twice. Any other new file is left out and logged, so a
+was read and every statement in it can run twice. Any other file the target has and the current release lacks is left out and logged, so a
 migration nobody reviewed never reaches a project's data. A failed step is the event
 `project.upgrade_followups_failed` and a warning; the upgrade stands, because the cluster runs and its
-extension code loads. 17.12.0.006 adds three such files: the PostgREST schema-reload event triggers, the
+extension code loads, and the next upgrade of the Postgres release tries again: the migrations run every time, and the
+relabels that failed are kept in `upgrade-followups.json` in the project's state directory, which the extension check reads
+the installed versions through (`throughPending`) until they succeed. 17.12.0.006 adds three such files: the PostgREST schema-reload event triggers, the
 `search_path` pin on the extension helper functions (`grant_pg_graphql_access`, `grant_pg_cron_access`,
 `grant_pg_net_access`, the watchers and the pg_graphql placeholder) and the same pin on `pgmq.drop_queue`.
 The event triggers keep their names, so `internal/branching/schemadiff` still treats them as stock.

@@ -418,9 +418,10 @@ func (e *Engine) extensionProblems(ctx context.Context, p *registry.Project, to 
 	if fi, serr := os.Stat(oldArt); oerr != nil || serr != nil || !fi.IsDir() {
 		oldArt = ""
 	}
+	installed, pending := throughPending(installed, e.readPendingRelabels(p.Ref))
 	probs, relabels := CheckExtensionFilesFrom(oldArt, art, installed)
 	out := &extensionCheck{Problems: probs}
-	out.FollowUps.Relabels = relabels
+	out.FollowUps.Relabels = append(pending, relabels...)
 	if oldArt != "" {
 		out.FollowUps.Migrations, out.FollowUps.SkippedMigrations, err = ReleaseMigrationsBetween(oldArt, art)
 		if err != nil {
