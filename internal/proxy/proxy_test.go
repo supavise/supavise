@@ -735,6 +735,15 @@ func TestFunctionsOwnCORSProxyAnswers(t *testing.T) {
 	allowOrigin(t, "functions disabled", resp)
 
 	h = newHarness(t, func(o *Options) { o.FunctionsEnabled = true })
+	// One handler for the whole test, set before the first request: the server's goroutines read it.
+	h.ups[svcFunctions].handler = func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/drops":
+			panic(http.ErrAbortHandler)
+		case "/plain404":
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}
 	// An sb_ key that is not the project's: 401.
 	resp, _ = h.project("GET", "/functions/v1/x", append([]string{"apikey", "sb_secret_wrong"}, origin...)...)
 	if resp.StatusCode != 401 {
@@ -742,16 +751,13 @@ func TestFunctionsOwnCORSProxyAnswers(t *testing.T) {
 	}
 	allowOrigin(t, "refused key", resp)
 	// The runtime does not answer: 502.
-	fn := h.ups[svcFunctions]
-	fn.handler = func(http.ResponseWriter, *http.Request) { panic(http.ErrAbortHandler) }
-	resp, _ = h.project("GET", "/functions/v1/x", origin...)
+	resp, _ = h.project("GET", "/functions/v1/drops", origin...)
 	if resp.StatusCode < 500 {
 		t.Fatalf("a runtime that drops the connection: %d", resp.StatusCode)
 	}
 	allowOrigin(t, "no answer from the runtime", resp)
 	// The runtime's own answer, with no CORS headers of its own, gets none from the proxy.
-	fn.handler = func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNotFound) }
-	resp, _ = h.project("GET", "/functions/v1/x", origin...)
+	resp, _ = h.project("GET", "/functions/v1/plain404", origin...)
 	if resp.StatusCode != 404 || len(resp.Header.Values("Access-Control-Allow-Origin")) != 0 {
 		t.Errorf("a function's answer: %d %v", resp.StatusCode, resp.Header)
 	}
