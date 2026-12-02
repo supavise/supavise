@@ -707,3 +707,29 @@ func TestAutoMigrateReachesProjectsHomedOnAFollower(t *testing.T) {
 		t.Fatal("the leader did not migrate the project homed on a follower")
 	}
 }
+
+// An imported HS256 key is probed like the others: GoTrue reloads its keys about a second after the signal, so the
+// change must not answer before a token of the new key is accepted.
+func TestImportedHS256KeyIsProbed(t *testing.T) {
+	h := newSigHarness(t, "legacy")
+	ctx := context.Background()
+	p := h.create(t)
+	if _, err := h.e.MigrateLegacy(ctx, p.Ref); err != nil {
+		t.Fatal(err)
+	}
+	gen, err := secrets.GenerateSigningKey(p.Ref, secrets.AlgHS256, h.now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	h.tick()
+	h.reset()
+	if _, err := h.e.CreateSigningKey(ctx, p.Ref, CreateSigningKey{Algorithm: secrets.AlgHS256, PrivateJWK: gen.PrivateJWK, Status: secrets.SigningInUse}); err != nil {
+		t.Fatal(err)
+	}
+	if got := h.calls(); !strings.Contains(got, "Probe") {
+		t.Fatalf("an imported HS256 key in use was not probed: %q", got)
+	}
+	if h.keys(t, p.Ref).Signing.InUse().ID != gen.ID {
+		t.Fatal("the imported key is not in use")
+	}
+}

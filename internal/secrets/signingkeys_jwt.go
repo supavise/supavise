@@ -178,10 +178,16 @@ func (s *SigningSet) Sign(claims jwt.Claims, legacySecret string) (string, error
 	return tok.SignedString(key)
 }
 
-// SignWith signs claims with the key id, which must be trusted and able to sign. The engine's
+// SignWith signs claims with the key id, which must be trusted and able to sign (an imported HS256 key
+// included; the legacy record signs with the secret only in Sign). The engine's
 // probes use it to ask a service about a key that is not the one in use.
 func (s *SigningSet) SignWith(id string, claims jwt.Claims, legacySecret string) (string, error) {
 	pk, ok := s.byID[id]
+	if s.Migrated() && ok && pk.rec.Algorithm == AlgHS256 && !pk.rec.Legacy && pk.hmac != nil {
+		tok := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
+		tok.Header["kid"] = id
+		return tok.SignedString(pk.hmac)
+	}
 	if !s.Migrated() || !ok || pk.signer == nil {
 		return "", fmt.Errorf("secrets: key %s cannot sign", id)
 	}

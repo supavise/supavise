@@ -44,6 +44,10 @@ cat >>"$SUPAVISE_CONF" <<CONF
 [projects]
 default_signing_keys = "legacy"
 
+# the walk rotates and revokes keys in a row: the five minute throttle between changes would answer 429
+[auth]
+signing_key_cooldown = "off"
+
 [ports]
 supavisor_session = $P_SESSION
 supavisor_transaction = $P_TRANSACTION

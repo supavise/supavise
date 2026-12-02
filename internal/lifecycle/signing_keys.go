@@ -563,9 +563,9 @@ func (e *Engine) probeSigning(ctx context.Context, sp SigningPlane, p *registry.
 	}
 	about := func(keys *secrets.ProjectKeys, id string) (rec secrets.SigningKeyRecord, ok bool) {
 		rec, found := keys.Signing.Record(id)
-		// A probe needs a private half the engine holds: an imported HS256 key, a legacy record and a
-		// public-only key have none to sign with here (the legacy secret has its own question below).
-		return rec, found && !rec.Legacy && !rec.PublicOnly && rec.Algorithm != secrets.AlgHS256
+		// A probe needs a private half the engine holds: a legacy record (its secret has its own question
+		// below) and a public-only key have none to sign with here. An imported HS256 key has its secret.
+		return rec, found && !rec.Legacy && !rec.PublicOnly
 	}
 	if in := nk.Signing.InUse(); in != nil {
 		if rec, ok := about(nk, in.ID); ok {
