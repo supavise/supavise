@@ -715,3 +715,44 @@ func TestFunctionsOwnCORS(t *testing.T) {
 		t.Errorf("preflight with an escaped slash: %d", resp.StatusCode)
 	}
 }
+
+// With CORS left to the function, what the proxy answers on /functions/v1 itself still carries the
+// proxy's CORS headers, so that a browser can read the refusal; an answer of the function does not get them.
+func TestFunctionsOwnCORSProxyAnswers(t *testing.T) {
+	origin := []string{"Origin", "https://app.example"}
+	allowOrigin := func(t *testing.T, what string, resp *http.Response) {
+		t.Helper()
+		if v := resp.Header.Values("Access-Control-Allow-Origin"); len(v) != 1 || v[0] != "https://app.example" {
+			t.Errorf("%s: Access-Control-Allow-Origin = %v", what, v)
+		}
+	}
+	// Functions are not enabled: 503.
+	h := newHarness(t)
+	resp, _ := h.project("POST", "/functions/v1/hello", append([]string{"apikey", h.k.PublishableKey}, origin...)...)
+	if resp.StatusCode != 503 {
+		t.Fatalf("disabled: %d", resp.StatusCode)
+	}
+	allowOrigin(t, "functions disabled", resp)
+
+	h = newHarness(t, func(o *Options) { o.FunctionsEnabled = true })
+	// An sb_ key that is not the project's: 401.
+	resp, _ = h.project("GET", "/functions/v1/x", append([]string{"apikey", "sb_secret_wrong"}, origin...)...)
+	if resp.StatusCode != 401 {
+		t.Fatalf("bad key: %d", resp.StatusCode)
+	}
+	allowOrigin(t, "refused key", resp)
+	// The runtime does not answer: 502.
+	fn := h.ups[svcFunctions]
+	fn.handler = func(http.ResponseWriter, *http.Request) { panic(http.ErrAbortHandler) }
+	resp, _ = h.project("GET", "/functions/v1/x", origin...)
+	if resp.StatusCode < 500 {
+		t.Fatalf("a runtime that drops the connection: %d", resp.StatusCode)
+	}
+	allowOrigin(t, "no answer from the runtime", resp)
+	// The runtime's own answer, with no CORS headers of its own, gets none from the proxy.
+	fn.handler = func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNotFound) }
+	resp, _ = h.project("GET", "/functions/v1/x", origin...)
+	if resp.StatusCode != 404 || len(resp.Header.Values("Access-Control-Allow-Origin")) != 0 {
+		t.Errorf("a function's answer: %d %v", resp.StatusCode, resp.Header)
+	}
+}

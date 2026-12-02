@@ -179,6 +179,14 @@ func (s *Server) serveProject(w http.ResponseWriter, r *http.Request, m hostMatc
 	// headers, so the shortcut for preflights has to know the route; a replica's endpoint serves the
 	// Data API only, so the route is not there to own anything.
 	ownCORS := rt != nil && rt.ownCORS && m.kind != kindReplica
+	var own *ownRouteWriter
+	if ownCORS {
+		// What the function's runtime answers carries its own CORS headers; what the proxy answers
+		// itself on the route (not active, disabled, a refused key, no upstream) has none unless it
+		// says so, and a browser cannot read an answer without them.
+		own = &ownRouteWriter{ResponseWriter: w, r: r}
+		w = own
+	}
 	if !ownCORS {
 		setCORS(w.Header(), r)
 		if isPreflight(r) {
@@ -315,6 +323,9 @@ func (s *Server) serveProject(w http.ResponseWriter, r *http.Request, m hostMatc
 	tg := &target{
 		addr: addr, path: rt.upstreamPath(pth, trailing), rawPath: escapedUpstreamPath(r.URL, pth, rt, trailing), rawQuery: res.rawQuery,
 		fwdHost: r.Host, fwdPrefix: rt.fwdPrefix, timeout: rt.timeout, set: res.set, del: res.del, keepCORS: ownCORS,
+	}
+	if own != nil {
+		tg.onResponse = own.fromUpstream
 	}
 	for _, h := range rt.setHeaders {
 		if tg.set == nil {
@@ -475,6 +486,8 @@ type target struct {
 	// keepCORS leaves the upstream's Access-Control headers in the answer: the Management API and an
 	// Edge Function own their CORS policy.
 	keepCORS bool
+	// onResponse is called with the upstream's answer before it is copied to the client.
+	onResponse func()
 	// retry, when set, is the address a request that can be repeated (a GET or HEAD with no body) goes to
 	// once if addr cannot be reached or breaks the connection before it answers (retryable): a balanced
 	// read that picked a replica retries on the primary. onRetry runs first.
@@ -541,6 +554,9 @@ func (s *Server) forward(w http.ResponseWriter, r *http.Request, tg *target) {
 			}
 		},
 		ModifyResponse: func(res *http.Response) error {
+			if tg.onResponse != nil {
+				tg.onResponse()
+			}
 			if tg.studio {
 				rewriteStudioResponse(res.Header, s.studioIsPlainHTTP())
 				if tg.noFraming {
@@ -732,6 +748,41 @@ func setCORS(h http.Header, r *http.Request) {
 	}
 	h.Set("Access-Control-Expose-Headers", "*")
 }
+
+// ownRouteWriter is the writer of a route that leaves CORS to its upstream (Edge Functions). An
+// answer the proxy writes itself gets the proxy's CORS headers, so that a browser can read the
+// error; the upstream's answer goes through as it is.
+type ownRouteWriter struct {
+	http.ResponseWriter
+	r        *http.Request
+	upstream bool
+	wrote    bool
+}
+
+// fromUpstream says the answer that follows is the upstream's.
+func (o *ownRouteWriter) fromUpstream() { o.upstream = true }
+
+func (o *ownRouteWriter) WriteHeader(code int) {
+	if !o.wrote && (code >= 200 || code == http.StatusSwitchingProtocols) {
+		o.wrote = true
+		if !o.upstream {
+			setCORS(o.Header(), o.r)
+		}
+	}
+	o.ResponseWriter.WriteHeader(code)
+}
+
+func (o *ownRouteWriter) Write(b []byte) (int, error) {
+	if !o.wrote {
+		o.WriteHeader(http.StatusOK)
+	}
+	return o.ResponseWriter.Write(b)
+}
+
+func (o *ownRouteWriter) Flush() { _ = http.NewResponseController(o.ResponseWriter).Flush() }
+
+// Unwrap lets http.ResponseController reach the connection (Hijack, deadlines).
+func (o *ownRouteWriter) Unwrap() http.ResponseWriter { return o.ResponseWriter }
 
 func isPreflight(r *http.Request) bool {
 	return r.Method == http.MethodOptions && r.Header.Get("Origin") != "" && r.Header.Get("Access-Control-Request-Method") != ""

@@ -131,6 +131,17 @@ Deno.test('a request without a valid project reference is refused', async () => 
   }
 })
 
+/** The router's own errors are readable from a browser: the gateway leaves CORS to the function. */
+function assertRouterCORS(res: Response, what: string) {
+  assertEquals(res.headers.get('access-control-allow-origin'), '*', what)
+  assertEquals(
+    res.headers.get('access-control-allow-headers'),
+    'authorization, x-client-info, apikey',
+    what,
+  )
+  assertEquals(res.headers.get('access-control-expose-headers'), 'sb-error-code', what)
+}
+
 Deno.test('unknown functions and projects are 404 with the upstream error shape', async () => {
   const f = await fixture()
   try {
@@ -138,6 +149,7 @@ Deno.test('unknown functions and projects are 404 with the upstream error shape'
       const res = await f.handle(req(path, REF_A, { authorization: `Bearer ${f.anonA}` }))
       assertEquals(res.status, 404, path)
       assertEquals(res.headers.get('sb-error-code'), 'NOT_FOUND')
+      assertRouterCORS(res, path)
       assertEquals(await res.json(), {
         code: 'NOT_FOUND',
         message: 'Requested function was not found',
@@ -160,6 +172,7 @@ Deno.test('verify_jwt checks the token against the secret of the project in the 
     const none = await f.handle(req('/hello', REF_A))
     assertEquals(none.status, 401)
     assertEquals(none.headers.get('sb-error-code'), 'UNAUTHORIZED_NO_AUTH_HEADER')
+    assertRouterCORS(none, 'verify_jwt 401')
     const body = await none.json()
     assertEquals(body.msg, body.message)
     const bad = await f.handle(req('/hello', REF_A, { authorization: 'Bearer not.a.jwt' }))
@@ -384,6 +397,7 @@ Deno.test('runtime failures become the upstream error responses', async () => {
       const res = await f.handle(req('/open', REF_A))
       assertEquals(res.status, status, kind)
       assertEquals(res.headers.get('sb-error-code'), code, kind)
+      assertRouterCORS(res, kind)
     }
     f.rt.failWith = new FakeError(
       'invalid',

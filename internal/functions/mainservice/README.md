@@ -76,7 +76,7 @@ One runtime serves every project, and the unit's `MemoryMax` is shared by all of
 
 ## Errors
 
-Shapes follow the self-hosted main service, so clients that parse them keep working.
+Shapes follow the self-hosted main service, so clients that parse them keep working. Every error of the router itself (the table below, and the 401 of `verify_jwt`) carries `Access-Control-Allow-Origin: *`, `Access-Control-Allow-Headers: authorization, x-client-info, apikey` and `Access-Control-Expose-Headers: sb-error-code`: the proxy leaves CORS on `/functions/v1` to the function, so without them a browser could not read these errors (`supabase/supabase#52710`). A function's own answer is untouched.
 
 | Situation | Status | `sb-error-code` |
 |---|---|---|

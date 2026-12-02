@@ -241,7 +241,13 @@ export function authErrorResponse(f: AuthFailure): Response {
     { code: f.code, message: f.message, msg: f.message },
     {
       status: 401,
-      headers: { 'sb-error-code': f.code, 'Access-Control-Expose-Headers': 'sb-error-code' },
+      headers: {
+        'sb-error-code': f.code,
+        // The gateway leaves CORS to the function, so the router's own errors carry it (see handler.ts).
+        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey',
+        'Access-Control-Expose-Headers': 'sb-error-code',
+      },
     },
   )
 }

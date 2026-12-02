@@ -40,6 +40,17 @@ export interface HandlerDeps {
   now?: () => number
 }
 
+/**
+ * What the router's own answers say about CORS. The gateway no longer adds Access-Control-* to
+ * /functions/v1 (the function owns it), so an error of the router has to carry its own for a browser
+ * to read it, as on the hosted platform (supabase/supabase#52710).
+ */
+export const routerCORS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey',
+  'Access-Control-Expose-Headers': 'sb-error-code',
+}
+
 function failure(
   code: ErrorCode,
   message: string,
@@ -50,7 +61,7 @@ function failure(
     status,
     headers: {
       'sb-error-code': code,
-      'Access-Control-Expose-Headers': 'sb-error-code',
+      ...routerCORS,
       ...extra,
     },
   })
