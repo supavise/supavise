@@ -7,6 +7,8 @@ import (
 	"strings"
 
 	"github.com/golang-jwt/jwt/v5"
+
+	"github.com/supavise/supavise/internal/secrets"
 )
 
 // The Data API pages of Studio read the project's PostgREST through the Management API:
@@ -44,8 +46,9 @@ func (s *Server) restDocument(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	req.Header.Set("Authorization", "Bearer "+keys.ServiceRoleKey)
-	req.Header.Set("apikey", keys.ServiceRoleKey)
+	svcKey := serviceKey(keys, p.Ref, s.now())
+	req.Header.Set("Authorization", "Bearer "+svcKey)
+	req.Header.Set("apikey", svcKey)
 	req.Header.Set("Accept", "application/openapi+json")
 	resp, err := s.hc.Do(req)
 	if err != nil {
@@ -80,8 +83,8 @@ func (s *Server) graphql(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return errf(http.StatusBadRequest, "The request body could not be read")
 	}
-	bearer := keys.ServiceRoleKey
-	if tok := bearerToken(r.Header.Get("x-graphql-authorization")); tok != "" && verifiesWith(tok, keys.JWTSecret) {
+	bearer := serviceKey(keys, p.Ref, s.now())
+	if tok := bearerToken(r.Header.Get("x-graphql-authorization")); tok != "" && verifiesWith(tok, keys) {
 		bearer = tok
 	}
 	req, err := http.NewRequestWithContext(r.Context(), http.MethodPost, s.upstream(p, upPostgREST)+"/rpc/graphql", bytes.NewReader(body))
@@ -116,15 +119,15 @@ func bearerToken(v string) string {
 	return strings.TrimSpace(tok)
 }
 
-// verifiesWith reports whether tok is an unexpired HS256 token signed with secret. Nothing else is looked
-// at: the claims (role, sub) are PostgREST's to read, and a token that verifies is one that whoever holds the
-// project's JWT secret could have made anyway.
-func verifiesWith(tok, secret string) bool {
-	if secret == "" {
+// verifiesWith reports whether tok is an unexpired token of one of the project's trusted keys: HS256 with
+// the legacy secret, or a signing key (a user's access token is ES256 or RS256 once the project signs with
+// a key). Nothing else is looked at: the claims (role, sub) are PostgREST's to read, and a token that
+// verifies is one that whoever holds the project's keys could have made anyway.
+func verifiesWith(tok string, keys *secrets.ProjectKeys) bool {
+	if keys == nil {
 		return false
 	}
-	_, err := jwt.Parse(tok, func(*jwt.Token) (any, error) { return []byte(secret), nil },
-		jwt.WithValidMethods([]string{"HS256"}), jwt.WithExpirationRequired())
+	_, err := keys.VerifyJWT(tok, jwt.WithExpirationRequired())
 	return err == nil
 }
 

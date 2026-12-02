@@ -531,7 +531,7 @@ func (s *Server) projectSSO(ctx context.Context, ref string) (*sso.Client, error
 	if err != nil {
 		return nil, err
 	}
-	return &sso.Client{BaseURL: s.upstream(p, upGoTrue), ServiceKey: keys.ServiceRoleKey, HTTP: s.hc}, nil
+	return &sso.Client{BaseURL: s.upstream(p, upGoTrue), ServiceKey: serviceKey(keys, p.Ref, s.now()), HTTP: s.hc}, nil
 }
 
 // projectSSOError maps GoTrue's refusal to the Management API's.

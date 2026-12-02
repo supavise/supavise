@@ -22,10 +22,10 @@ import (
 //
 // This is also how a project moved from hosted Supabase gets the hosted secret when it was
 // created without it (`supavise projects create --jwt-secret-file` is the create-time way).
-// Hosted's JWT signing keys (asymmetric keys, importing a key) are not supported: the routes
-// that would change them answer 501 and the legacy key answers 404, as on a hosted project
-// that has not migrated its secret to a signing key. That answer is what makes Studio offer
-// "Change legacy JWT secret".
+// A project that has signing keys (every new project, and every existing one once it migrated)
+// no longer changes the secret this way: hosted's page hides the button, and here the call is a 409 that
+// names the way (signing_keys.go). The secret of such a project is changed by rotating to a standby key
+// and then revoking the legacy key, or, for the project's own keys, with `supavise projects rotate-keys`.
 
 // rollSecret is what Studio sends for "Generate a random secret".
 const rollSecret = "ROLL"
@@ -49,9 +49,6 @@ const (
 
 const (
 	jwtTrackingIDMaxLen = 128
-
-	signingKeysUnsupportedMessage = "Supavise projects sign JWTs with the legacy JWT secret, so JWT signing keys are not available. To change the secret, use Project settings, JWT keys, Legacy JWT secret."
-	legacyNotMigratedMessage      = "The legacy JWT secret has not been migrated to a signing key."
 )
 
 // jwtUpdate is the last JWT secret change of one project, as update-status reports it.
@@ -95,11 +92,6 @@ func (t *jwtUpdates) drop(ref string) {
 func (s *Server) routesJWTSecret(add func(string, handlerFunc)) {
 	add("PATCH /platform/projects/{ref}/config/secrets", s.updateJWTSecret)
 	add("GET /platform/projects/{ref}/config/secrets/update-status", s.jwtSecretUpdateStatus)
-	add("GET /v1/projects/{ref}/config/auth/signing-keys/legacy", s.legacySigningKey)
-	add("POST /v1/projects/{ref}/config/auth/signing-keys", s.signingKeysUnsupported)
-	add("POST /v1/projects/{ref}/config/auth/signing-keys/legacy", s.signingKeysUnsupported)
-	add("PATCH /v1/projects/{ref}/config/auth/signing-keys/{id}", s.signingKeysUnsupported)
-	add("DELETE /v1/projects/{ref}/config/auth/signing-keys/{id}", s.signingKeysUnsupported)
 }
 
 // updateJWTSecret changes the project's legacy JWT secret. The body is
@@ -133,6 +125,16 @@ func (s *Server) updateJWTSecret(w http.ResponseWriter, r *http.Request) error {
 	setter, ok := s.mgr.(lifecycle.JWTSecretSetter)
 	if !ok {
 		return errf(http.StatusNotImplemented, "This server cannot change the JWT secret")
+	}
+	// Once the legacy secret is a signing key it is changed through the keys, as on hosted.
+	if sm, ok := s.mgr.(lifecycle.SigningKeyManager); ok {
+		set, err := sm.SigningKeys(r.Context(), p.Ref)
+		if err != nil {
+			return s.signingKeyError(p.Ref, err)
+		}
+		if set.Migrated() {
+			return errf(http.StatusConflict, signingSecretMigrated)
+		}
 	}
 	done, err := s.beginOp()
 	if err != nil {
@@ -242,22 +244,4 @@ func (s *Server) jwtSecretUpdateStatus(w http.ResponseWriter, r *http.Request) e
 	}
 	writeJSON(w, http.StatusOK, resp)
 	return nil
-}
-
-// legacySigningKey answers 404: no project here has its legacy secret migrated to a JWT
-// signing key. Studio shows "Change legacy JWT secret" only when this call fails.
-func (s *Server) legacySigningKey(w http.ResponseWriter, r *http.Request) error {
-	if _, err := s.loadProject(r.Context(), r.PathValue("ref")); err != nil {
-		return err
-	}
-	return errf(http.StatusNotFound, legacyNotMigratedMessage)
-}
-
-// signingKeysUnsupported refuses the writes on JWT signing keys instead of answering the
-// spec-derived stub, which reports a key that nothing signs with.
-func (s *Server) signingKeysUnsupported(w http.ResponseWriter, r *http.Request) error {
-	if _, err := s.loadProject(r.Context(), r.PathValue("ref")); err != nil {
-		return err
-	}
-	return errf(http.StatusNotImplemented, signingKeysUnsupportedMessage)
 }

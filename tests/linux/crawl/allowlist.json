@@ -762,14 +762,9 @@
    "reason": "Project claims are a hosted marketplace flow; no page of a node links to them."
   },
   {
-   "op": "GET /v1/projects/{ref}/config/auth/signing-keys",
-   "reach": "crawl",
-   "reason": "Read-only mode, the signing key list and compute changes are answered with the empty state of a project that has none; Supavise signs with the legacy secret only (docs/reference/studio-platform-calls.md)."
-  },
-  {
    "op": "GET /v1/projects/{ref}/config/auth/third-party-auth",
    "reach": "crawl",
-   "reason": "Read-only mode, the signing key list and compute changes are answered with the empty state of a project that has none; Supavise signs with the legacy secret only (docs/reference/studio-platform-calls.md)."
+   "reason": "Read-only mode, the third-party auth list and compute changes are answered with the empty state of a project that has none (docs/reference/studio-platform-calls.md)."
   },
   {
    "op": "PUT /v1/projects/{ref}/database/jit",
@@ -819,17 +814,17 @@
   {
    "op": "POST /v1/projects/{ref}/readonly/temporary-disable",
    "reach": "static",
-   "reason": "Read-only mode, the signing key list and compute changes are answered with the empty state of a project that has none; Supavise signs with the legacy secret only (docs/reference/studio-platform-calls.md)."
+   "reason": "Read-only mode, the third-party auth list and compute changes are answered with the empty state of a project that has none (docs/reference/studio-platform-calls.md)."
   },
   {
    "op": "GET /v2/projects/{ref}/compute",
    "reach": "static",
-   "reason": "Read-only mode, the signing key list and compute changes are answered with the empty state of a project that has none; Supavise signs with the legacy secret only (docs/reference/studio-platform-calls.md)."
+   "reason": "Read-only mode, the third-party auth list and compute changes are answered with the empty state of a project that has none (docs/reference/studio-platform-calls.md)."
   },
   {
    "op": "GET /v2/projects/{ref}/compute/{name}",
    "reach": "static",
-   "reason": "Read-only mode, the signing key list and compute changes are answered with the empty state of a project that has none; Supavise signs with the legacy secret only (docs/reference/studio-platform-calls.md)."
+   "reason": "Read-only mode, the third-party auth list and compute changes are answered with the empty state of a project that has none (docs/reference/studio-platform-calls.md)."
   },
   {
    "op": "DELETE /platform/warehouse/{ref}",
@@ -900,42 +895,6 @@
    "status": 404,
    "reach": "static",
    "reason": "The log of a run answers under the ref that owns the run only; Studio asks both refs, as on hosted."
-  },
-  {
-   "op": "POST /v1/projects/{ref}/config/auth/signing-keys",
-   "status": 501,
-   "reach": "static",
-   "reason": "GoTrue here signs with the legacy secret only; the buttons that create a key answer a refusal that Studio shows as a toast."
-  },
-  {
-   "op": "GET /v1/projects/{ref}/config/auth/signing-keys/legacy",
-   "status": 404,
-   "reach": "crawl",
-   "reason": "The legacy secret is not migrated to a signing key, as on a hosted project that has not migrated; Studio then offers Change legacy JWT secret."
-  },
-  {
-   "op": "POST /v1/projects/{ref}/config/auth/signing-keys/legacy",
-   "status": 501,
-   "reach": "static",
-   "reason": "Migrating the legacy secret to a signing key is not supported; the dialog shows the refusal."
-  },
-  {
-   "op": "DELETE /v1/projects/{ref}/config/auth/signing-keys/{id}",
-   "status": 501,
-   "reach": "static",
-   "reason": "No signing key exists to delete; the page lists none."
-  },
-  {
-   "op": "GET /v1/projects/{ref}/config/auth/signing-keys/{id}",
-   "status": 404,
-   "reach": "static",
-   "reason": "A signing key has no id here (HS256 with the legacy secret only); the JWT keys page lists none, so it never asks for one."
-  },
-  {
-   "op": "PATCH /v1/projects/{ref}/config/auth/signing-keys/{id}",
-   "status": 501,
-   "reach": "static",
-   "reason": "No signing key exists to rotate or revoke; the page lists none."
   },
   {
    "op": "POST /v1/projects/{ref}/config/auth/third-party-auth",

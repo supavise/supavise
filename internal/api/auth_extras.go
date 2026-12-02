@@ -69,14 +69,15 @@ func (s *Server) removeUserFactors(w http.ResponseWriter, r *http.Request) error
 	if err != nil {
 		return err
 	}
+	svcKey := serviceKey(keys, p.Ref, s.now())
 	base := s.upstream(p, upGoTrue) + "/admin/users/" + url.PathEscape(id) + "/factors"
 	call := func(method, target string) (int, []byte, error) {
 		req, err := http.NewRequestWithContext(r.Context(), method, target, nil)
 		if err != nil {
 			return 0, nil, err
 		}
-		req.Header.Set("Authorization", "Bearer "+keys.ServiceRoleKey)
-		req.Header.Set("apikey", keys.ServiceRoleKey)
+		req.Header.Set("Authorization", "Bearer "+svcKey)
+		req.Header.Set("apikey", svcKey)
 		resp, err := s.hc.Do(req)
 		if err != nil {
 			s.log.Error("upstream unreachable", "svc", upGoTrue, "ref", p.Ref, "err", err)
