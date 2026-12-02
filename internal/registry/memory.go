@@ -408,6 +408,18 @@ func (m *Memory) PutSecret(_ context.Context, ref, name string, sealed []byte) e
 	return nil
 }
 
+// DeleteSecret implements SecretDeleter.
+func (m *Memory) DeleteSecret(_ context.Context, ref, name string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if _, ok := m.secrets[ref][name]; !ok {
+		return nil
+	}
+	delete(m.secrets[ref], name)
+	m.notify("project_secrets", "delete", ref)
+	return nil
+}
+
 // PutSecretIfAbsent implements SecretCreator.
 func (m *Memory) PutSecretIfAbsent(_ context.Context, ref, name string, sealed []byte) (bool, error) {
 	m.mu.Lock()

@@ -303,3 +303,20 @@ func PutSecretIfAbsent(ctx context.Context, reg Registry, ref, name string, seal
 	}
 	return true, reg.PutSecret(ctx, ref, name, sealed)
 }
+
+// SecretDeleter is implemented by registries that can delete one secret of a project (both of ours do).
+// Deleting a signing key removes its private half for good, which is why it is a delete and not a write
+// of an empty value.
+type SecretDeleter interface {
+	// DeleteSecret removes the secret (ref, name). A secret that is not stored counts as deleted.
+	DeleteSecret(ctx context.Context, ref, name string) error
+}
+
+// DeleteSecret deletes a secret of a project through the registry's SecretDeleter.
+func DeleteSecret(ctx context.Context, reg Registry, ref, name string) error {
+	d, ok := reg.(SecretDeleter)
+	if !ok {
+		return errors.New("registry: this registry cannot delete a secret")
+	}
+	return d.DeleteSecret(ctx, ref, name)
+}

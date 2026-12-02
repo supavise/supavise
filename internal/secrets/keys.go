@@ -211,6 +211,15 @@ type ProjectKeys struct {
 	// owns them.
 	Records        *RecordSet `json:"-"`
 	LegacyDisabled bool       `json:"-"`
+
+	// Signing is the project's signing keys (signingkeys.go): nil in legacy mode, where the JWT secret
+	// signs. The set is immutable, so a copy of ProjectKeys made with nk := *old shares it safely; a
+	// change replaces the pointer. SigningErr is why the stored keys could not be read (the project
+	// must not be driven on a partial key set). InertSecret is the stored NameInertSecret. Like Records,
+	// these come from KeysFromMap and are not part of Map: the signing-key calls own them.
+	Signing     *SigningSet `json:"-"`
+	SigningErr  error       `json:"-"`
+	InertSecret string      `json:"-"`
 }
 
 // NewProjectKeys generates a complete credential set for ref.
@@ -261,5 +270,6 @@ func KeysFromMap(m map[string]string) *ProjectKeys {
 		ReplicationPassword: m[NameReplicationPassword], PGSodiumRootKey: m[NamePGSodiumRootKey],
 	}
 	k.loadKeyRecords(m)
+	k.loadSigningKeys(m)
 	return k
 }

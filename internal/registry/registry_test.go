@@ -121,6 +121,19 @@ func testRegistry(t *testing.T, r Registry) {
 	if _, err := PutSecretIfAbsent(ctx, r, "zzzzzzzzzzzzzzzzzzzz", "x", []byte{1}); err == nil {
 		t.Fatal("a secret for a project that does not exist")
 	}
+	// Delete: the secret is gone for GetSecret and GetSecrets, and deleting it again is not an error.
+	if err := DeleteSecret(ctx, r, c.Ref, "saml_private_key"); err != nil {
+		t.Fatalf("delete secret: %v", err)
+	}
+	if _, err := r.GetSecret(ctx, c.Ref, "saml_private_key"); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("a deleted secret: %v", err)
+	}
+	if all, _ := r.GetSecrets(ctx, c.Ref); len(all) != 1 {
+		t.Fatalf("secrets after the delete: %d", len(all))
+	}
+	if err := DeleteSecret(ctx, r, c.Ref, "saml_private_key"); err != nil {
+		t.Fatalf("delete a secret that is not stored: %v", err)
+	}
 	if err := r.PutRoute(ctx, Route{Host: "x.example.com", Ref: c.Ref}); err != nil {
 		t.Fatal(err)
 	}

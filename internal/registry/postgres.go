@@ -458,6 +458,12 @@ func (r *Postgres) PutSecret(ctx context.Context, ref, name string, sealed []byt
 	return mapErr(err)
 }
 
+// DeleteSecret implements SecretDeleter.
+func (r *Postgres) DeleteSecret(ctx context.Context, ref, name string) error {
+	_, err := r.pool.Exec(ctx, `delete from supavise.project_secrets where ref = $1 and name = $2`, ref, name)
+	return mapErr(err)
+}
+
 // PutSecretIfAbsent implements SecretCreator.
 func (r *Postgres) PutSecretIfAbsent(ctx context.Context, ref, name string, sealed []byte) (bool, error) {
 	tag, err := r.pool.Exec(ctx, `
