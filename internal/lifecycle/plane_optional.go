@@ -16,6 +16,7 @@ type FullPlane interface {
 	ExtensionInspector
 	PendingRestarter
 	DataAPIPlane
+	SigningPlane
 }
 
 // HomeRouter marks a Plane that sends each call for a project to the node the project is homed on

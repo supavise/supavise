@@ -342,5 +342,8 @@ func (k *ProjectKeys) UseSigningKey(ref string, key SigningKeyRecord, now time.T
 		return err
 	}
 	k.Signing, k.SigningErr = set, nil
+	if k.InertSecret == "" {
+		k.InertSecret = NewInertSecret()
+	}
 	return nil
 }

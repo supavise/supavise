@@ -156,6 +156,15 @@ func (f *fakeLocal) Health(_ context.Context, p *registry.Project, k *secrets.Pr
 func (f *fakeLocal) ReconfigureService(_ context.Context, p *registry.Project, _ *secrets.ProjectKeys, svc string) error {
 	return f.rec("ReconfigureService " + p.Ref + " " + svc)
 }
+func (f *fakeLocal) ReloadVerifiers(_ context.Context, p *registry.Project, _ *secrets.ProjectKeys) error {
+	return f.rec("ReloadVerifiers " + p.Ref)
+}
+func (f *fakeLocal) ReloadSigner(_ context.Context, p *registry.Project, _ *secrets.ProjectKeys) error {
+	return f.rec("ReloadSigner " + p.Ref)
+}
+func (f *fakeLocal) ProbeJWT(_ context.Context, p *registry.Project, svc, _ string) (int, error) {
+	return 200, f.rec("ProbeJWT " + p.Ref + " " + svc)
+}
 func (f *fakeLocal) ApplyPostgresSettings(_ context.Context, p *registry.Project, _ *secrets.ProjectKeys, restart bool, before func(context.Context)) (bool, error) {
 	return true, f.rec(fmt.Sprintf("ApplyPostgresSettings %s restart=%v", p.Ref, restart))
 }

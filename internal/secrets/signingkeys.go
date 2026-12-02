@@ -819,3 +819,47 @@ func (k *ProjectKeys) EffectiveSecret() string {
 
 // NewInertSecret returns a value for NameInertSecret.
 func NewInertSecret() string { return RandomString(40, alnum) }
+
+// keysWire is ProjectKeys without its methods, so that its JSON form can be extended without recursion.
+type keysWire ProjectKeys
+
+// signingWire is the JSON form of ProjectKeys: the fields it always had, plus the signing keys that
+// the in-memory form keeps out of its exported fields. A project's keys cross the mesh when the engine
+// drives a project homed on another node (internal/placement), and that node must render the same key
+// set; the rows are the same plaintext the registry holds sealed.
+type signingWire struct {
+	keysWire
+	SigningRows map[string]string `json:"signing_rows,omitempty"`
+	Inert       string            `json:"inert_secret,omitempty"`
+}
+
+// MarshalJSON implements json.Marshaler.
+func (k ProjectKeys) MarshalJSON() ([]byte, error) {
+	rows, err := k.Signing.secrets()
+	if err != nil {
+		return nil, err
+	}
+	w := signingWire{keysWire: keysWire(k), Inert: k.InertSecret}
+	if len(rows) > 0 {
+		w.SigningRows = make(map[string]string, len(rows))
+		for n, b := range rows {
+			w.SigningRows[n] = string(b)
+		}
+	}
+	return json.Marshal(w)
+}
+
+// UnmarshalJSON implements json.Unmarshaler.
+func (k *ProjectKeys) UnmarshalJSON(b []byte) error {
+	var w signingWire
+	if err := json.Unmarshal(b, &w); err != nil {
+		return err
+	}
+	*k = ProjectKeys(w.keysWire)
+	m := map[string]string{NameInertSecret: w.Inert}
+	for n, v := range w.SigningRows {
+		m[n] = v
+	}
+	k.loadSigningKeys(m)
+	return nil
+}

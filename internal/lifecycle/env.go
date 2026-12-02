@@ -199,17 +199,47 @@ func (pl *PostgresPlane) postgresSpecFor(ctx context.Context, p *registry.Projec
 
 // apiSpecs returns the GoTrue spec and, for user projects, the PostgREST spec.
 func (pl *PostgresPlane) apiSpecs(ctx context.Context, p *registry.Project, keys *secrets.ProjectKeys) ([]units.Spec, error) {
+	auth, err := pl.authSpec(ctx, p, keys)
+	if err != nil {
+		return nil, err
+	}
+	specs := []units.Spec{auth}
+	if !hasPostgREST(p.Ref) {
+		return specs, nil
+	}
+	rest, err := pl.primaryRestSpec(ctx, p, keys)
+	if err != nil {
+		return nil, err
+	}
+	return append(specs, rest), nil
+}
+
+// primaryRestSpec renders the PostgREST unit of a project's primary.
+func (pl *PostgresPlane) primaryRestSpec(ctx context.Context, p *registry.Project, keys *secrets.ProjectKeys) (units.Spec, error) {
+	if err := fencedErr(pl.cfg, p.Ref); err != nil {
+		return units.Spec{}, err
+	}
+	ports := pl.cfg.PortsFor(p.Ref, p.Seq)
+	return pl.restSpec(ctx, p, keys, restTarget{
+		port:    ports.PostgREST,
+		dbURI:   dsnURL(RoleAuthn, keys.AuthenticatorPassword, ports.Postgres, "postgres"),
+		openAPI: pl.scheme() + "://" + pl.cfg.ProjectHost(p.Ref) + "/rest/v1",
+	})
+}
+
+// authSpec renders the GoTrue unit of a project.
+func (pl *PostgresPlane) authSpec(ctx context.Context, p *registry.Project, keys *secrets.ProjectKeys) (units.Spec, error) {
 	// GoTrue and PostgREST belong to the primary's home: on a fenced node they would serve the
 	// project through the forwarder to its new home.
 	if err := fencedErr(pl.cfg, p.Ref); err != nil {
-		return nil, err
+		return units.Spec{}, err
 	}
 	ports := pl.cfg.PortsFor(p.Ref, p.Seq)
 	pgPort := ports.Postgres
 
 	authArt, err := pl.artifactDir(p, config.SvcGoTrue)
 	if err != nil {
-		return nil, err
+		return units.Spec{}, err
 	}
 	system := p.Ref == config.SystemRef
 	// extURL is what hosted changes on activating a custom domain: API_EXTERNAL_URL, which
@@ -217,7 +247,7 @@ func (pl *PostgresPlane) apiSpecs(ctx context.Context, p *registry.Project, keys
 	// GOTRUE_JWT_ISSUER keeps the derived URL, so adding or removing a domain invalidates no session.
 	extURL, err := pl.presentedAuthURL(ctx, p.Ref)
 	if err != nil {
-		return nil, err
+		return units.Spec{}, err
 	}
 	auth := units.Spec{
 		Service:     config.SvcGoTrue,
@@ -244,7 +274,7 @@ func (pl *PostgresPlane) apiSpecs(ctx context.Context, p *registry.Project, keys
 			"GOTRUE_MAILER_URLPATHS_CONFIRMATION": extURL + "/verify",
 			"GOTRUE_MAILER_URLPATHS_RECOVERY":     extURL + "/verify",
 			"GOTRUE_MAILER_URLPATHS_EMAIL_CHANGE": extURL + "/verify",
-			"GOTRUE_JWT_SECRET":                   keys.JWTSecret,
+			"GOTRUE_JWT_SECRET":                   keys.EffectiveSecret(),
 			"GOTRUE_JWT_ISSUER":                   pl.authExternalURL(p.Ref),
 			"GOTRUE_JWT_AUD":                      "authenticated",
 			"GOTRUE_JWT_DEFAULT_GROUP_NAME":       "authenticated",
@@ -264,7 +294,7 @@ func (pl *PostgresPlane) apiSpecs(ctx context.Context, p *registry.Project, keys
 		if pl.opts.SystemAuth != nil {
 			sa, err := pl.opts.SystemAuth(ctx)
 			if err != nil {
-				return nil, fmt.Errorf("lifecycle: dashboard SSO configuration: %w", err)
+				return units.Spec{}, fmt.Errorf("lifecycle: dashboard SSO configuration: %w", err)
 			}
 			mergeEnv(auth.Env, systemSSOEnv(sa))
 		}
@@ -272,23 +302,14 @@ func (pl *PostgresPlane) apiSpecs(ctx context.Context, p *registry.Project, keys
 	if pl.opts.Settings != nil && !system {
 		over, err := pl.opts.Settings.AuthEnv(ctx, p.Ref, extURL)
 		if err != nil {
-			return nil, fmt.Errorf("lifecycle: saved auth settings of %s: %w", p.Ref, err)
+			return units.Spec{}, fmt.Errorf("lifecycle: saved auth settings of %s: %w", p.Ref, err)
 		}
 		mergeEnv(auth.Env, over)
 	}
-	specs := []units.Spec{auth}
-	if !hasPostgREST(p.Ref) {
-		return specs, nil
+	if err := pl.keyedGoTrue(p, keys, &auth); err != nil {
+		return units.Spec{}, err
 	}
-	rest, err := pl.restSpec(ctx, p, keys, restTarget{
-		port:    ports.PostgREST,
-		dbURI:   dsnURL(RoleAuthn, keys.AuthenticatorPassword, pgPort, "postgres"),
-		openAPI: pl.scheme() + "://" + pl.cfg.ProjectHost(p.Ref) + "/rest/v1",
-	})
-	if err != nil {
-		return nil, err
-	}
-	return append(specs, rest), nil
+	return auth, nil
 }
 
 // restTarget is what differs between the PostgREST of a project's primary and that of one of its
@@ -322,10 +343,10 @@ func (pl *PostgresPlane) restSpec(ctx context.Context, p *registry.Project, keys
 			"PGRST_DB_USE_LEGACY_GUCS":   "false",
 			"PGRST_DB_MAX_ROWS":          "1000",
 			"PGRST_DB_POOL":              "5",
-			"PGRST_JWT_SECRET":           keys.JWTSecret,
+			"PGRST_JWT_SECRET":           keys.EffectiveSecret(),
 			// Read by SQL that calls current_setting('app.settings.jwt_secret'), as in
 			// upstream's compose file.
-			"PGRST_APP_SETTINGS_JWT_SECRET":  keys.JWTSecret,
+			"PGRST_APP_SETTINGS_JWT_SECRET":  keys.EffectiveSecret(),
 			"PGRST_APP_SETTINGS_JWT_EXP":     "3600",
 			"PGRST_LOG_LEVEL":                "warn",
 			"PGRST_OPENAPI_SERVER_PROXY_URI": t.openAPI,
@@ -337,6 +358,9 @@ func (pl *PostgresPlane) restSpec(ctx context.Context, p *registry.Project, keys
 			return units.Spec{}, fmt.Errorf("lifecycle: saved postgrest settings of %s: %w", p.Ref, err)
 		}
 		mergeEnv(rest.Env, over)
+	}
+	if err := pl.keyedPostgREST(p, keys, &rest); err != nil {
+		return units.Spec{}, err
 	}
 	return rest, nil
 }

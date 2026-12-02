@@ -285,6 +285,38 @@ func (r *Router) ReconfigureService(ctx context.Context, p *registry.Project, ke
 	return pl.Reconfigure(ctx, p, keys)
 }
 
+// ReloadVerifiers implements lifecycle.SigningPlane. The reload is a signal to a process on the node that
+// runs it, so for a project homed elsewhere it answers lifecycle.ErrNotSupported and the Engine applies the
+// keys with Reconfigure, which is on the wire and carries the project's signing keys: GoTrue and
+// PostgREST restart there instead of reloading.
+func (r *Router) ReloadVerifiers(ctx context.Context, p *registry.Project, keys *secrets.ProjectKeys) error {
+	l, err := r.local(ctx, p, "reloading the verifiers")
+	if err != nil {
+		return err
+	}
+	return l.ReloadVerifiers(ctx, p, keys)
+}
+
+// ReloadSigner implements lifecycle.SigningPlane; see ReloadVerifiers.
+func (r *Router) ReloadSigner(ctx context.Context, p *registry.Project, keys *secrets.ProjectKeys) error {
+	l, err := r.local(ctx, p, "reloading the signer")
+	if err != nil {
+		return err
+	}
+	return l.ReloadSigner(ctx, p, keys)
+}
+
+// ProbeJWT implements lifecycle.SigningPlane. The probe talks to loopback ports, so it runs where the
+// services run; for a project homed elsewhere the Engine has no probe (its change is applied with
+// Reconfigure, which waits until the units answer).
+func (r *Router) ProbeJWT(ctx context.Context, p *registry.Project, svc, token string) (int, error) {
+	l, err := r.local(ctx, p, "probing a token")
+	if err != nil {
+		return 0, err
+	}
+	return l.ProbeJWT(ctx, p, svc, token)
+}
+
 func (r *Router) ApplyPostgresSettings(ctx context.Context, p *registry.Project, keys *secrets.ProjectKeys, restart bool, beforeRestart func(context.Context)) (bool, error) {
 	l, err := r.local(ctx, p, "applying Postgres settings")
 	if err != nil {

@@ -48,6 +48,12 @@ type CreateRequest struct {
 	// SettingsFrom is the project whose saved settings the new one starts with (a branch takes its
 	// parent's; see copyInitialSettings). Empty: the defaults. Ignored when Recreate is set.
 	SettingsFrom string
+	// Signing is how the new project signs its tokens: "es256" or "rs256" (an asymmetric key in use and
+	// the legacy HS256 secret kept for verification), or "legacy" (the HS256 secret alone). Empty means
+	// the node's [projects] default_signing_keys. It applies to generated keys only: a project created
+	// with Keys keeps the signing keys those carry, and a request that names an algorithm for such a
+	// project adds a key of that algorithm to keys that have none.
+	Signing string
 }
 
 type ServiceHealth struct {

@@ -1121,3 +1121,41 @@ func TestNewSigningSetRejectsBrokenSets(t *testing.T) {
 		t.Error("no records is the legacy mode")
 	}
 }
+
+func TestProjectKeysJSONCarriesTheSigningKeys(t *testing.T) {
+	k, _ := NewProjectKeys(testRef, t0)
+	// Legacy mode: the form earlier releases sent, nothing added.
+	b, err := json.Marshal(k)
+	if err != nil || strings.Contains(string(b), "signing_rows") || strings.Contains(string(b), "inert_secret") {
+		t.Fatalf("legacy keys JSON: %s %v", b, err)
+	}
+	var back ProjectKeys
+	if err := json.Unmarshal(b, &back); err != nil || back.Signing != nil || back.JWTSecret != k.JWTSecret || back.Fingerprint() != k.Fingerprint() {
+		t.Fatalf("legacy round trip: %v", err)
+	}
+	// Signing-keys mode: the key set crosses the wire so that another node renders the same units.
+	if err := k.UseNewSigningKey(testRef, AlgES256, t0); err != nil {
+		t.Fatal(err)
+	}
+	k.InertSecret = NewInertSecret()
+	b, err = json.Marshal(k)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got ProjectKeys
+	if err := json.Unmarshal(b, &got); err != nil || got.SigningErr != nil {
+		t.Fatalf("round trip: %v %v", err, got.SigningErr)
+	}
+	if got.Fingerprint() != k.Fingerprint() || got.InertSecret != k.InertSecret || got.Signing.InUse().ID != k.Signing.InUse().ID {
+		t.Error("the signing keys changed on the wire")
+	}
+	tok, _ := k.SignJWT(claimsFor())
+	if _, err := got.VerifyJWT(tok); err != nil {
+		t.Errorf("a token of the key does not verify on the other side: %v", err)
+	}
+	g1, _ := got.Signing.GoTrueKeysJSON(got.JWTSecret)
+	g2, _ := k.Signing.GoTrueKeysJSON(k.JWTSecret)
+	if g1 != g2 {
+		t.Error("the other side would render another GOTRUE_JWT_KEYS")
+	}
+}

@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"syscall"
 	"time"
 
 	"github.com/supavise/supavise/internal/config"
@@ -255,12 +256,29 @@ func (pl *PostgresPlane) StartReplicaAPI(ctx context.Context, t ReplicaTarget) e
 	if !hasPostgREST(t.Project.Ref) {
 		return nil
 	}
+	// The key file is written before the unit is rendered, so that a change of the key set alone (which
+	// leaves the unit as it was) is seen here and the running PostgREST is told to read the file again.
+	fileChanged, err := pl.syncVerifierFile(t.Project.Ref, t.Keys)
+	if err != nil {
+		return err
+	}
 	spec, err := pl.replicaRESTSpec(ctx, t)
 	if err != nil {
 		return err
 	}
+	wasRunning := pl.unitRunning(ctx, spec.Unit())
 	if err := pl.renderStopIfChanged(ctx, spec); err != nil {
 		return err
+	}
+	if wasRunning && fileChanged && pl.unitRunning(ctx, spec.Unit()) {
+		// Still running: its unit did not change, so it holds the previous key set until it reloads.
+		if sig, ok := pl.canSignal(); ok {
+			if err := sig.Signal(ctx, spec.Unit(), syscall.SIGUSR2); err != nil {
+				return err
+			}
+		} else if err := pl.sup.Stop(ctx, spec.Unit()); err != nil {
+			return err
+		}
 	}
 	if err := pl.sup.Start(ctx, spec.Unit()); err != nil {
 		return err

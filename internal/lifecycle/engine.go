@@ -64,6 +64,9 @@ type Options struct {
 	// the Engine changed it (a database password, a restore, a tenant that moved with its project).
 	// Nil: the node is part of no cluster, or the daemon has not wired the fleet yet (SetPeerRefresher).
 	PeerRefresh fleet.PeerRefresher
+	// SigningProbeTimeout is how long a change to a project's signing keys waits for PostgREST and GoTrue
+	// to give the answer that shows the change is in force; zero means 30 seconds.
+	SigningProbeTimeout time.Duration
 }
 
 // Timers drives the per-project nightly base backup timer (supavise-basebackup@<ref>.timer).
@@ -286,6 +289,32 @@ func (e *Engine) versions() (map[string]string, error) {
 	return v, nil
 }
 
+// chooseSigning puts a new project's generated keys in signing-keys mode as the request, or failing that the
+// node's [projects] default_signing_keys, says: an asymmetric key in use and the legacy HS256 secret kept
+// for verification, so that the anon and service_role keys and the opaque keys keep working. Keys that
+// were passed in and carry signing keys already are left as they are.
+func (e *Engine) chooseSigning(ref string, keys *secrets.ProjectKeys, req CreateRequest) error {
+	want := strings.ToLower(req.Signing)
+	if want == "" && req.Keys == nil {
+		want = e.cfg.Projects.SigningKeys()
+	}
+	if keys.Signing.Migrated() {
+		return nil
+	}
+	var alg string
+	switch want {
+	case "", config.SigningKeysLegacy:
+		return nil
+	case config.SigningKeysES256:
+		alg = secrets.AlgES256
+	case config.SigningKeysRS256:
+		alg = secrets.AlgRS256
+	default:
+		return fmt.Errorf("lifecycle: %q is not a signing-keys choice (rs256, es256 or legacy)", req.Signing)
+	}
+	return keys.UseNewSigningKey(ref, alg, e.opts.Now())
+}
+
 // StoreKeys seals every credential of keys into the registry.
 func (e *Engine) storeKeys(ctx context.Context, ref string, keys *secrets.ProjectKeys) error {
 	for name, val := range keys.Map() {
@@ -297,7 +326,19 @@ func (e *Engine) storeKeys(ctx context.Context, ref string, keys *secrets.Projec
 			return fmt.Errorf("lifecycle: store secret %s: %w", name, err)
 		}
 	}
-	return nil
+	// The signing keys of a project that has them: a rollback to keys that carry the same set stores it
+	// again unchanged, and a new project's first store writes it.
+	rows, err := keys.SigningSecrets()
+	if err != nil {
+		return err
+	}
+	if keys.InertSecret != "" {
+		if rows == nil {
+			rows = map[string][]byte{}
+		}
+		rows[secrets.NameInertSecret] = []byte(keys.InertSecret)
+	}
+	return e.putSigningRows(ctx, ref, rows)
 }
 
 // putRecords stores key records as the sealed secrets the proxy and the API read.
@@ -345,6 +386,12 @@ func (e *Engine) loadKeys(ctx context.Context, ref string) (*secrets.ProjectKeys
 	k := secrets.KeysFromMap(m)
 	if k.JWTSecret == "" || k.AdminPassword == "" || k.DBPassword == "" {
 		return nil, fmt.Errorf("lifecycle: project %s has no stored credentials", ref)
+	}
+	if err := k.CheckSigningRef(ref); err != nil {
+		// Not fatal here: deleting or pausing a project must not need its signing keys. What renders
+		// them (the plane) and what changes them refuse a project whose keys are unreadable.
+		e.log.Error("signing keys of a project are unreadable or belong to another project", "ref", ref, "error", err)
+		k.SigningErr = err
 	}
 	return k, nil
 }
@@ -396,7 +443,7 @@ func (e *Engine) baseTenantSpec(p *registry.Project, keys *secrets.ProjectKeys) 
 	return fleet.TenantSpec{
 		Ref: p.Ref, DBHost: "127.0.0.1", DBPort: ports.Postgres, DBName: "postgres",
 		DBUser: RoleAdmin, DBPassword: keys.AdminPassword, PostgresPassword: keys.DBPassword,
-		JWTSecret: keys.JWTSecret, AnonKey: keys.AnonKey, ServiceRoleKey: keys.ServiceRoleKey,
+		JWTSecret: keys.EffectiveSecret(), JWKS: keys.TenantJWKS(), AnonKey: keys.AnonKey, ServiceRoleKey: keys.ServiceRoleKey,
 		Host: e.cfg.ProjectHost(p.Ref),
 	}
 }
@@ -459,6 +506,9 @@ func (e *Engine) Create(ctx context.Context, req CreateRequest) (*registry.Proje
 	}
 	if req.DBPassword != "" {
 		keys.DBPassword = req.DBPassword
+	}
+	if err := e.chooseSigning(ref, keys, req); err != nil {
+		return nil, err
 	}
 	region := e.cfg.ProjectRegion(req.Region)
 	name := req.Name
@@ -1007,6 +1057,9 @@ func (e *Engine) RotateKeys(ctx context.Context, ref string) (*secrets.ProjectKe
 	if err != nil {
 		return nil, err
 	}
+	if err := refuseLegacySecretChange(p, old); err != nil {
+		return nil, err
+	}
 	nk := *old
 	nk.JWTSecret = secrets.NewJWTSecret()
 	nk.PublishableKey = secrets.NewPublishableKey()
@@ -1025,6 +1078,19 @@ func (e *Engine) RotateKeys(ctx context.Context, ref string) (*secrets.ProjectKe
 	e.event(ctx, ref, "project.keys_rotated", nil)
 	// The new keys are in force from here, so they are returned with the error of a replica.
 	return &nk, e.updateReplicaKeys(ctx, p, &nk)
+}
+
+// refuseLegacySecretChange refuses a change of the JWT secret of a project whose services verify with a
+// key set: the legacy secret is one key of it, other tokens depend on the rest, and what a leaked secret
+// needs is the other way, a rotation to another key and a revocation of the legacy one (hosted says the
+// same: the secret "can only be changed by rotating to a standby key and then revoking it"). A project
+// that was migrated but still signs with the legacy secret renders as a legacy project and may still
+// change it.
+func refuseLegacySecretChange(p *registry.Project, k *secrets.ProjectKeys) error {
+	if !k.Signing.NeedsKeySet() {
+		return nil
+	}
+	return fmt.Errorf("%w: %s verifies tokens with signing keys; its legacy JWT secret can only be changed by rotating to a standby key and then revoking the legacy key (supavise projects signing-keys)", ErrInvalidState, p.Ref)
 }
 
 // KeyStep names the step of a key change that failed, for JWTSecretError.
@@ -1101,6 +1167,9 @@ func (e *Engine) SetJWTSecret(ctx context.Context, ref, secret string) (*secrets
 	}
 	old, err := e.loadKeys(ctx, ref)
 	if err != nil {
+		return nil, err
+	}
+	if err := refuseLegacySecretChange(p, old); err != nil {
 		return nil, err
 	}
 	if old.JWTSecret == secret {

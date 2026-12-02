@@ -141,6 +141,8 @@ func newHarness(t *testing.T) *harness {
 	t.Helper()
 	cfg := config.Default()
 	cfg.Domain = "example.test"
+	// The tests of the rest of the package are about legacy projects; the signing-key tests say otherwise.
+	cfg.Projects.DefaultSigningKeys = config.SigningKeysLegacy
 	key := make([]byte, 32)
 	sec, err := secrets.New(key)
 	if err != nil {
