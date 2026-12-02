@@ -414,6 +414,9 @@ func TestUpdateStackWithoutCredentialsPrintsTheCommand(t *testing.T) {
 		t.Setenv(k, "")
 	}
 	t.Setenv("HOME", t.TempDir()) // no ~/.aws
+	// A runner on EC2 answers the metadata service with its own region (us-west-2 on CI): this test is about
+	// a shell that is not the node, so the service is somewhere nothing listens.
+	t.Setenv("AWS_EC2_METADATA_SERVICE_ENDPOINT", "http://127.0.0.1:1")
 	h, _, _ := awsHost(t)
 	out, err := h.UpdateStack(context.Background(), rel.cand, nodeupgrade.StackOptions{Name: "supavise-b", Sets: []string{"PeerCidr1=203.0.113.7/32"}})
 	if err != nil || out.Command != "sudo -E supavise upgrade --aws --stack-name supavise-b --set PeerCidr1=203.0.113.7/32" {
