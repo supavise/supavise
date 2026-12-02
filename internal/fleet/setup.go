@@ -114,7 +114,8 @@ func TenantSpecFor(cfg *config.Config, p *registry.Project, k *secrets.ProjectKe
 		Ref: p.Ref, DBHost: "127.0.0.1", DBPort: cfg.PortsFor(p.Ref, p.Seq).Postgres, DBName: "postgres",
 		DBUser: "supabase_admin", DBPassword: k.AdminPassword, PostgresPassword: k.DBPassword,
 		StorageAdminPassword: k.StorageAdminPassword,
-		JWTSecret:            k.JWTSecret, AnonKey: k.AnonKey, ServiceRoleKey: k.ServiceRoleKey,
+		JWTSecret:            k.EffectiveSecret(), AnonKey: k.AnonKey, ServiceRoleKey: k.ServiceRoleKey,
+		JWKS: k.TenantJWKS(),
 		Host: cfg.ProjectHost(p.Ref),
 	}
 }

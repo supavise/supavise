@@ -99,6 +99,11 @@ func realtimeBody(spec TenantSpec) map[string]any {
 			"settings":           settings,
 		}},
 	}
+	if len(spec.JWKS) > 0 {
+		// A tenant without a key set sends no jwt_jwks, so a legacy tenant's body (and fingerprint) is what
+		// earlier releases sent and nothing is sent again after an upgrade.
+		tenant["jwt_jwks"] = spec.JWKS
+	}
 	for k, v := range spec.Realtime.Tenant {
 		tenant[k] = v
 	}

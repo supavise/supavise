@@ -248,6 +248,16 @@ func (s *SigningSet) Verify(token, legacySecret string, opts ...jwt.ParserOption
 	return claims, used, nil
 }
 
+// TenantJWKS is the key set the Realtime and Storage tenants of the project are given, nil when they
+// need none (see VerifierJWKS).
+func (k *ProjectKeys) TenantJWKS() json.RawMessage {
+	b, err := k.Signing.VerifierJWKS(k.JWTSecret, TargetTenant)
+	if err != nil || len(b) == 0 {
+		return nil
+	}
+	return b
+}
+
 // SignJWT signs claims with the project's key in use (HS256 with the JWT secret in legacy mode).
 func (k *ProjectKeys) SignJWT(claims jwt.Claims) (string, error) {
 	return k.Signing.Sign(claims, k.JWTSecret)

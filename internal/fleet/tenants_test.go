@@ -727,3 +727,69 @@ func TestWithReleaseKeepsAnUnknownReleaseAsItWas(t *testing.T) {
 		t.Fatal("the tag is not part of the fingerprint")
 	}
 }
+
+// TestTenantBodiesCarryTheKeySetOnlyWhenThereIsOne: a legacy project's Realtime and Storage tenants
+// are sent exactly what earlier releases sent (no jwt_jwks, no jwks), so an upgrade re-sends no tenant
+// and disconnects no socket; a project with a key set sends it, and a change of the key set is a change
+// of the tenant.
+func TestTenantBodiesCarryTheKeySetOnlyWhenThereIsOne(t *testing.T) {
+	n := newTestNode(t)
+	k := n.project(t, testRef)
+	spec := testSpec(k, 20003)
+	if _, has := realtimeBody(spec)["tenant"].(map[string]any)["jwt_jwks"]; has {
+		t.Error("a legacy realtime tenant carries jwt_jwks")
+	}
+	if _, has := storageBody(spec, "postgres://x", 1)["jwks"]; has {
+		t.Error("a legacy storage tenant carries jwks")
+	}
+	legacyRT, _ := fingerprintOf(realtimeBody(spec))
+	legacyST, _ := fingerprintOf(storageBody(spec, "postgres://x", 1))
+
+	// TenantSpecFor of a legacy project and of one that is migrated but still signs with the legacy secret.
+	if err := k.UseNewSigningKey(testRef, secrets.AlgES256, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	p, err := secrets.MigrateLegacy(testRef, secrets.AlgES256, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	k2 := *k
+	k2.Signing = p.Set
+	if j := k2.TenantJWKS(); j != nil {
+		t.Errorf("a project that signs with the legacy secret got a key set: %s", j)
+	}
+
+	spec.JWKS = k.TenantJWKS()
+	if spec.JWKS == nil {
+		t.Fatal("a project with an asymmetric key in use has no tenant key set")
+	}
+	spec.JWTSecret = k.EffectiveSecret()
+	body := realtimeBody(spec)["tenant"].(map[string]any)
+	if body["jwt_jwks"] == nil || body["jwt_secret"] != k.JWTSecret {
+		t.Errorf("realtime tenant = %v", body)
+	}
+	sb := storageBody(spec, "postgres://x", 1)
+	if sb["jwks"] == nil || sb["jwtSecret"] != k.JWTSecret {
+		t.Errorf("storage tenant = %v", sb)
+	}
+	if fp, _ := fingerprintOf(realtimeBody(spec)); fp == legacyRT {
+		t.Error("a key set did not change the realtime fingerprint")
+	}
+	if fp, _ := fingerprintOf(storageBody(spec, "postgres://x", 1)); fp == legacyST {
+		t.Error("a key set did not change the storage fingerprint")
+	}
+	// The tenant key set never holds the legacy secret or a private member.
+	if strings.Contains(string(spec.JWKS), `"oct"`) || strings.Contains(string(spec.JWKS), `"d"`) {
+		t.Errorf("tenant key set = %s", spec.JWKS)
+	}
+	// Through the wire: the key set is an object, not a string.
+	api := newFakeAPI(t, bearerOK("realtime-api-secret-0123456789abcdef"), pathTenant("/api/tenants/"), 201)
+	cl, _ := testClient(config.SvcRealtime)
+	tn := &realtimeTenant{cl: cl, store: tenantStore{reg: n.reg, sec: n.sec}, base: api.srv.URL, secret: "realtime-api-secret-0123456789abcdef", now: time.Now}
+	if err := tn.EnsureTenant(context.Background(), spec); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := sub(api.last().Body, "tenant", "jwt_jwks").(map[string]any); !ok {
+		t.Errorf("jwt_jwks on the wire = %#v", sub(api.last().Body, "tenant", "jwt_jwks"))
+	}
+}

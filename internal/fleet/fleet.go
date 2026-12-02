@@ -4,6 +4,7 @@ package fleet
 
 import (
 	"context"
+	"encoding/json"
 
 	"github.com/supavise/supavise/internal/projectconfig"
 )
@@ -29,9 +30,16 @@ type TenantSpec struct {
 	// connects as (upstream's compose does the same). Empty means the Storage tenant
 	// looks it up in the registry by Ref.
 	StorageAdminPassword string
-	JWTSecret            string
-	AnonKey              string
-	ServiceRoleKey       string
+	// JWTSecret is the secret in force: the project's JWT secret, or, once that secret is revoked, the
+	// inert value (secrets.ProjectKeys.EffectiveSecret).
+	JWTSecret string
+	// JWKS is the key set Realtime (jwt_jwks) and Storage (jwks) verify with, as the JSON object
+	// {"keys":[...]} (secrets.SigningSet.VerifierJWKS for the tenants). nil in legacy mode and for a project
+	// that still signs with the legacy secret: the tenant then carries the secret alone, as it always did,
+	// and its fingerprint is the one earlier releases stored.
+	JWKS           json.RawMessage
+	AnonKey        string
+	ServiceRoleKey string
 	// Host is the project API host (<ref>.api.<domain>); Storage matches it via x-forwarded-host.
 	Host string
 	// PoolSize and MaxClients for Supavisor; zero means service default.

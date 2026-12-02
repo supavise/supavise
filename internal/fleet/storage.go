@@ -72,7 +72,7 @@ func storageBody(spec TenantSpec, dbURL string, fileSize int64) map[string]any {
 		}
 		features[name] = v
 	}
-	return map[string]any{
+	body := map[string]any{
 		"anonKey":        spec.AnonKey,
 		"serviceKey":     spec.ServiceRoleKey,
 		"jwtSecret":      spec.JWTSecret,
@@ -81,6 +81,10 @@ func storageBody(spec TenantSpec, dbURL string, fileSize int64) map[string]any {
 		"fileSizeLimit":  fileSize,
 		"features":       features,
 	}
+	if len(spec.JWKS) > 0 {
+		body["jwks"] = spec.JWKS
+	}
+	return body
 }
 
 // EnsureTenant implements Tenant. A follower parks Storage and leaves the call to the leader.
