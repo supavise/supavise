@@ -37,38 +37,56 @@ func eqConst(got, want string) bool {
 // classify decides whether apikey is a credential of the project and returns the
 // role it stands for and the JWT to forward upstream.
 //
-//   - sb_publishable_* maps to the anon JWT and sb_secret_* to the service_role JWT.
+//   - sb_publishable_* maps to the anon role and sb_secret_* to service_role. The JWT forwarded
+//     is the stored anon or service_role key, or, when the project's key in use is not the legacy
+//     secret, a JWT minted with that key (mint.go).
 //   - A legacy key is accepted when it equals the project's anon or service_role
 //     key, or is any HS256 JWT signed with the project secret whose role is anon or
 //     service_role and whose ref claim, if present, is this project (the claim is optional:
-//     the project secret's signature already binds the token to the project).
+//     the project secret's signature already binds the token to the project). Once the legacy
+//     secret is revoked none of them is accepted.
 func classify(k *secrets.ProjectKeys, ref, apikey string) (role, jwt string, ok bool) {
-	if k == nil || apikey == "" {
+	return classifyWith(nil, k, ref, apikey, false)
+}
+
+// classifyWith is classify with the minter that signs for opaque keys; ws asks for the long lifetime
+// of the Realtime socket.
+func classifyWith(m *minter, k *secrets.ProjectKeys, ref, apikey string, ws bool) (role, jwt string, ok bool) {
+	// A project whose signing keys could not be read is in an unknown state (which key signs, which
+	// secret is trusted): nothing is accepted for it until they can.
+	if k == nil || apikey == "" || k.SigningErr != nil {
 		return "", "", false
 	}
 	if strings.HasPrefix(apikey, "sb_") {
 		// Compare against every active key, without stopping at the first match, so timing
 		// reveals neither which key nor which prefix matched. A revoked key is simply not in
 		// the list: the key cache is dropped when its record changes.
-		var pub, sec bool
+		var matched *secrets.OpaqueKey
 		for _, ok := range k.OpaqueKeys(ref) {
 			if !eqConst(apikey, ok.Key) {
 				continue
 			}
-			switch ok.Type {
-			case secrets.KeyTypePublishable:
-				pub = true
-			case secrets.KeyTypeSecret:
-				sec = true
+			ok := ok
+			matched = &ok
+		}
+		if matched == nil || (matched.Type != secrets.KeyTypePublishable && matched.Type != secrets.KeyTypeSecret) {
+			return "", "", false
+		}
+		role, stored := secrets.RoleAnon, k.AnonKey
+		if matched.Type == secrets.KeyTypeSecret {
+			role, stored = secrets.RoleServiceRole, k.ServiceRoleKey
+		}
+		if mints(k) {
+			tok, err := m.mint(k, ref, role, matched.Template, ws)
+			if err != nil {
+				return "", "", false
 			}
+			return role, tok, true
 		}
-		switch {
-		case pub && k.AnonKey != "":
-			return secrets.RoleAnon, k.AnonKey, true
-		case sec && k.ServiceRoleKey != "":
-			return secrets.RoleServiceRole, k.ServiceRoleKey, true
+		if stored == "" {
+			return "", "", false
 		}
-		return "", "", false
+		return role, stored, true
 	}
 	if k.LegacyDisabled {
 		return temporaryKey(k, ref, apikey)
@@ -77,8 +95,12 @@ func classify(k *secrets.ProjectKeys, ref, apikey string) (role, jwt string, ok 
 }
 
 // legacyKey reports whether apikey is a legacy credential of the project: it equals the
-// anon or service_role key, or is an HS256 JWT signed with the project secret.
+// anon or service_role key, or is an HS256 JWT signed with the project secret. None is once the
+// legacy secret is revoked: no service accepts it any more, and the gateway says so first.
 func legacyKey(k *secrets.ProjectKeys, ref, apikey string) (role, jwt string, ok bool) {
+	if !k.Signing.LegacyTrusted() {
+		return "", "", false
+	}
 	anon, svc := eqConst(apikey, k.AnonKey), eqConst(apikey, k.ServiceRoleKey)
 	switch {
 	case anon:
@@ -174,12 +196,13 @@ func refusedLegacy(k *secrets.ProjectKeys, ref, key string) bool {
 
 // temporaryKey accepts, while the legacy keys are disabled, the short-lived service_role
 // JWT the Management API issues for the dashboard's own calls (api-keys/temporary): it
-// is signed with the project secret and carries the secrets.TemporaryClaim.
+// is signed with one of the project's trusted keys (the key in use, once the project has signing
+// keys, else the project secret) and carries the secrets.TemporaryClaim.
 func temporaryKey(k *secrets.ProjectKeys, ref, apikey string) (role, jwt string, ok bool) {
-	if k.JWTSecret == "" || strings.Count(apikey, ".") != 2 {
+	if k.JWTSecret == "" || k.SigningErr != nil || strings.Count(apikey, ".") != 2 {
 		return "", "", false
 	}
-	claims, err := secrets.ParseHS256(apikey, k.JWTSecret)
+	claims, err := k.VerifyJWT(apikey)
 	if err != nil {
 		return "", "", false
 	}
@@ -226,11 +249,17 @@ func reject(status int, body string) authResult { return authResult{status: stat
 // protected routes; translation of opaque keys to the project's JWTs; and an
 // Authorization header synthesized from apikey unless the caller sent a real JWT.
 func authorize(rt *route, k *secrets.ProjectKeys, ref string, h http.Header, rawQuery string) authResult {
+	return authorizeWith(nil, rt, k, ref, h, rawQuery)
+}
+
+// authorizeWith is authorize with the minter that signs JWTs for opaque keys (nil: the default
+// lifetimes and no cache, which is what the tests of the table use).
+func authorizeWith(m *minter, rt *route, k *secrets.ProjectKeys, ref string, h http.Header, rawQuery string) authResult {
 	switch rt.keys {
 	case keyNone:
 		return authResult{rawQuery: rawQuery}
 	case keyFunctions:
-		return authorizeFunctions(k, ref, h, rawQuery)
+		return authorizeFunctions(m, k, ref, h, rawQuery)
 	case keyS3:
 		return authorizeS3(k, ref, h, rawQuery)
 	}
@@ -254,7 +283,9 @@ func authorize(rt *route, k *secrets.ProjectKeys, ref string, h http.Header, raw
 	if rt.access != accessKey && rt.access != accessAdmin && refusedLegacy(k, ref, key) {
 		return reject(http.StatusUnauthorized, msgInvalidKey)
 	}
-	role, jwt, valid := classify(k, ref, key)
+	// Realtime reads the token once, at connect, and shuts a channel down when it expires: its JWT
+	// lives long (mint.go).
+	role, jwt, valid := classifyWith(m, k, ref, key, rt.keys == keyRealtime)
 
 	switch rt.access {
 	case accessKey, accessAdmin:
@@ -296,7 +327,7 @@ func authorize(rt *route, k *secrets.ProjectKeys, ref string, h http.Header, raw
 // Authorization bearer) is translated into sb-api-key; an unknown sb_ key or an
 // apikey that disagrees with an sb_ bearer is rejected; everything else passes
 // through to the runtime, which verifies JWTs itself.
-func authorizeFunctions(k *secrets.ProjectKeys, ref string, h http.Header, rawQuery string) authResult {
+func authorizeFunctions(m *minter, k *secrets.ProjectKeys, ref string, h http.Header, rawQuery string) authResult {
 	res := authResult{rawQuery: rawQuery, del: []string{"Sb-Api-Key"}}
 	if k == nil || k.PublishableKey == "" || k.SecretKey == "" {
 		return res
@@ -323,7 +354,7 @@ func authorizeFunctions(k *secrets.ProjectKeys, ref string, h http.Header, rawQu
 		}
 		return res
 	}
-	_, jwt, ok := classify(k, ref, key)
+	_, jwt, ok := classifyWith(m, k, ref, key, false)
 	if !ok {
 		return reject(http.StatusUnauthorized, msgInvalidKey)
 	}

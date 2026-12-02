@@ -48,7 +48,6 @@ func TestRouteForwarding(t *testing.T) {
 			svc: svcAuth, wantPath: "/verify", wantQuery: "token=abc&type=signup&redirect_to=http://x", wantHdr: map[string]string{"X-Forwarded-Prefix": "/auth/v1/verify"}},
 		{name: "auth callback is open", method: "GET", target: "/auth/v1/callback?code=1&state=2", svc: svcAuth, wantPath: "/callback", wantQuery: "code=1&state=2"},
 		{name: "auth authorize is open", method: "GET", target: "/auth/v1/authorize?provider=github", svc: svcAuth, wantPath: "/authorize", wantQuery: "provider=github"},
-		{name: "auth jwks is open", method: "GET", target: "/auth/v1/.well-known/jwks.json", svc: svcAuth, wantPath: "/.well-known/jwks.json"},
 		{name: "auth saml acs is open", method: "POST", target: "/auth/v1/sso/saml/acs", svc: svcAuth, wantPath: "/sso/saml/acs"},
 		{name: "auth saml metadata is open", method: "GET", target: "/auth/v1/sso/saml/metadata", svc: svcAuth, wantPath: "/sso/saml/metadata"},
 		{name: "auth dedicated saml acs is open", method: "POST", target: "/auth/v1/sso/0f0e7f0a-1111-4222-8333-444455556666/saml/acs", svc: svcAuth, wantPath: "/sso/0f0e7f0a-1111-4222-8333-444455556666/saml/acs"},

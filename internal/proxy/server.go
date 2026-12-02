@@ -48,6 +48,10 @@ type Server struct {
 	upstreamFn        func(service, project) string
 	replicaUpstreamFn func(project, replica) string
 
+	// mint signs the JWTs forwarded for opaque API keys while the project signs with a key of its own
+	// (mint.go).
+	mint *minter
+
 	// sockets are the Realtime sockets opened without inspection (see wsguard.go).
 	sockets socketSet
 	// recheckWait is the delay before a failed key lookup is retried (tests); zero is the default.
@@ -99,6 +103,12 @@ func New(opts Options) (*Server, error) {
 			return nil, err
 		}
 	}
+	s.mint = newMinter(opts.MintedJWTTTL, opts.MintedJWTWebSocketTTL, func() time.Time {
+		if s.now != nil {
+			return s.now()
+		}
+		return time.Now()
+	})
 	s.table = newTable(s.cfg, opts.Registry, opts.Keys, s.log)
 	s.table.onKeysDropped = func(ref string) {
 		if len(s.sockets.refs(ref)) > 0 {
