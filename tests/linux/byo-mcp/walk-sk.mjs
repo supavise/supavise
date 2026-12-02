@@ -127,11 +127,11 @@ step("S-02 a todos table with row level security and two users; the walk's user 
 });
 
 step("S-03 the guide's MCP function, @supabase/server in front: a call without a token gets the challenge", async () => {
-  await until("the mcp-sk function to be served", 240, async () => (await req("GET", `${MCP}/.well-known/oauth-protected-resource`)).status === 200);
+  await until("the mcp-sk function to be served", 240, async () => (await req("GET", `${MCP}/oauth-protected-resource`)).status === 200);
   const r = await rpc("initialize", INIT);
   ok(r.r.status === 401, `no token: ${show(r.r)}`);
-  ok((r.r.headers.get("www-authenticate") ?? "") === `Bearer resource_metadata="${MCP}/.well-known/oauth-protected-resource"`, `WWW-Authenticate: ${r.r.headers.get("www-authenticate")}`);
-  const meta = await req("GET", `${MCP}/.well-known/oauth-protected-resource`);
+  ok((r.r.headers.get("www-authenticate") ?? "") === `Bearer resource_metadata="${MCP}/oauth-protected-resource"`, `WWW-Authenticate: ${r.r.headers.get("www-authenticate")}`);
+  const meta = await req("GET", `${MCP}/oauth-protected-resource`);
   const as = await req("GET", `${PROJECT_URL}/.well-known/oauth-authorization-server/auth/v1`);
   ok(as.status === 200 && meta.json.authorization_servers[0] === as.json.issuer, `authorization_servers ${JSON.stringify(meta.json.authorization_servers)} vs issuer ${as.json?.issuer}`);
   const bad = await rpc("initialize", INIT, { token: "not-a-token" });
