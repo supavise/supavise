@@ -174,6 +174,10 @@ deploy/install.sh --binary "$B/prev" --public-ip 127.0.0.1 --tls off --email ci@
   --claim-token-file "$WORK/claim-token" 2>&1 | tee "$WORK/install.log"
 [[ ${PIPESTATUS[0]} -eq 0 ]] || fail "install.sh failed"
 [[ $($SV --version) == *v0.0.1* ]] || fail "the installed binary is $($SV --version)"
+# Whether the previous release says it knows signing keys (release-info features): a rollback to it
+# then keeps projects that sign with their own key; one that does not say is refused over them.
+PREV_FEAT=0
+$SV release-info --json | python3 -c 'import json,sys; sys.exit(0 if "signing_keys" in (json.load(sys.stdin).get("features") or []) else 1)' && PREV_FEAT=1
 for u in supavise.service supavise-postgres@system.service supavise-gotrue@system.service supavise-pgmeta.service supavise-supavisor.service supavise-realtime.service supavise-storage.service; do wait_active "$u" 90; done
 
 # ---- helpers --------------------------------------------------------------------------------
@@ -673,8 +677,16 @@ sup_status=0; supavise status >"$WORK/status.txt" || sup_status=$?
 
 log "a second rollback steps back to v0.0.1, whose schema the registry has outgrown: refused"
 run "$SV" rollback --yes
-if [[ $RC -eq 2 ]]; then
-  [[ $OUT == *"restore the system cluster from its pre-upgrade base backup"* ]] || fail "second rollback refusal: $OUT"
+if ((PREV_SK && PREV_FEAT)) && [[ $RC -ne 0 ]]; then
+  fail "second rollback: the previous release knows signing keys, yet the rollback exited $RC: $OUT"
+elif [[ $RC -eq 2 ]]; then
+  if ((PREV_SK)); then
+    # A previous release that knows signing keys without saying so (a merge base older than the
+    # features list): the projects it created sign with their own key, so the rollback is refused.
+    [[ $OUT == *"does not know signing keys"* ]] || fail "second rollback refusal: $OUT"
+  else
+    [[ $OUT == *"restore the system cluster from its pre-upgrade base backup"* && $OUT != *"signing keys"* ]] || fail "second rollback refusal: $OUT"
+  fi
 else
   # The previous release already carries every migration (a main that has this code): the
   # rollback goes through to v0.0.1, and the projects the upgrade to v0.0.2 moved go back too

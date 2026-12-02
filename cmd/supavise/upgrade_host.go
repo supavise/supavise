@@ -701,6 +701,11 @@ func (h *nodeHost) Install(ctx context.Context, s *nodeupgrade.Staged, prev, nex
 		// What the store knows of the running release stays: when it became current and the window
 		// of the upgrade that installed it, which its own rollback needs.
 		prev.InstalledAt, prev.UpgradeStartedAt, prev.UpgradeEndedAt = old.InstalledAt, old.UpgradeStartedAt, old.UpgradeEndedAt
+		// A probe of the running binary that failed this time leaves no features; the ones the
+		// store kept from its own release-info stay, or a rollback to it would refuse wrongly.
+		if len(prev.Features) == 0 {
+			prev.Features = old.Features
+		}
 	}
 	if _, err := h.rel.Keep(prev, h.binPath); err != nil {
 		return false, fmt.Errorf("keeping the running release: %w", err)
