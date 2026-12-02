@@ -5,6 +5,7 @@
 //
 // A probe works on resources of its own (the probe parent "crawl-probe", branches made for it) or on the fixtures
 // whose state it exists to change (the paused, idle and scheduled branches), so no probe depends on another's leftovers.
+import { execFileSync } from 'node:child_process'
 import { join } from 'node:path'
 
 import { newPage, openContext, pageText, settle, shot, signIn } from './browser.mjs'
@@ -514,6 +515,66 @@ export const PROBES = [
       await waitFor('the restored project to be healthy', async () => (await e.node.status(proj.ref)) === 'ACTIVE_HEALTHY', { timeout: 900_000, every: 5000 })
       const rows = await e.node.sql(proj.ref, 'select count(*)::int as n from public.crawl_items')
       ok(rows[0].n > 0, 'the restored project has no rows of the original table')
+    },
+  },
+  {
+    // The JWT Keys page (Settings > JWT Keys > JWT Signing Keys) of a project that starts in legacy mode, as one made before signing keys is:
+    // the banner offers to migrate, the keys table appears, a standby key can be created and rotated to, and the legacy secret is
+    // revoked once the legacy API keys are off. Each step is judged by the key list the Management API answers afterwards.
+    name: 'jwt-signing-keys-page',
+    async run(e) {
+      const probe = await e.node.api('GET', `/v1/projects/${e.fx.projects.P}/config/auth/signing-keys`, undefined, { expect: [404, 501] })
+      if (probe.status !== 200) return `skipped: this build has no signing keys (${probe.status})`
+      // A project in legacy mode: only the CLI can make one now that new projects start with a key in use.
+      const made = JSON.parse(execFileSync('sudo', ['-u', 'supavise', '-H', '/usr/local/bin/supavise', 'projects', 'create', '--name', 'crawl-signing-keys', '--class', 'default', '--signing-keys', 'legacy', '--json'], { encoding: 'utf8', timeout: 120_000 }))
+      const ref = made.ref
+      await waitFor('the legacy-mode project to be healthy', async () => (await e.node.status(ref)) === 'ACTIVE_HEALTHY', { timeout: 600_000, every: 5000 })
+      const keys = async () => (await e.node.api('GET', `/v1/projects/${ref}/config/auth/signing-keys`)).json.keys
+      const states = async () => (await keys()).map((k) => `${k.algorithm}:${k.status}`).sort().join(',')
+      ok((await keys()).length === 0, 'a project made with --signing-keys legacy has signing keys')
+      const page = await e.page()
+      const url = `/project/${ref}/settings/jwt/signing-keys`
+
+      // legacy mode: the banner, no table
+      await e.goto(page, url)
+      await e.expectText(page, /Start using JWT signing keys/, 30_000, 'the JWT Keys page of a legacy project')
+      await e.expectNoText(page, /Previously used keys/, 'the JWT Keys page of a legacy project')
+      await page.getByRole('button', { name: 'Migrate JWT secret' }).first().click()
+      await dialog(page).getByRole('button', { name: 'Migrate JWT secret' }).click()
+      await waitFor('the migration to show on the server', async () => (await states()) === 'ES256:standby,HS256:in_use', { timeout: 60_000, every: 1000 })
+      await e.expectText(page, /Rotate Signing Key/, 30_000, 'the page after the migration')
+      await e.expectNoText(page, /Start using JWT signing keys/, 'the page after the migration')
+
+      // rotate to the standby key
+      await page.getByRole('button', { name: 'Rotate keys' }).click()
+      const d = dialog(page)
+      await d.waitFor()
+      for (const box of await d.getByRole('checkbox').all()) await box.click()
+      await d.getByRole('button', { name: 'Rotate signing key' }).click()
+      await waitFor('the rotation to show on the server', async () => (await states()) === 'ES256:in_use,HS256:previously_used', { timeout: 60_000, every: 1000 })
+      await e.expectText(page, /Create standby key/i, 30_000, 'the page after the rotation')
+      const inUse = (await keys()).find((k) => k.status === 'in_use')
+      const jwks = await e.node.raw('GET', e.node.hostOf(ref), '/auth/v1/.well-known/jwks.json')
+      ok(jwks.json?.keys?.some((k) => k.kid === inUse.id), `the project's JWKS lists ${jwks.text.slice(0, 200)}, want the key in use ${inUse.id}`)
+
+      // create a standby key (the dialog's default algorithm)
+      await page.getByRole('button', { name: 'Create Standby Key' }).click()
+      await dialog(page).getByRole('button', { name: 'Create standby key' }).click()
+      await waitFor('the standby key to show on the server', async () => (await states()) === 'ES256:in_use,ES256:standby,HS256:previously_used', { timeout: 60_000, every: 1000 })
+
+      // revoke the legacy secret: refused until the legacy API keys are off, then confirmed by typing its id
+      await e.node.api('PUT', `/v1/projects/${ref}/api-keys/legacy?enabled=false`)
+      await e.goto(page, url)
+      const legacy = (await keys()).find((k) => k.algorithm === 'HS256')
+      await e.expectText(page, /Previously used keys/, 30_000, 'the keys page')
+      await page.getByRole('button', { name: 'More options' }).last().click()
+      await page.getByRole('menuitem', { name: 'Revoke key' }).click()
+      const rv = dialog(page)
+      await rv.getByPlaceholder('Type the ID of the key to confirm').fill(legacy.id)
+      await rv.getByRole('button', { name: 'Yes, revoke this signing key' }).click()
+      await waitFor('the revoke to show on the server', async () => (await keys()).find((k) => k.id === legacy.id)?.status === 'revoked', { timeout: 60_000, every: 1000 })
+      await e.expectText(page, /Revoked keys/, 30_000, 'the page after the revoke')
+      return `${ref}: legacy -> migrated -> rotated -> standby -> revoked`
     },
   },
 ]

@@ -402,7 +402,7 @@ FEATURES = [
     ("replica", "Read replicas", "A copy of a project on a second server, with its own API and pooler endpoints"),
     ("failover", "Failover", "Switch a project or the whole server to its replica, by hand or automatically on AWS"),
     ("team", "Teams", "Organizations, roles, invitations, SAML single sign-on and MFA"),
-    ("key", "API keys", "Publishable and secret keys, legacy JWT keys and key rotation"),
+    ("key", "API keys", "Publishable and secret keys, JWT signing keys and rotation"),
     ("shield", "Operations", "Automatic HTTPS, security patches and signed updates"),
     ("upgrade", "Upgrades", "One command brings servers and AWS stacks forward from v0.1.x, backed up first"),
     ("cloud", "AWS", "A one-field CloudFormation template, and a second stack for a replica server"),

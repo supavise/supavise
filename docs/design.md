@@ -431,4 +431,23 @@ Verifiers before the signer, so that no token is signed with a key a service doe
 
 Hosted throttles most changes for about five minutes (`[auth] signing_key_cooldown`, the same default; `0` turns it off); the migration does not start the clock. New projects start with a key in use and the legacy secret previously used (`[projects] default_signing_keys`: `rs256` by default, as hosted creates for new projects, `es256`, or `legacy`); a key created without an algorithm is ES256, what Studio preselects.
 
+### 14.4 The data path
+
+The proxy answers `GET` and `HEAD` on `/auth/v1/.well-known/jwks.json` from the registry in every mode and status, with no `apikey`, without waking a paused project and with GoTrue down; a legacy project answers `{"keys":[]}`. When the key in use is not the legacy secret, `sb_publishable_` and `sb_secret_` keys become short-lived JWTs of that key (ten minutes; a Realtime socket 24 hours, since Realtime ends a channel at the token's expiry), with the key's `secret_jwt_template` claims; a project on the legacy secret forwards the stored `anon` and `service_role` JWTs unchanged. Once the legacy secret is revoked the stored JWTs are refused at the gateway. The discovery documents stay with GoTrue (their content, the OAuth endpoints and scopes, is not in the registry). Edge Functions get the same public JWKS as `SUPABASE_JWKS`; the main service verifies a `verify_jwt` token against it by `kid` and algorithm, with no network call, and checks an HS256 token only against the legacy secret or one of the project's own HS256 keys. `functions-env.json` is version 2 and the node rewrites it after every key change.
+
+### 14.5 Branches, backups and replicas
+
+A branch or a restore as a new project gets a fresh key set of its parent's shape, never the parent's private keys, so a parent token is refused by the branch and the other way round; a parent that is migrated but still signs with the legacy secret gives a branch in legacy mode. A restore in place leaves the registry's keys alone. A read replica follows a change by rewriting its key file and signalling its PostgREST. A planned move keeps the key in use and the JWKS, since the keys live in the registry that the nodes share.
+
+### 14.6 How the keys are tested
+
+| Test | What it shows |
+|---|---|
+| Unit tests (`internal/secrets`, `lifecycle`, `fleet`, `units`, `proxy`, `functions`, the main service under `deno test`, `api`, `branching`, `backup`) | the state table and its refusals, key import, rendering for each mode, minting and its cache, the JWKS route, env version 2, the 429 and the other error texts |
+| `signing-keys-smoke` (`tests/linux/signing-keys-smoke.sh`, amd64 and arm64) | the real GoTrue, PostgREST, Realtime and Storage: legacy mode, migration, a rotation under 50 requests a second with no failure once the apply answers, the key the proxy mints, disable and revoke the legacy secret (every service refuses its tokens), delete, ES256, RS256 and HS256 imports, revoking an imported key, a new project's default key and the cooldown's 429 |
+| `byo-mcp-smoke` | `@supabase/server`'s `withSupabase({ auth: 'user' })` and `withOAuthProtectedResource()` in a function: an ES256 access token and ID token from the project's OAuth server verify against the JWKS, row level security holds, a token of the legacy secret is refused |
+| `upgrade-e2e`, `upgrade-smoke` | an existing project migrates on upgrade with the legacy secret in use and an ES256 key on standby, no token and no service changes, a restart of the daemon changes neither, the previous release runs the migrated project; a project's key set survives a service upgrade (the previous release is the merge base, so these checks run only when the installed build has signing keys) |
+| `replication` (two servers) | a rotation and a revoke reach the read replica, and a planned move keeps the key in use and the JWKS |
+| `studio-crawl` | the JWT Keys page of a legacy project: the migration banner, migrate, rotate, create a standby key and revoke the legacy secret, each judged by the key list the API answers |
+
 Supavise is not affiliated with or endorsed by Supabase Inc.
