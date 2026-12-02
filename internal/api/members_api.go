@@ -39,8 +39,10 @@ func (s *Server) routesMembers(add func(string, handlerFunc)) {
 
 	add("GET /v1/organizations/{slug}/members", s.v1Members)
 	add("GET /v2/organizations/{slug}/members", s.v2Members)
+	add("DELETE /v2/organizations/{slug}/members/{user_id}", s.v2RemoveMember)
 	add("PATCH /v2/organizations/{slug}/members/{user_id}/roles", s.v2AssignRole)
 	add("GET /v2/organizations/{slug}/roles", s.v2Roles)
+	add("GET /v2/organizations/{slug}/members/invitations", s.v2ListInvitations)
 	add("POST /v2/organizations/{slug}/members/invitations", s.v2CreateInvitations)
 	add("DELETE /v2/organizations/{slug}/members/invitations", s.v2DeleteInvitations)
 }
@@ -906,6 +908,53 @@ func (s *Server) v2Members(w http.ResponseWriter, r *http.Request) error {
 		}})
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"data": data, "links": map[string]any{"prev": nil, "next": nil}})
+	return nil
+}
+
+// v2RemoveMember is removeMember for the /v2 route: the model checks that the caller may remove this member.
+func (s *Server) v2RemoveMember(w http.ResponseWriter, r *http.Request) error {
+	org, err := s.orgBySlug(r.Context(), r.PathValue("slug"))
+	if err != nil {
+		return err
+	}
+	actor, err := s.callerAccess(r)
+	if err != nil {
+		return err
+	}
+	if err := memberErr(s.members.RemoveMember(r.Context(), actor, orgRef(org), r.PathValue("user_id"))); err != nil {
+		return err
+	}
+	w.WriteHeader(http.StatusNoContent)
+	return nil
+}
+
+// v2ListInvitations lists the pending invitations, in the order they were made. The list is not paginated
+// (links carry no cursors); filter[email] narrows it.
+func (s *Server) v2ListInvitations(w http.ResponseWriter, r *http.Request) error {
+	org, err := s.orgBySlug(r.Context(), r.PathValue("slug"))
+	if err != nil {
+		return err
+	}
+	invs, err := s.members.Invitations(r.Context(), org.ID)
+	if err != nil {
+		return err
+	}
+	mailFilter := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("filter[email]")))
+	data := make([]any, 0, len(invs))
+	for _, i := range invs {
+		if mailFilter != "" && strings.ToLower(i.Email) != mailFilter {
+			continue
+		}
+		var role any
+		if ro, ok := members.RoleByID(i.RoleID); ok {
+			role = ro.Slug
+		}
+		data = append(data, map[string]any{"type": "organization_invitation", "id": strconv.FormatInt(i.ID, 10), "attributes": map[string]any{
+			"email": i.Email, "role": role, "projects": s.projectNames(r.Context(), i.ProjectRefs), "require_sso": false,
+			"invited_at": ts(i.CreatedAt), "expires_at": ts(i.ExpiresAt),
+		}})
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"data": data, "links": map[string]any{"first": nil, "prev": nil, "next": nil, "last": nil}})
 	return nil
 }
 

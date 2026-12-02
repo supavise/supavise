@@ -598,11 +598,40 @@ func TestInvitationsEndToEnd(t *testing.T) {
 	rf.status(403, "admin", "POST", "/v2/organizations/default/members/invitations", map[string]any{"data": []map[string]any{{"type": "organization_invitation", "attributes": map[string]any{"email": "v2o@example.test", "role": "owner"}}}})
 	rec = rf.status(200, "admin", "DELETE", "/v2/organizations/default/members/invitations", map[string]any{"data": []map[string]any{{"type": "organization_invitation", "attributes": map[string]any{"email": "v2@example.test"}}}})
 	validateAgainstSpec(t, "DELETE /v2/organizations/{slug}/members/invitations", rec.Body.Bytes())
+	// v2 list: a pending invitation shows, as the spec describes it, to a role that may read invitations.
+	rf.status(201, "admin", "POST", "/v2/organizations/default/members/invitations", map[string]any{"data": []map[string]any{{"type": "organization_invitation", "attributes": map[string]any{"email": "v2list@example.test", "role": "developer"}}}})
+	rec = rf.status(200, "admin", "GET", "/v2/organizations/default/members/invitations", nil)
+	validateAgainstSpec(t, "GET /v2/organizations/{slug}/members/invitations", rec.Body.Bytes())
+	if rec.Header().Get("X-Supavise-Stub") != "" || !strings.Contains(rec.Body.String(), "v2list@example.test") || !strings.Contains(rec.Body.String(), `"role":"developer"`) {
+		t.Errorf("v2 invitations: %s", rec.Body)
+	}
+	rf.status(403, "scoped", "GET", "/v2/organizations/default/members/invitations", nil)
+	rec = rf.status(200, "admin", "GET", "/v2/organizations/default/members/invitations?filter[email]=nobody@example.test", nil)
+	if strings.Contains(rec.Body.String(), "v2list@example.test") {
+		t.Errorf("v2 invitations filter: %s", rec.Body)
+	}
+	rf.status(200, "admin", "DELETE", "/v2/organizations/default/members/invitations", map[string]any{"data": []map[string]any{{"type": "organization_invitation", "attributes": map[string]any{"email": "v2list@example.test"}}}})
 	// An expired invitation.
 	rf.status(201, "owner", "POST", inv, map[string]any{"emails": []string{"late@example.test"}, "role_id": members.RoleReadOnly})
 	pend, _ := rf.srv.members.Invitations(context.Background(), rf.org.ID)
 	if len(pend) != 1 {
 		t.Fatalf("pending: %+v", pend)
+	}
+}
+
+// DELETE /v2/organizations/{slug}/members/{user_id} removes the member; it is not answered by a spec stub, and a
+// read-only member cannot call it.
+func TestV2RemoveMember(t *testing.T) {
+	rf := newRolesFixture(t)
+	path := "/v2/organizations/default/members/" + rf.ids["ro"]
+	rf.status(403, "ro", "DELETE", "/v2/organizations/default/members/"+rf.ids["dev"], nil)
+	rf.status(403, "dev", "DELETE", path, nil)
+	if rec := rf.status(204, "admin", "DELETE", path, nil); rec.Header().Get("X-Supavise-Stub") != "" {
+		t.Fatal("the v2 member removal is answered by the stub")
+	}
+	rf.status(404, "admin", "DELETE", path, nil)
+	if rec := rf.status(200, "owner", "GET", "/v2/organizations/default/members", nil); strings.Contains(rec.Body.String(), rf.ids["ro"]) {
+		t.Fatalf("the member is still listed: %s", rec.Body)
 	}
 }
 

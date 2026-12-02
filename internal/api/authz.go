@@ -210,6 +210,7 @@ var routeRules = []routeRule{
 	// Single sign-on of the dashboard: every method, reads included, needs the right to manage it.
 	rule("", "/platform/organizations/{slug}/sso/**", chk(members.ActUpdate, members.ResSSO)),
 	rule("W", "/platform/organizations/{slug}/members/**", nSelf),
+	rule("R", "/v2/organizations/{slug}/members/invitations", chk(members.ActRead, members.ResUserInvites)),
 	rule("W", "/v2/organizations/{slug}/members/**", nSelf),
 	rule("R", "/platform/organizations/{slug}/members/**", chk(members.ActRead, O)),
 	// The organization's audit log: Studio's page checks read on notifications, which every role that
