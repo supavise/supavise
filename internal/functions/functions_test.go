@@ -195,7 +195,7 @@ func TestSyncWritesTheEnvironmentFile(t *testing.T) {
 	}
 	d := readEnvDoc(t, e.cfg, refA)
 	k := e.keys[refA]
-	if d.Version != 1 || d.JWTSecret != k.JWTSecret {
+	if d.Version != EnvVersion || d.JWTSecret != k.JWTSecret || d.LegacySecret != k.JWTSecret || compact(t, d.JWKS) != `{"keys":[]}` {
 		t.Fatalf("doc %+v", d)
 	}
 	for name, want := range map[string]string{
@@ -205,6 +205,7 @@ func TestSyncWritesTheEnvironmentFile(t *testing.T) {
 		"SUPABASE_SERVICE_ROLE_KEY": k.ServiceRoleKey,
 		"SUPABASE_PUBLISHABLE_KEYS": `{"default":"` + k.PublishableKey + `"}`,
 		"SUPABASE_SECRET_KEYS":      `{"default":"` + k.SecretKey + `"}`,
+		"SUPABASE_JWKS":             `{"keys":[]}`, // legacy mode: nothing asymmetric to verify with
 	} {
 		if d.Supabase[name] != want {
 			t.Errorf("%s = %q, want %q", name, d.Supabase[name], want)
@@ -993,4 +994,138 @@ func TestBadBundlesAreRefused(t *testing.T) {
 	if got := readFile(t, filepath.Join(FunctionPath(e.cfg, refA, "fine"), EszipFileName)); got != eszipOf("ok") {
 		t.Fatalf("the good function is not live: %q", got)
 	}
+}
+
+// A project with signing keys gets the public JWKS in the file and in SUPABASE_JWKS, so that a function
+// (and the main service) verifies a user's token without a request; the private key is never written.
+func TestSyncWritesTheJWKSOfAProjectWithSigningKeys(t *testing.T) {
+	e := newEnv(t)
+	e.addProject(refA, registry.StatusActiveHealthy)
+	e.deploy(refA, "hello", true, "v1")
+	k := e.keys[refA]
+	if err := k.UseNewSigningKey(refA, secrets.AlgES256, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	e.sync(refA)
+
+	raw := readFile(t, EnvPath(e.cfg, refA))
+	d := readEnvDoc(t, e.cfg, refA)
+	want := string(k.Signing.PublicJWKS())
+	if d.Version != 2 || d.Supabase["SUPABASE_JWKS"] != want || len(d.JWKS) == 0 {
+		t.Fatalf("doc: %+v", d)
+	}
+	var doc struct {
+		Keys []map[string]any `json:"keys"`
+	}
+	if err := json.Unmarshal(d.JWKS, &doc); err != nil || len(doc.Keys) != 1 || doc.Keys[0]["kid"] != k.Signing.InUse().ID || doc.Keys[0]["kty"] != "EC" {
+		t.Fatalf("jwks %s (%v)", d.JWKS, err)
+	}
+	if _, has := doc.Keys[0]["d"]; has {
+		t.Error("the private member of the key is in the file")
+	}
+	for _, rec := range k.Signing.Records() {
+		if len(rec.PrivateJWK) > 0 && strings.Contains(raw, string(rec.PrivateJWK)) {
+			t.Error("a private JWK is in the file")
+		}
+	}
+	// The legacy secret is trusted (previously used): the main service may still verify HS256 with it.
+	if d.LegacySecret != k.JWTSecret || d.JWTSecret != k.JWTSecret {
+		t.Errorf("legacy secret %q, jwt_secret %q", d.LegacySecret, d.JWTSecret)
+	}
+
+	// A new key on standby is in the JWKS at once (a verifier that cached the set must learn it before a rotation).
+	p, err := k.Signing.Create(mustSigningKey(t, refA, secrets.AlgRS256), secrets.SigningStandby, secrets.TransitionOpts{Now: time.Now()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	k.Signing = p.Set
+	e.sync(refA)
+	d = readEnvDoc(t, e.cfg, refA)
+	if err := json.Unmarshal(d.JWKS, &doc); err != nil || len(doc.Keys) != 2 || d.Supabase["SUPABASE_JWKS"] != string(k.Signing.PublicJWKS()) {
+		t.Fatalf("after a standby key: %s", d.JWKS)
+	}
+
+	// Revoking the legacy secret: no legacy secret for the main service, and the inert one as jwt_secret.
+	k.InertSecret = secrets.NewInertSecret()
+	p, err = k.Signing.Transition(k.Signing.Legacy().ID, secrets.SigningRevoked, secrets.TransitionOpts{Now: time.Now(), LegacyDisabled: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	k.Signing = p.Set
+	e.sync(refA)
+	d = readEnvDoc(t, e.cfg, refA)
+	if d.LegacySecret != "" || d.JWTSecret != k.InertSecret || d.JWTSecret == k.JWTSecret {
+		t.Errorf("after the revoke: legacy %q, jwt_secret %q", d.LegacySecret, d.JWTSecret)
+	}
+	if strings.Contains(readFile(t, EnvPath(e.cfg, refA)), k.JWTSecret) {
+		t.Error("the revoked legacy secret is still in the file")
+	}
+}
+
+// A shared-secret signing key is never in a JWKS, so the main service gets its bytes (and nobody else does).
+func TestSyncWritesTheSharedSecretSigningKeys(t *testing.T) {
+	e := newEnv(t)
+	e.addProject(refA, registry.StatusActiveHealthy)
+	e.deploy(refA, "hello", true, "v1")
+	k := e.keys[refA]
+	if err := k.UseNewSigningKey(refA, secrets.AlgES256, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	hs := mustSigningKey(t, refA, secrets.AlgHS256)
+	p, err := k.Signing.Create(hs, secrets.SigningInUse, secrets.TransitionOpts{Now: time.Now()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	k.Signing = p.Set
+	e.sync(refA)
+	d := readEnvDoc(t, e.cfg, refA)
+	var jwk struct {
+		K string `json:"k"`
+	}
+	if err := json.Unmarshal(hs.PrivateJWK, &jwk); err != nil || jwk.K == "" {
+		t.Fatal("setup: the generated HS256 key has no k")
+	}
+	if len(d.HS256Keys) != 1 || d.HS256Keys[hs.ID] != jwk.K {
+		t.Errorf("hs256_keys %v", d.HS256Keys)
+	}
+	if strings.Contains(string(d.JWKS), jwk.K) || strings.Contains(d.Supabase["SUPABASE_JWKS"], jwk.K) {
+		t.Error("the shared secret is in a JWKS")
+	}
+	for _, v := range d.Supabase {
+		if strings.Contains(v, jwk.K) {
+			t.Error("the shared secret reached an environment value a worker sees")
+		}
+	}
+}
+
+func TestSyncRefusesAProjectWhoseSigningKeysCannotBeRead(t *testing.T) {
+	e := newEnv(t)
+	e.addProject(refA, registry.StatusActiveHealthy)
+	e.deploy(refA, "hello", true, "v1")
+	e.keys[refA].SigningErr = errors.New("a record does not open")
+	if err := e.s.SyncProject(context.Background(), refA); err == nil {
+		t.Fatal("a partial key set was written")
+	}
+	if _, err := os.Stat(EnvPath(e.cfg, refA)); err == nil {
+		t.Fatal("an environment file was written")
+	}
+}
+
+func mustSigningKey(t *testing.T, ref, alg string) secrets.SigningKeyRecord {
+	t.Helper()
+	r, err := secrets.GenerateSigningKey(ref, alg, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return r
+}
+
+// compact strips the indentation the file's pretty printing gave a JSON document.
+func compact(t *testing.T, b []byte) string {
+	t.Helper()
+	var buf bytes.Buffer
+	if err := json.Compact(&buf, b); err != nil {
+		t.Fatal(err)
+	}
+	return buf.String()
 }

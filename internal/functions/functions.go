@@ -346,12 +346,32 @@ func (s *Syncer) forgetSettled(ref string, keep map[string]bool) {
 }
 
 // envDoc is functions-env.json.
+//
+// Version 2 adds what the main service needs to verify a token without a network call:
+//   - jwks: the public JWKS of the project (the document /auth/v1/.well-known/jwks.json serves),
+//     {"keys":[]} while the project signs with the legacy secret only;
+//   - legacy_secret: the HS256 secret while tokens signed with it are trusted, "" once the legacy
+//     secret is revoked;
+//   - hs256_keys: the project's own HS256 signing keys (an imported shared secret, not the legacy
+//     one) that verify, by kid, as base64url key bytes. A shared secret is never in a JWKS, so the main
+//     service could not verify a token one of them signed otherwise. The main service reads it and
+//     no worker ever does.
+//
+// jwt_secret stays: it is legacy_secret while that is trusted, and the project's inert secret after
+// the revoke, so a main service that reads version 1 verifies exactly what a version 2 one does for
+// HS256 and never accepts a revoked secret.
 type envDoc struct {
-	Version   int               `json:"version"`
-	JWTSecret string            `json:"jwt_secret"`
-	Supabase  map[string]string `json:"supabase"`
-	Secrets   map[string]string `json:"secrets"`
+	Version      int               `json:"version"`
+	JWTSecret    string            `json:"jwt_secret"`
+	LegacySecret string            `json:"legacy_secret"`
+	JWKS         json.RawMessage   `json:"jwks"`
+	HS256Keys    map[string]string `json:"hs256_keys"`
+	Supabase     map[string]string `json:"supabase"`
+	Secrets      map[string]string `json:"secrets"`
 }
+
+// EnvVersion is the version of functions-env.json this release writes.
+const EnvVersion = 2
 
 // buildEnv renders functions-env.json for p: the values hosted passes to functions
 // (SUPABASE_URL, SUPABASE_PUBLIC_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, SUPABASE_DB_URL), the
@@ -363,6 +383,19 @@ func (s *Syncer) buildEnv(ctx context.Context, p *registry.Project, stored []api
 	}
 	if k.JWTSecret == "" {
 		return nil, fmt.Errorf("project %s has no JWT secret", p.Ref)
+	}
+	if k.SigningErr != nil {
+		// A partial key set would write a partial JWKS, and the main service would then refuse good tokens.
+		return nil, fmt.Errorf("project %s: signing keys: %w", p.Ref, k.SigningErr)
+	}
+	jwks := k.Signing.PublicJWKS()
+	hmacKeys, err := hs256Keys(k.Signing)
+	if err != nil {
+		return nil, fmt.Errorf("project %s: %w", p.Ref, err)
+	}
+	legacySecret := ""
+	if k.Signing.LegacyTrusted() {
+		legacySecret = k.JWTSecret
 	}
 	db := url.URL{
 		Scheme: "postgres", User: url.UserPassword("postgres", k.DBPassword),
@@ -378,6 +411,10 @@ func (s *Syncer) buildEnv(ctx context.Context, p *registry.Project, stored []api
 		"SUPABASE_ANON_KEY":         k.AnonKey,
 		"SUPABASE_SERVICE_ROLE_KEY": k.ServiceRoleKey,
 		"SUPABASE_DB_URL":           db.String(),
+		// Same value the project serves at /auth/v1/.well-known/jwks.json. @supabase/server reads it
+		// before any URL, so verifying a user's token needs no request. {"keys":[]} while the project
+		// signs with the legacy secret only.
+		"SUPABASE_JWKS": string(jwks),
 	}
 	if k.PublishableKey != "" {
 		sb["SUPABASE_PUBLISHABLE_KEYS"] = jsonObject(map[string]string{"default": k.PublishableKey})
@@ -393,7 +430,28 @@ func (s *Syncer) buildEnv(ctx context.Context, p *registry.Project, stored []api
 		}
 		sec[e.Name] = string(plain)
 	}
-	return json.MarshalIndent(envDoc{Version: 1, JWTSecret: k.JWTSecret, Supabase: sb, Secrets: sec}, "", " ")
+	return json.MarshalIndent(envDoc{
+		Version: EnvVersion, JWTSecret: k.EffectiveSecret(), LegacySecret: legacySecret, JWKS: jwks, HS256Keys: hmacKeys, Supabase: sb, Secrets: sec,
+	}, "", " ")
+}
+
+// hs256Keys returns the key bytes (base64url) of the HS256 signing keys of the set that verify, by kid,
+// the legacy secret excluded (it has its own field). An empty, non-nil map when there are none.
+func hs256Keys(set *secrets.SigningSet) (map[string]string, error) {
+	out := map[string]string{}
+	for _, r := range set.Verifies() {
+		if r.Legacy || r.Algorithm != secrets.AlgHS256 {
+			continue
+		}
+		var jwk struct {
+			K string `json:"k"`
+		}
+		if err := json.Unmarshal(r.PrivateJWK, &jwk); err != nil || jwk.K == "" {
+			return nil, fmt.Errorf("signing key %s has no key material", r.ID)
+		}
+		out[r.ID] = jwk.K
+	}
+	return out, nil
 }
 
 func jsonObject(m map[string]string) string {

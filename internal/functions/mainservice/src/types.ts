@@ -1,11 +1,20 @@
 // Types shared by the modules of the supavise Edge Functions main service.
 
+/** A JWK as a JWKS lists it: the Web Crypto type has no kid. */
+export type Jwk = JsonWebKey & { kid?: string }
+
 /** What internal/functions writes to <root>/<ref>/functions-env.json. */
 export interface ProjectEnv {
   /** Changes whenever the file does; part of the worker pool key, so new secrets reach new workers. */
   stamp?: string
-  /** HS256 secret of the project's JWTs (never handed to a worker). */
+  /** HS256 secret of the project's JWTs, or its inert secret once the legacy one is revoked (never handed to a worker). */
   jwtSecret: string
+  /** The legacy HS256 secret while tokens signed with it are trusted, else "" (never handed to a worker). */
+  legacySecret: string
+  /** The project's public JWKS: the keys its tokens verify against besides the legacy secret. */
+  jwks: Jwk[]
+  /** HS256 signing keys that are not the legacy secret, by kid, as base64url key bytes (never handed to a worker). */
+  hmacKeys: Record<string, string>
   /** SUPABASE_* values of the project, as the workers see them. */
   supabase: Record<string, string>
   /** Secrets set with `supabase secrets set`, never named SUPABASE_*. */

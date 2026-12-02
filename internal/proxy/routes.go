@@ -100,10 +100,21 @@ type route struct {
 	// balance lets a GET or HEAD on a project's load balancer host go to a replica; every other
 	// request there goes to the primary like on the project's own host.
 	balance bool
+	// local names an answer the proxy writes itself instead of forwarding.
+	local localKind
 	// ownCORS leaves CORS to the upstream: the proxy neither answers a preflight for the route nor
 	// replaces the Access-Control-* headers of the answer.
 	ownCORS bool
 }
+
+// localKind is a route the proxy answers from the registry.
+type localKind int
+
+const (
+	localNone localKind = iota
+	// localJWKS is /auth/v1/.well-known/jwks.json (jwks.go).
+	localJWKS
+)
 
 const (
 	defaultTimeout   = 30 * time.Second
@@ -117,7 +128,7 @@ var projectRoutes = []route{
 	{name: "auth-v1-verify", prefix: "/auth/v1/verify", svc: svcAuth, upstream: "/verify", access: accessOpen, fwdPrefix: "/auth/v1/verify", timeout: defaultTimeout},
 	{name: "auth-v1-callback", prefix: "/auth/v1/callback", svc: svcAuth, upstream: "/callback", access: accessOpen, fwdPrefix: "/auth/v1/callback", timeout: defaultTimeout},
 	{name: "auth-v1-authorize", prefix: "/auth/v1/authorize", svc: svcAuth, upstream: "/authorize", access: accessOpen, fwdPrefix: "/auth/v1/authorize", timeout: defaultTimeout},
-	{name: "auth-v1-jwks", prefix: "/auth/v1/.well-known/jwks.json", svc: svcAuth, upstream: "/.well-known/jwks.json", access: accessOpen, fwdPrefix: "/auth/v1/.well-known/jwks.json", timeout: defaultTimeout},
+	{name: "auth-v1-jwks", prefix: "/auth/v1/.well-known/jwks.json", exact: true, local: localJWKS, svc: svcAuth, upstream: "/.well-known/jwks.json", access: accessOpen, fwdPrefix: "/auth/v1/.well-known/jwks.json", timeout: defaultTimeout},
 	{name: "auth-v1-sso-acs", prefix: "/auth/v1/sso/saml/acs", svc: svcAuth, upstream: "/sso/saml/acs", access: accessOpen, fwdPrefix: "/auth/v1/sso/saml/acs", timeout: defaultTimeout},
 	{name: "auth-v1-sso-metadata", prefix: "/auth/v1/sso/saml/metadata", svc: svcAuth, upstream: "/sso/saml/metadata", access: accessOpen, fwdPrefix: "/auth/v1/sso/saml/metadata", timeout: defaultTimeout},
 	// A SAML provider created with dedicated_scope (GoTrue v2.198) has its own metadata and ACS URLs

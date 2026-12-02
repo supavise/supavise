@@ -11,7 +11,7 @@ client -> supavise proxy -> 127.0.0.1:<edge_runtime>  (X-Supavise-Project-Ref: <
                             1. project  = X-Supavise-Project-Ref (20 letters, else 400)
                             2. function = first path segment (else 404 NOT_FOUND)
                             3. project env + function generation read from <root>/<ref>/
-                            4. verify_jwt: HS256 token against this project's secret (else 401)
+                            4. verify_jwt: token against this project's trusted keys: its JWKS (ES256, RS256 by kid) or its legacy HS256 secret (else 401)
                             5. EdgeRuntime.userWorkers.create({... this project's env ...}).fetch(request)
 ```
 
@@ -22,7 +22,7 @@ The proxy strips whatever `X-Supavise-Project-Ref`, `X-Supavise-Proxy-Token` and
 Written by `internal/functions`, read here (`src/projects.ts`); change both together. The root is `<state_dir>/system/edge-runtime/tenants`, inside the runtime's own state directory: that is the one directory its systemd unit sees besides the artifacts, so the process that runs tenants' code does not see the projects' data directories, sockets or unit files.
 
 ```
-<SUPAVISE_FUNCTIONS_ROOT>/<ref>/functions-env.json       {"version":1,"jwt_secret","supabase":{SUPABASE_*},"secrets":{...}}
+<SUPAVISE_FUNCTIONS_ROOT>/<ref>/functions-env.json       {"version":2,"jwt_secret","legacy_secret","jwks":{"keys":[...]},"hs256_keys":{kid:b64url},"supabase":{SUPABASE_*},"secrets":{...}}  (version 1, without the three keys fields, is still read)
 <SUPAVISE_FUNCTIONS_ROOT>/<ref>/functions/<slug>          symlink to .gen/<slug>.<version>.<random>/
     .supavise-function.json                               {slug, version, verify_jwt, kind: "eszip", entrypoint, eszip, stamp, sha256}
     bundle.eszip                                       the bundle `supabase functions deploy` built
@@ -34,8 +34,8 @@ A request resolves the symlink once (`realPath`) and uses that generation's real
 
 | What | How |
 |---|---|
-| Environment of a worker | built from that project's file only: its secrets (never named `SUPABASE_*`), then its `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_DB_URL`, `SUPABASE_PUBLISHABLE_KEYS`, `SUPABASE_SECRET_KEYS`, `SUPABASE_FUNCTION_SLUG`. The main service's own environment is not copied, and the JWT secret never reaches a worker. |
-| JWT check | the secret of the project in the header; another project's valid token is `401` |
+| Environment of a worker | built from that project's file only: its secrets (never named `SUPABASE_*`), then its `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_DB_URL`, `SUPABASE_PUBLISHABLE_KEYS`, `SUPABASE_SECRET_KEYS`, `SUPABASE_JWKS` (the public JWKS), `SUPABASE_FUNCTION_SLUG`. The main service's own environment is not copied, and the JWT secret, the legacy secret and the HS256 signing keys never reach a worker. |
+| JWT check | the keys of the project in the header (its JWKS and legacy secret, `src/auth.ts`); another project's valid token is `401` |
 | Worker pool | `poolKey = <ref>:<slug>:<version>:<generation>:<env stamp>`, so two projects never share a worker, a new deployment or new secrets get new workers and the old ones idle out |
 | Code | the function's own bundle (`maybeEszip`); `servicePath` is its generation directory, which holds nothing else |
 | Limits | `memoryLimitMb`, `workerTimeoutMs`, CPU soft and hard limits, `requestAbsentTimeoutMs` from `[functions]` in `config.toml`, the same for every worker |
@@ -93,7 +93,7 @@ Shapes follow the self-hosted main service, so clients that parse them keep work
 | the function answered 5xx itself | as sent | `EDGE_FUNCTION_ERROR` added |
 | the runtime ended the worker (CPU limit) and cancelled the connection before the response above went back | 503, empty body, `x-served-by` header | none (the runtime's own server answers, not this service) |
 
-`OPTIONS` requests skip the token check (browsers send them without credentials). A retired worker is retried up to three times before the request fails. JWT verification is HS256 only (WebCrypto, no remote module, so the main service starts without network access): projects sign with their HS256 secret, and an `ES256` or `RS256` token is `401`. `Authorization: Bearer sb_publishable_...` and `apikey: sb_secret_...` work because the proxy replaces them with the project's JWT in `sb-api-key`, which this service reads.
+`OPTIONS` requests skip the token check (browsers send them without credentials). A retired worker is retried up to three times before the request fails. JWT verification (`src/auth.ts`) uses what `functions-env.json` carries and nothing else (WebCrypto, no remote module and no request, so the main service starts and verifies without network access). An `ES256` or `RS256` token (`EdDSA` too, for when a project can have such a key) must carry the `kid` of a key in the project's JWKS whose type, curve and `alg` agree with the header; a token is never tried against the other keys, and a revoked key is gone from the JWKS, so it stops verifying when the file is rewritten. An `HS256` token is checked against the legacy secret (whatever `kid` it carries, as the services do) or, when its `kid` names one, an HS256 signing key of the project; a public key is never used as an HMAC secret, and once the legacy secret is revoked (`legacy_secret` is `""`) no kid-less or unknown-kid HS256 token verifies. The error codes are those of the self-hosted main service: `UNAUTHORIZED_INVALID_JWT_FORMAT`, `UNAUTHORIZED_LEGACY_JWT` (HS256), `UNAUTHORIZED_ASYMMETRIC_JWT` (ES256, RS256, EdDSA), `UNAUTHORIZED_UNSUPPORTED_TOKEN_ALGORITHM` (anything else, `none` included). `Authorization: Bearer sb_publishable_...` and `apikey: sb_secret_...` work because the proxy replaces them with the project's JWT in `sb-api-key`, which this service reads.
 
 ## Settings
 
@@ -119,12 +119,12 @@ The unit passes them in the environment (`internal/fleet/edgeruntime.go`); defau
 
 ## Tests
 
-The `functions-main` job of the `ci` workflow runs, in this directory with deno 2.x, `deno task fmt`, `lint`, `check` and `test`; `go test ./internal/functions/mainservice ./internal/fleet` covers the embed list and the unit spec. `deno test` covers the JWT checks, the file layout and its containment rules, the limiter and the handler against a fake runtime (`src/testutil.ts`). The real runtime is exercised by `tests/functions/run.sh` and `verify.mjs` (macOS, exec backend) and by the linux `functions-smoke` job (`tests/linux/functions-smoke.sh`, systemd), which restarts the real unit with `max_workers = 4` and checks the 503s and the unit's `MemoryMax`. Imports are relative and there is no remote module, so adding a file means adding it to the `go:embed` line in `embed.go` too; `embed_test.go` fails otherwise.
+The `functions-main` job of the `ci` workflow runs, in this directory with deno 2.x, `deno task fmt`, `lint`, `check` and `test`; `go test ./internal/functions/mainservice ./internal/fleet` covers the embed list and the unit spec. `deno test` covers the JWT checks (including tokens and a JWKS made by `internal/secrets`, `src/testdata/signing_keys.json`), the file layout and its containment rules, the limiter and the handler against a fake runtime (`src/testutil.ts`). The real runtime is exercised by `tests/functions/run.sh` and `verify.mjs` (macOS, exec backend) and by the linux `functions-smoke` job (`tests/linux/functions-smoke.sh`, systemd), which restarts the real unit with `max_workers = 4` and checks the 503s and the unit's `MemoryMax`. Imports are relative and there is no remote module, so adding a file means adding it to the `go:embed` line in `embed.go` too; `embed_test.go` fails otherwise.
 
 ## Limits
 
 - Per-project logs: a function's `console.log` goes to the runtime's log without a project tag. An event worker (`--event-worker`) could tag lines with the project of the worker's `servicePath` and write `<ref>/functions.log`; `supavise functions logs <ref>` would then select it.
-- Asymmetric JWTs (`ES256`, `RS256`, JWKS) are not supported; projects sign with HS256.
+- A function that verifies tokens itself with a library gets the JWKS in `SUPABASE_JWKS` when its worker starts; a worker started before a key change keeps the old set until the file's stamp changes the pool key and it idles out.
 - No per-project `DENO_DIR` (see "Per project, never shared"). Only eszip bundles run, and their modules are inside the bundle, so workers use the cache for nothing but public remote modules the runtime itself fetches. The bundler of uploaded sources keeps its own cache (`supavise-edge-bundle@<ref>.service`, see `internal/functions/README.md`).
 - `supabase functions download` of a function that was uploaded already bundled (the CLI's Docker flow): the stored upload is a compressed eszip, not sources. Functions uploaded as sources (`--use-api`, Studio) keep their sources and download as such.
 - Request bodies to functions are not limited by Supavise (the 64 MiB limit is on deployments).

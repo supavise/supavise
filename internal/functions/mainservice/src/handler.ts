@@ -278,7 +278,7 @@ export function makeHandler(deps: HandlerDeps): (req: Request) => Promise<Respon
     if (req.method !== 'OPTIONS' && info.verifyJwt) {
       const token = extractToken(req)
       if (typeof token !== 'string') return authErrorResponse(token)
-      const bad = await verifyJWT(token, env.jwtSecret, deps.now?.())
+      const bad = await verifyJWT(token, env, deps.now?.())
       if (bad) return authErrorResponse(bad)
     }
     let bundleBytes = 0

@@ -207,6 +207,12 @@ func (s *Server) serveProject(w http.ResponseWriter, r *http.Request, m hostMatc
 		return
 	}
 
+	// The signing keys' public half is the registry's to answer, not a service's: see serveJWKS.
+	if rt.local == localJWKS {
+		s.serveJWKS(w, r, p.ref)
+		return
+	}
+
 	res := authResult{rawQuery: r.URL.RawQuery}
 	var guardKeys [][]byte
 	if rt.keys != keyNone {
@@ -246,7 +252,7 @@ func (s *Server) serveProject(w http.ResponseWriter, r *http.Request, m hostMatc
 			if rt.keys == keyRealtime {
 				guardKeys = legacyNeedles(k)
 			}
-			res = authorize(rt, k, p.ref, r.Header, r.URL.RawQuery)
+			res = authorizeWith(s.mint, rt, k, p.ref, r.Header, r.URL.RawQuery)
 			if res.status != 0 {
 				if res.ctype != "" {
 					w.Header().Set("Content-Type", res.ctype)

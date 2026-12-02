@@ -1,14 +1,14 @@
 // Reads what internal/functions materialized under <root>/<ref>/ (the root is
 // <state>/system/edge-runtime/tenants):
 //
-//   functions-env.json            the project's JWT secret, SUPABASE_* values and secrets
+//   functions-env.json            the project's trusted keys (legacy secret, JWKS), SUPABASE_* values and secrets
 //   functions/<slug>              a symlink to the current generation of the function
 //   functions/.gen/<slug>.<n>.<r>/  bundle.eszip of one generation plus .supavise-function.json
 //
 // A deployment is a new generation and a rename of the symlink, so one request sees one
 // generation: the request resolves the symlink once and uses the real path from then on.
 
-import type { FunctionInfo, FunctionMeta, ProjectEnv } from './types.ts'
+import type { FunctionInfo, FunctionMeta, Jwk, ProjectEnv } from './types.ts'
 
 export const ENV_FILE = 'functions-env.json'
 export const META_FILE = '.supavise-function.json'
@@ -79,7 +79,34 @@ export function parseProjectEnv(text: string): ProjectEnv | null {
   const supabase = asStringMap(raw.supabase)
   const secrets = asStringMap(raw.secrets)
   if (!supabase || !secrets) return null
-  return { jwtSecret: raw.jwt_secret, supabase, secrets }
+  // Version 1 knows the secret only. From version 2 on the file says what verifies: the legacy
+  // secret (empty once revoked), the public JWKS and the project's own HS256 signing keys. A file
+  // that claims version 2 and lacks them is refused rather than read as "no key verifies".
+  if (raw.version === undefined || raw.version === 1) {
+    return {
+      jwtSecret: raw.jwt_secret,
+      legacySecret: raw.jwt_secret,
+      jwks: [],
+      hmacKeys: {},
+      supabase,
+      secrets,
+    }
+  }
+  if (raw.version !== 2 || typeof raw.legacy_secret !== 'string') return null
+  const keys = (raw.jwks as { keys?: unknown } | null | undefined)?.keys
+  if (!Array.isArray(keys) || !keys.every((k) => k && typeof k === 'object' && !Array.isArray(k))) {
+    return null
+  }
+  const hmacKeys = asStringMap(raw.hs256_keys)
+  if (!hmacKeys) return null
+  return {
+    jwtSecret: raw.jwt_secret,
+    legacySecret: raw.legacy_secret,
+    jwks: keys as Jwk[],
+    hmacKeys,
+    supabase,
+    secrets,
+  }
 }
 
 /**

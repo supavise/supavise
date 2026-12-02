@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"time"
 
 	"github.com/supavise/supavise/internal/config"
 	"github.com/supavise/supavise/internal/domains"
@@ -77,6 +78,13 @@ type Options struct {
 	// ((*api.Server).MCPGate). Nil: /mcp is not special; the request goes to the Management API like
 	// any other path of api.<domain>, which serves nothing there.
 	MCPGate func(w http.ResponseWriter, r *http.Request) (rawQuery string, ok bool)
+	// MintedJWTTTL is the lifetime of the JWT the proxy signs for an sb_publishable_ or sb_secret_ key
+	// of a project that has a signing key in use (mint.go), on every route but Realtime's; zero
+	// means DefaultMintedJWTTTL. MintedJWTWebSocketTTL is the lifetime on the Realtime route, where a
+	// channel ends when its token expires and a client with an API key never sends another; zero
+	// means DefaultMintedJWTWebSocketTTL.
+	MintedJWTTTL          time.Duration
+	MintedJWTWebSocketTTL time.Duration
 	// Stats, when set, counts the requests that match a route of a project's API, per project, service
 	// and minute (internal/reqstats); the Management API answers the dashboard's request charts from it.
 	// Nil counts nothing.
@@ -92,6 +100,8 @@ func (o *Options) validate() error {
 		return errors.New("proxy: Options.Registry is required")
 	case o.Keys == nil:
 		return errors.New("proxy: Options.Keys is required")
+	case o.MintedJWTTTL < 0 || o.MintedJWTWebSocketTTL < 0:
+		return errors.New("proxy: the minted JWT lifetimes cannot be negative")
 	}
 	return nil
 }
