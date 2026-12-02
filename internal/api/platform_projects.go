@@ -344,10 +344,12 @@ func (s *Server) temporaryKey(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	now := s.now()
-	tok, err := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
+	// Signed with the key in use: once the legacy secret is revoked the gateway and the services refuse
+	// an HS256 token without a kid.
+	tok, err := keys.SignJWT(jwt.MapClaims{
 		"iss": "supabase", "ref": p.Ref, "role": "service_role", "iat": now.Unix(), "exp": now.Add(10 * time.Minute).Unix(),
 		secrets.TemporaryClaim: true,
-	}).SignedString([]byte(keys.JWTSecret))
+	})
 	if err != nil {
 		return err
 	}

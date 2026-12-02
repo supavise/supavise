@@ -514,3 +514,31 @@ func TestGraphQLVerifiesTokensOfSigningKeys(t *testing.T) {
 		t.Fatal("garbage verifies")
 	}
 }
+
+// The dashboard's temporary service_role key is signed with the key in use, so the gateway still accepts
+// it after the legacy JWT secret is revoked.
+func TestTemporaryKeyFollowsTheKeyInUse(t *testing.T) {
+	f := newFixture(t)
+	now := time.Now()
+	k, err := secrets.NewProjectKeys(testRef, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := k.UseNewSigningKey(testRef, secrets.AlgES256, now); err != nil {
+		t.Fatal(err)
+	}
+	plan, err := k.Signing.Transition(k.Signing.Legacy().ID, secrets.SigningRevoked, secrets.TransitionOpts{Now: now, LegacyDisabled: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.mgr.signing[testRef] = plan.Set
+	rec := f.do("POST", "/platform/projects/"+testRef+"/api-keys/temporary", nil)
+	if rec.Code != 201 {
+		t.Fatalf("%d %s", rec.Code, rec.Body)
+	}
+	keys, _ := f.mgr.Keys(nil, testRef) //nolint:staticcheck
+	claims, err := keys.VerifyJWT(jsonField(t, rec, "api_key").(string))
+	if err != nil || claims["role"] != "service_role" || claims[secrets.TemporaryClaim] != true {
+		t.Fatalf("the temporary key does not verify after the legacy secret is revoked: %v %v", claims, err)
+	}
+}
