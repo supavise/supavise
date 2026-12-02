@@ -282,6 +282,43 @@ func TestExecBackendLifecycle(t *testing.T) {
 	}
 }
 
+// TestExecSignal: a signal reaches the main process of a running unit, which keeps running (a reload),
+// and a unit that is not running refuses it.
+func TestExecSignal(t *testing.T) {
+	var _ Reloader = (*Exec)(nil)
+	e, cfg := execBackend(t)
+	ctx := context.Background()
+	art := fakeArtifact(t, `trap 'echo reloaded' USR2; echo ready; while true; do sleep 0.1; done`)
+	spec := Spec{Service: config.SvcPostgREST, Ref: "abcdefghijklmnopqrst", ArtifactDir: art, Exec: []string{"bin/run"}, WorkDir: cfg.StateDir}
+	if err := e.Signal(ctx, spec.Unit(), syscall.SIGUSR2); err == nil {
+		t.Fatal("a unit that is not running was signalled")
+	}
+	if err := e.Render(ctx, spec); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.Start(ctx, spec.Unit()); err != nil {
+		t.Fatal(err)
+	}
+	st := waitState(t, e, spec.Unit(), StateActive)
+	time.Sleep(300 * time.Millisecond)
+	if err := e.Signal(ctx, spec.Unit(), syscall.SIGUSR2); err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < 50; i++ {
+		if b, _ := os.ReadFile(e.LogPath(spec.Unit())); strings.Contains(string(b), "reloaded") {
+			break
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	if b, _ := os.ReadFile(e.LogPath(spec.Unit())); !strings.Contains(string(b), "reloaded") {
+		t.Fatalf("the service did not get the signal: %q", b)
+	}
+	if after, _ := e.Status(ctx, spec.Unit()); after.State != StateActive || after.MainPID != st.MainPID {
+		t.Fatalf("a reload restarted the unit: %+v", after)
+	}
+	_ = e.Stop(ctx, spec.Unit())
+}
+
 func TestExecPostgresStopUsesSIGINT(t *testing.T) {
 	e, cfg := execBackend(t)
 	ctx := context.Background()

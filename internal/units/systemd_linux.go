@@ -10,6 +10,7 @@ import (
 	"log/slog"
 	"os"
 	"sync"
+	"syscall"
 	"time"
 
 	sddbus "github.com/coreos/go-systemd/v22/dbus"
@@ -289,6 +290,21 @@ func waitJob(ctx context.Context, unit, verb string, ch <-chan string) error {
 	case <-ctx.Done():
 		return ctx.Err()
 	}
+}
+
+// Signal implements Reloader: systemd sends sig to the unit's main process only (the equivalent of
+// systemctl kill --kill-whom=main).
+func (s *Systemd) Signal(ctx context.Context, unit string, sig syscall.Signal) error {
+	if _, _, err := ParseUnit(unit); err != nil {
+		return err
+	}
+	err := s.call(ctx, "signal "+unit, func(c *sddbus.Conn) error {
+		return c.KillUnitWithTarget(ctx, unit, sddbus.Main, int32(sig))
+	})
+	if err != nil {
+		return fmt.Errorf("units: signal %s: %w", unit, err)
+	}
+	return nil
 }
 
 // Status implements Supervisor.

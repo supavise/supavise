@@ -7,6 +7,7 @@ import (
 	"context"
 	"net"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/supavise/supavise/internal/config"
@@ -201,6 +202,15 @@ type Sandboxer interface{ Sandboxed() bool }
 // a caller that a running unit still runs on the old files and needs a restart.
 type ChangeRenderer interface {
 	RenderChanged(ctx context.Context, spec Spec) (changed bool, err error)
+}
+
+// Reloader is implemented by both backends. Signal sends sig to the main process of a running unit,
+// which is how a service that reloads its configuration on a signal (PostgREST on SIGUSR2, GoTrue
+// on SIGUSR1) takes a changed key set without a restart. It is an error to signal a unit that is not
+// running. The method is not called Reload because the systemd backend already has a Reload that
+// reloads the manager's own configuration.
+type Reloader interface {
+	Signal(ctx context.Context, unit string, sig syscall.Signal) error
 }
 
 // StandardExec returns the artifact launcher of svc, relative to the artifact root.

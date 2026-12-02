@@ -276,6 +276,19 @@ func (e *Exec) Remove(ctx context.Context, unit string) error {
 	return removeFiles(files)
 }
 
+// Signal implements Reloader: the launcher script ends in exec, so the recorded pid is the service.
+func (e *Exec) Signal(_ context.Context, unit string, sig syscall.Signal) error {
+	defer e.lock(unit)()
+	rec, alive := e.running(unit)
+	if !alive {
+		return fmt.Errorf("units: cannot signal %s: it is not running", unit)
+	}
+	if err := syscall.Kill(rec.PID, sig); err != nil {
+		return fmt.Errorf("units: signal %s: %w", unit, err)
+	}
+	return nil
+}
+
 // running returns the unit's pid record (nil if none) and whether that process is
 // still the one we started.
 func (e *Exec) running(unit string) (*pidRecord, bool) {

@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"syscall"
 
 	"github.com/supavise/supavise/internal/config"
 )
@@ -28,5 +29,7 @@ func (*Systemd) Start(context.Context, string) error               { return errN
 func (*Systemd) Stop(context.Context, string) error                { return errNoSystemd }
 func (*Systemd) Remove(context.Context, string) error              { return errNoSystemd }
 func (*Systemd) Status(context.Context, string) (Status, error)    { return Status{}, errNoSystemd }
+
+func (*Systemd) Signal(context.Context, string, syscall.Signal) error { return errNoSystemd }
 
 func (*Systemd) Sandboxed() bool { return true }
