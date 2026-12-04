@@ -9,7 +9,7 @@ artifacts:
   realtime: realtime-v2.181.0-r0
   storage: storage-v1.103.0-r0
   pgmeta: pgmeta-v1.1.0-r0
-  imgproxy: imgproxy-v3.26.0-r0
+  imgproxy: imgproxy-v4.0.26-r0
   edge-runtime: edge-runtime-v1.80.0-r0
 studio:
   # Upstream Studio git ref we build in platform mode (studio/build.sh). The slim
