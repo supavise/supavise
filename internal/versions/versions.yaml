@@ -6,7 +6,7 @@ artifacts:
   auth: auth-v2.199.0-r0
   postgrest: postgrest-v16.6-r0
   pooler: pooler-v2.10.3-r0
-  realtime: realtime-v2.181.0-r0
+  realtime: realtime-v2.186.0-r0
   storage: storage-v1.103.0-r0
   pgmeta: pgmeta-v1.1.0-r0
   imgproxy: imgproxy-v3.26.0-r0
