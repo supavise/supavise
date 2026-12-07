@@ -13,8 +13,8 @@ artifacts:
   edge-runtime: edge-runtime-v1.80.0-r0
 studio:
   # Upstream Studio git ref we build in platform mode (studio/build.sh). The slim
-  # studio artifact of the same upstream version is studio-2026.11.30-sha-2135b29-r0.
-  tag: 2026.11.30-sha-2135b29
+  # studio artifact of the same upstream version is studio-2026.12.07-sha-9140cc7-r0.
+  tag: 2026.12.07-sha-9140cc7
   # Revision of our patches and runtime on top of tag; equal to studio/PATCHSET (a test, build.sh
   # and the release tool refuse a difference). The build is <tag>-p<patchset>: the release asset
   # name, the directory under artifacts/studio and the pin `supavise upgrade` compares, so a new
