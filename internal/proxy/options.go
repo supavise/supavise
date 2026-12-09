@@ -9,6 +9,7 @@ import (
 
 	"github.com/supavise/supavise/internal/config"
 	"github.com/supavise/supavise/internal/domains"
+	"github.com/supavise/supavise/internal/logs"
 	"github.com/supavise/supavise/internal/registry"
 	"github.com/supavise/supavise/internal/reqstats"
 	"github.com/supavise/supavise/internal/secrets"
@@ -88,8 +89,11 @@ type Options struct {
 	// Stats, when set, counts the requests that match a route of a project's API, per project, service
 	// and minute (internal/reqstats); the Management API answers the dashboard's request charts from it.
 	// Nil counts nothing.
-	Stats  *reqstats.Counter
-	Logger *slog.Logger
+	Stats *reqstats.Counter
+	// Recorder, when set, is told about every request on a project, replica or balancer host, for
+	// the dashboard's logs (internal/logs). Nil records nothing.
+	Recorder logs.RequestRecorder
+	Logger   *slog.Logger
 }
 
 func (o *Options) validate() error {

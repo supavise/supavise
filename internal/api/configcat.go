@@ -20,6 +20,10 @@ import "net/http"
 //     place of the point-in-time-recovery add-on that hosted requires: a node clones the parent's database
 //     itself (copy-on-write, or a restore of the latest base backup), and a node that can do neither refuses
 //     the create with the reason, which the dialog shows.
+//   - otelLegacyLogs and otelUnifiedLogs: true while the node collects logs (Deps.Logs). With them the log
+//     pages, the Explorer and Unified Logs send ClickHouse SQL to logs.all.otel, which the node answers
+//     (analytics.go); without them Studio sends BigQuery SQL to logs.all, which it does not. otelReports and
+//     sqlEditorLogsSource stay false.
 //   - warehouse: "none", because Studio reads that one with a string default, and the SDK refuses a bool
 //     there.
 //
@@ -39,7 +43,8 @@ const configCatPath = "/configuration-files/configcat-proxy/frontend-v2/config_v
 // signing in. They are served as written in implemented().
 var publicRoutes = []string{"GET " + configCatPath}
 
-// configCatKeys are the flags Studio reads at the pin, all false. Keep the list sorted.
+// configCatKeys are the flags Studio reads at the pin, false unless configCatDocument sets one. Keep the
+// list sorted.
 var configCatKeys = []string{
 	"ConfigDrift", "McpElicitURLMode", "adminStudioLink", "aikidoDashboardIntegrationEnabled",
 	"analyticsBucketsTableCreation", "appearanceSpotColor", "auditLogsLogDrain", "authOverviewPage", "clockSkewBanner",
@@ -78,13 +83,16 @@ type ccSetting struct {
 }
 
 // configCatDocument builds the config_v6.json body. branches says whether the node serves branches
-// (supaviseBranchClones). The document has no "p" (preferences) member: the SDK then never redirects, and the
-// segment and targeting members are for rules this document does not have.
-func configCatDocument(branches bool) map[string]any {
+// (supaviseBranchClones), logs whether it collects logs (otelLegacyLogs, otelUnifiedLogs). The
+// document has no "p" (preferences) member: the SDK then never redirects, and the segment and
+// targeting members are for rules this document does not have.
+func configCatDocument(branches, logs bool) map[string]any {
 	flags := map[string]ccSetting{}
 	for _, k := range configCatKeys {
 		flags[k] = ccSetting{T: ccBool, V: map[string]any{"b": false}}
 	}
+	flags["otelLegacyLogs"] = ccSetting{T: ccBool, V: map[string]any{"b": logs}}
+	flags["otelUnifiedLogs"] = ccSetting{T: ccBool, V: map[string]any{"b": logs}}
 	flags["allowDataBranching"] = ccSetting{T: ccBool, V: map[string]any{"b": true}}
 	flags["supaviseBranchClones"] = ccSetting{T: ccBool, V: map[string]any{"b": branches}}
 	flags["warehouse"] = ccSetting{T: ccString, V: map[string]any{"s": "none"}}
@@ -102,6 +110,6 @@ func (s *Server) routesConfigCat(add func(string, handlerFunc)) {
 // ETag, so the SDK fetches the whole document at each poll (a few kilobytes every seven minutes).
 func (s *Server) configCatConfig(w http.ResponseWriter, _ *http.Request) error {
 	w.Header().Set("Cache-Control", "no-cache")
-	writeJSON(w, http.StatusOK, configCatDocument(s.branches != nil))
+	writeJSON(w, http.StatusOK, configCatDocument(s.branches != nil, s.logs != nil))
 	return nil
 }

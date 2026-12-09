@@ -262,3 +262,53 @@ func TestEqConst(t *testing.T) {
 		t.Fatal("eqConst")
 	}
 }
+
+// TestAuthorizeDescribesTheKey: what the logs are told about a request's credential.
+func TestAuthorizeDescribesTheKey(t *testing.T) {
+	k := testKeys(t, testRef)
+	secretID := secrets.KeyID(testRef, secrets.DefaultKeyName, secrets.KeyTypeSecret)
+	pubID := secrets.KeyID(testRef, secrets.DefaultKeyName, secrets.KeyTypePublishable)
+	off := *k
+	off.LegacyDisabled = true
+	userJWT := signJWT(t, k.JWTSecret, jwt.MapClaims{"role": "authenticated", "exp": time.Now().Add(time.Hour).Unix()})
+	cases := []struct {
+		name           string
+		path           string
+		k              *secrets.ProjectKeys
+		headers        []string
+		status         int
+		kind, role, id string
+	}{
+		{"no key", "/rest/v1/t", k, nil, 401, "none", "", ""},
+		{"unknown key", "/rest/v1/t", k, []string{"apikey", "sb_secret_nope"}, 401, "invalid", "", ""},
+		{"publishable", "/rest/v1/t", k, []string{"apikey", k.PublishableKey}, 0, "publishable", "anon", pubID},
+		{"secret as bearer", "/rest/v1/t", k, []string{"Authorization", "Bearer " + k.SecretKey}, 0, "secret", "service_role", secretID},
+		{"legacy anon", "/rest/v1/t", k, []string{"apikey", k.AnonKey}, 0, "legacy", "anon", ""},
+		{"anon on an admin route", "/rest/v1/", k, []string{"apikey", k.PublishableKey}, 403, "publishable", "anon", pubID},
+		{"disabled legacy bearer", "/storage/v1/object/x", &off, []string{"Authorization", "Bearer " + k.AnonKey}, 401, "invalid", "", ""},
+		{"open route, no key", "/storage/v1/object/x", k, nil, 0, "none", "", ""},
+		{"disabled legacy on S3", "/storage/v1/s3/b", &off, []string{"X-Amz-Security-Token", k.ServiceRoleKey}, 403, "invalid", "", ""},
+		{"functions, no key", "/functions/v1/hello", k, nil, 0, "none", "", ""},
+		{"functions, secret", "/functions/v1/hello", k, []string{"apikey", k.SecretKey}, 0, "secret", "service_role", secretID},
+		{"functions, legacy anon", "/functions/v1/hello", k, []string{"apikey", k.AnonKey}, 0, "legacy", "anon", ""},
+		{"functions, user session only", "/functions/v1/hello", k, []string{"Authorization", "Bearer " + userJWT}, 0, "none", "", ""},
+		{"functions, other apikey", "/functions/v1/hello", k, []string{"apikey", "whatever"}, 0, "invalid", "", ""},
+		{"functions, unknown opaque", "/functions/v1/hello", k, []string{"apikey", "sb_publishable_nope"}, 401, "invalid", "", ""},
+		{"functions, conflict", "/functions/v1/hello", k, []string{"apikey", k.AnonKey, "Authorization", "Bearer " + k.SecretKey}, 401, "invalid", "", ""},
+	}
+	for _, c := range cases {
+		h := http.Header{}
+		for i := 0; i+1 < len(c.headers); i += 2 {
+			h.Set(c.headers[i], c.headers[i+1])
+		}
+		rt := matchRoute(c.path)
+		if c.path == "/rest/v1/" {
+			rt = matchRoute("/rest/v1")
+		}
+		res := authorize(rt, c.k, testRef, h, "")
+		if res.status != c.status || res.kind != c.kind || res.role != c.role || res.keyID != c.id {
+			t.Errorf("%s: got status=%d kind=%q role=%q id=%q, want status=%d kind=%q role=%q id=%q",
+				c.name, res.status, res.kind, res.role, res.keyID, c.status, c.kind, c.role, c.id)
+		}
+	}
+}

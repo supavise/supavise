@@ -19,14 +19,16 @@ func init() {
 		Use:   "logs <ref>",
 		Short: "Show the logs of one project from the journal",
 		Long: `Prints the most recent log lines of a project, oldest first, each with its time and the service
-it came from. This is where a node keeps logs: the dashboard has no log store, so its Logs pages
-and the MCP server's log tools say so and point here.
+it came from. It reads the journal of the server it runs on. The dashboard's Logs pages and the
+MCP server's log tools answer from a copy of part of it (the [logs] section of config.toml); the
+journal also holds what they do not, such as the Realtime and Edge Runtime services' own lines and
+what Edge Functions print.
 
 A project runs its own Postgres, Auth and REST units. Realtime, Storage, the pooler and the Edge
 Runtime serve every project; their lines are shown when they mention the project's ref. Without
 --service the command merges all of them. The ref ` + "`system`" + ` shows the dashboard's own Postgres and Auth.
-Auth, REST, Realtime and Storage are set to log warnings and errors only, so a healthy project
-prints little from them.
+Auth, REST, Realtime and Storage are set to log warnings and errors only (Auth more with
+logs.auth_level = "info"), so a healthy project prints little from them.
 
 On a cluster, run the command on the server that hosts the project: a server's journal holds the
 units that run on it.

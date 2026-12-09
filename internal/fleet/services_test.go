@@ -3,6 +3,7 @@ package fleet
 import (
 	"context"
 	"encoding/json"
+	"maps"
 	"os"
 	"regexp"
 	"strings"
@@ -129,6 +130,49 @@ func TestSupavisorEnv(t *testing.T) {
 	}
 	if env["API_JWT_SECRET"] == env["METRICS_JWT_SECRET"] {
 		t.Error("the metrics secret must not be the API secret")
+	}
+}
+
+// The pooler writes JSON only when logs are collected. Without them its environment is the same as
+// before log collection, so nothing restarts it; a follower's pooler is rendered the same way.
+func TestSupavisorLogFormatFollowsLogsEnabled(t *testing.T) {
+	n := newTestNode(t)
+	c := testCreds(t, n)
+	if !n.cfg.Logs.Enabled {
+		t.Fatal("logs are expected to be on by default")
+	}
+	on := supavisorEnv(n.cfg, c)
+	if got := on["SUPAVISOR_LOG_FORMAT"]; got != "json" {
+		t.Errorf("SUPAVISOR_LOG_FORMAT = %q, want json", got)
+	}
+	n.cfg.Logs.Enabled = false
+	off := supavisorEnv(n.cfg, c)
+	if v, ok := off["SUPAVISOR_LOG_FORMAT"]; ok {
+		t.Errorf("SUPAVISOR_LOG_FORMAT = %q with logs off, want it absent", v)
+	}
+	delete(on, "SUPAVISOR_LOG_FORMAT")
+	if !maps.Equal(on, off) {
+		t.Error("[logs] enabled changes more of the pooler's environment than the log format")
+	}
+
+	d := n.deps()
+	d.Artifacts = allArtifacts()
+	d.Supervisor = newFakeSupervisor()
+	m, err := NewManager(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, enabled := range []bool{true, false} {
+		n.cfg.Logs.Enabled = enabled
+		for _, follower := range []bool{false, true} {
+			spec, err := m.spec(config.SvcSupavisor, c, follower)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := spec.Env["SUPAVISOR_LOG_FORMAT"] == "json"; got != enabled {
+				t.Errorf("enabled=%t follower=%t: JSON logs = %t", enabled, follower, got)
+			}
+		}
 	}
 }
 

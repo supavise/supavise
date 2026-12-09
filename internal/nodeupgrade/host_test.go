@@ -161,6 +161,38 @@ func TestPlanEmptyWhileAHostOrStackRevisionIsPending(t *testing.T) {
 	mustContain(t, out.String(), "Fix: sudo -E supavise upgrade --aws")
 }
 
+// The upgrade that brings log collection is planned by the installed binary, which knows nothing of
+// it: the restart of the connection pooler reaches its plan only through this release's host changes.
+func TestHostChangesAnnounceTheLogCollector(t *testing.T) {
+	to, err := OwnInfo("v9.9.9")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if to.ConvergeRevision < 2 {
+		t.Fatalf("converge revision %d: a server at revision 1 has no collector", to.ConvergeRevision)
+	}
+	n := testNode()
+	n.ConvergeKnown, n.ConvergeRevision = true, 1
+	var out bytes.Buffer
+	BuildPlan(n, to, PlanOptions{Canary: 1, Batch: 5}).Render(&out)
+	mustContain(t, out.String(), "Create the log collector's user and directories")
+	mustContain(t, out.String(), "restarts its connection pooler once")
+}
+
+// A release that collects logs says so, so a later rollback to it prints nothing about log collection
+// (logRollbackNotes).
+func TestOwnInfoListsWhatARollbackMustKnow(t *testing.T) {
+	i, err := OwnInfo("v9.9.9")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range []string{FeatureSigningKeys, FeatureLogs} {
+		if !Knows(i.Features, f) {
+			t.Errorf("release-info features %q do not list %q", i.Features, f)
+		}
+	}
+}
+
 // release-info: the fields the plan reads, with the keys the old drivers ignore.
 func TestOwnInfoCarriesTheHostAndStackRevisions(t *testing.T) {
 	i, err := OwnInfo("v9.9.9")

@@ -149,9 +149,15 @@ const downstreamCertMarkerEnv = "SUPAVISE_DOWNSTREAM_CERT_SHA256"
 // as its own owner role. Metrics are unreachable: their JWT secret is random and never
 // shown to anyone. Clients that connect with TLS (the Supabase CLI requires it for a
 // remote database) are served from the node's own certificate (see ensureDownstreamCert).
+//
+// With [logs] enabled the pooler writes one JSON object per line (SUPAVISOR_LOG_FORMAT, read by
+// config/runtime.exs), the only form the log collector takes from it: a text line carries the
+// names a client sends as they are, so it cannot say whose it is. The variable is absent
+// otherwise, which leaves the environment, and so the running unit, as it was without log
+// collection; turning it on or off restarts the pooler.
 func supavisorEnv(cfg *config.Config, c *creds) map[string]string {
 	certPath, keyPath := DownstreamCertPaths(cfg)
-	return map[string]string{
+	env := map[string]string{
 		"GLOBAL_DOWNSTREAM_CERT_PATH": certPath,
 		"GLOBAL_DOWNSTREAM_KEY_PATH":  keyPath,
 		"DATABASE_URL":                ectoURL(c.logins[config.SvcSupavisor], cfg.Ports.SystemPostgres),
@@ -169,6 +175,10 @@ func supavisorEnv(cfg *config.Config, c *creds) map[string]string {
 		"REGION":                      "local",
 		"NODE_IP":                     "127.0.0.1",
 	}
+	if cfg.Logs.Enabled {
+		env["SUPAVISOR_LOG_FORMAT"] = "json"
+	}
+	return env
 }
 
 // RealtimeGenRPCPort is the loopback port of Realtime's gen_rpc server: the default 5369

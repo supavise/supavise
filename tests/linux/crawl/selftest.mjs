@@ -11,8 +11,8 @@ import { fileURLToPath } from 'node:url'
 
 import {
   Allowlist, DOM_ORACLES, domFindings, expandRoutes, failures, fillRoute, globRegExp, guardNote, guardVerdict, hostKind,
-  isReadOnlyGraphQL, isReadOnlySQL, judgeResponse, noiseMatch, opRegExp, pagesOf, pairedLeftover, readJSON,
-  routeParams, safeToClick, splitSQL, stateVisits, summaryMarkdown,
+  isReadOnlyGraphQL, isReadOnlySQL, judgeResponse, newShapes, noiseMatch, opRegExp, pagesOf, pairedLeftover, readJSON,
+  routeParams, safeToClick, splitSQL, sqlOfLogCall, sqlShape, stateVisits, summaryMarkdown,
 } from './lib.mjs'
 import { awake, createBranch, Node, redact, Stop, totp, waitBranch, waitFor } from './node.mjs'
 import { REF, startStandin } from './standin.mjs'
@@ -189,6 +189,23 @@ test('page text oracles', () => {
   assert.deepEqual(f.map((x) => [x.text, x.allowed]), [['Failed to', false], ['Error fetching', true], ['NaN', false]])
   assert.deepEqual(domFindings('/x', 'Nancy and banana', allow), [], 'NaN is a word of its own')
   assert.ok(DOM_ORACLES.includes('OPENAI_API_KEY'))
+})
+
+test('the log queries of the dashboard: which calls carry one, and which are not in the engine corpus', () => {
+  const url = (p) => new URL(`http://api.supavise.test${p}`)
+  assert.equal(sqlOfLogCall('GET', url('/platform/projects/abc/analytics/endpoints/logs.all.otel?sql=select%201'), null), 'select 1')
+  assert.equal(sqlOfLogCall('POST', url('/v1/projects/abc/analytics/endpoints/logs'), '{"sql":"select 2"}'), 'select 2')
+  assert.equal(sqlOfLogCall('GET', url('/platform/projects/abc/analytics/endpoints/logs.all?sql=select%201'), null), null, 'logs.all is not answered')
+  assert.equal(sqlOfLogCall('OPTIONS', url('/v1/projects/abc/analytics/endpoints/logs'), null), null)
+  assert.equal(sqlOfLogCall('POST', url('/v1/projects/abc/analytics/endpoints/logs'), 'not json'), null)
+  assert.equal(
+    sqlShape("-- Logs Preview Query\nSELECT id FROM logs\nWHERE source = 'edge_logs' AND x IN ('a', 'it''s') LIMIT 100"),
+    'select id from logs where source = ? and x in (?) limit ?',
+  )
+  assert.equal(sqlShape("select 'a -- not a comment' from logs"), 'select ? from logs')
+  const corpus = [{ sql: "select id from logs where source = 'edge_logs'" }]
+  const got = newShapes([{ sql: "SELECT id FROM logs WHERE source = 'auth_logs'" }, { sql: 'select 1 from logs' }, { sql: 'select 2 from logs' }], corpus)
+  assert.deepEqual(got.map((q) => q.sql), ['select 1 from logs'])
 })
 
 test('read-only SQL', () => {

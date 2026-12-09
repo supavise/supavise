@@ -20,6 +20,22 @@ import (
 // snapshot; 64 MiB is far above any of them and still bounds what a peer can make this node read.
 const maxRPCBody = 64 << 20
 
+type responseLimitKey struct{}
+
+// WithResponseLimit bounds the answer a Call made with ctx reads to n bytes; a longer answer is an
+// error. It only lowers the limit: without it, or with an n that is not between 0 and maxRPCBody,
+// an answer may be maxRPCBody long.
+func WithResponseLimit(ctx context.Context, n int64) context.Context {
+	return context.WithValue(ctx, responseLimitKey{}, n)
+}
+
+func responseLimit(ctx context.Context) int64 {
+	if n, ok := ctx.Value(responseLimitKey{}).(int64); ok && n > 0 && n < maxRPCBody {
+		return n
+	}
+	return maxRPCBody
+}
+
 // Dial implements Dialer.
 func (m *Manager) Dial(ctx context.Context, node string, h Header) (net.Conn, error) {
 	if err := h.Validate(); err != nil {
@@ -133,12 +149,13 @@ func call(ctx context.Context, st net.Conn, node, method, path string, in, out a
 		return transportErr(ctx, node, err)
 	}
 	defer resp.Body.Close()
-	data, err := io.ReadAll(io.LimitReader(resp.Body, maxRPCBody+1))
+	limit := responseLimit(ctx)
+	data, err := io.ReadAll(io.LimitReader(resp.Body, limit+1))
 	if err != nil {
 		return transportErr(ctx, node, err)
 	}
-	if len(data) > maxRPCBody {
-		return fmt.Errorf("mesh: node %s answered more than %d bytes", node, maxRPCBody)
+	if int64(len(data)) > limit {
+		return fmt.Errorf("mesh: node %s answered more than %d bytes", node, limit)
 	}
 	if resp.StatusCode/100 != 2 {
 		var pe peerapi.Error

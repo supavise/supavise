@@ -23,7 +23,8 @@
 # L-09: MCP over Streamable HTTP at /mcp with two protocol revisions, project-scoped and account-scoped
 # URLs, read_only, features, a personal access token as bearer, get_project_url and create_project, and the six
 # branch tools (create_branch with a confirmed cost on an account-scoped URL, list_branches, rebase_branch, merge_branch,
-# reset_branch, delete_branch) with a project-scoped URL bound to the branch.
+# reset_branch, delete_branch) with a project-scoped URL bound to the branch. The script then asks for the project's
+# logs both ways: the v1 log query returns rows, and the MCP tool query_logs at /mcp lists edge_logs as a source.
 # The artifact is served to the node from a local HTTP server and checked against a SHA256SUMS file
 # next to it when there is one.
 #
@@ -184,6 +185,33 @@ with os.fdopen(fd, "w") as f:
 PY
 )
 node "$REPO_ROOT/tests/linux/oauth/oauth-walk.mjs" "$WORK/walk.json" || { journalctl --no-pager -u supavise.service | tail -60 >&2; fail "the OAuth walk failed"; }
+
+if [[ $MCP -eq 1 ]]; then
+  log "logs: the v1 log query and the MCP tool query_logs return rows"
+  LOGS_SQL="select distinct source from logs"
+  # edge_logs_listed: one request to the project's gateway, then the v1 query; the answer goes to $WORK/logs.json.
+  edge_logs_listed() {
+    curl -s -o /dev/null --max-time 10 -H "Host: $REF.api.$SUPAVISE_DOMAIN" http://127.0.0.1/rest/v1/oauth_smoke_logs || true
+    bearer_api GET "/v1/projects/$REF/analytics/endpoints/logs" "$OWNER_PAT" -G --data-urlencode "sql=$LOGS_SQL" >"$WORK/logs.json"
+    [[ $(json_get '"error" not in d and "edge_logs" in [r["source"] for r in d["result"]]' <"$WORK/logs.json") == True ]]
+  }
+  ( wait_for 60 3 "edge_logs in the v1 log query" edge_logs_listed ) || { cat "$WORK/logs.json" >&2; fail "the v1 log query does not list edge_logs"; }
+  # mcp_rpc METHOD PARAMS: one JSON-RPC call of the project-scoped endpoint with the personal access token; prints the message.
+  mcp_rpc() {
+    bearer_api POST "/mcp?project_ref=$REF" "$OWNER_PAT" -H 'Content-Type: application/json' \
+      -H 'accept: application/json, text/event-stream' -H 'mcp-protocol-version: 2025-06-18' \
+      -d "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"$1\",\"params\":$2}" |
+      python3 -c 'import sys; t = sys.stdin.read(); d = [l[5:].strip() for l in t.splitlines() if l.startswith("data:")]; print(d[-1] if d else t)'
+  }
+  mcp_rpc tools/list '{}' >"$WORK/mcp-tools.json"
+  [[ $(json_get '"query_logs" in [t["name"] for t in d["result"]["tools"]]' <"$WORK/mcp-tools.json") == True ]] \
+    || { head -c 600 "$WORK/mcp-tools.json" >&2; fail "tools/list at /mcp does not list query_logs"; }
+  mcp_rpc tools/call "{\"name\":\"query_logs\",\"arguments\":{\"sql\":\"$LOGS_SQL\"}}" >"$WORK/mcp-logs.json"
+  # The tool's text wraps the API's answer, as JSON inside a JSON string: without the backslashes of the quoting, a
+  # row reads as it left the API. The name alone would not do: an error can name edge_logs too.
+  [[ $(json_get 'not d["result"].get("isError") and chr(34).join(["", "source", ":", "edge_logs", ""]) in d["result"]["content"][0]["text"].replace(chr(92), "")' <"$WORK/mcp-logs.json") == True ]] \
+    || { head -c 1000 "$WORK/mcp-logs.json" >&2; fail "query_logs does not return the edge_logs source"; }
+fi
 
 log "the daemon is up, and the registry holds no plaintext secret"
 systemctl is-active --quiet supavise.service || fail "supavise.service is not active after the walk"

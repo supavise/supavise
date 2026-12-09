@@ -10,6 +10,8 @@
 - [release-notes/v0.2.1.md](release-notes/v0.2.1.md): what the v0.2.1 release fixes: Studio moves when only its patches change, and the AWS stack update of a stack made in the CloudFormation console runs under a temporary stack policy.
 - [release-notes/v0.3.0.md](release-notes/v0.3.0.md): what the v0.3.0 release adds (Advisors, usage reports, resource warnings and alerts, Database Webhooks, `supavise logs`, moving a project from hosted Supabase), the Data API change for new tables, what to do before you upgrade, and what still differs from hosted.
 - [release-notes/v0.4.0.md](release-notes/v0.4.0.md): what the v0.4.0 release adds (branching as on hosted, the GitHub integration, a model provider of your own for Studio's AI Assistant, audit logs), the changes in how branches expire, pause and report their status, what to do before you upgrade, and what still differs from hosted.
+- [release-notes/v0.5.0.md](release-notes/v0.5.0.md): what the v0.5.0 release changes (newer pinned services and Studio, Supabase CLI 3, JWT signing keys, an MCP server of your own app), the changes in behavior, what to do before you upgrade, and the known gaps.
+- [release-notes/v0.6.0.md](release-notes/v0.6.0.md): what the v0.6.0 release adds (logs in the dashboard and the MCP log tools, with a log collector unit and user), the connection pooler restart at the upgrade, what to do before you upgrade, what a rollback leaves behind, and what is not collected or not checked.
 - [reference/footprint.md](reference/footprint.md): measured memory, cold start and disk use at 10, 25 and 50 projects, and the follower profile of a second server.
 
 Each package documents itself in its own `README.md`.

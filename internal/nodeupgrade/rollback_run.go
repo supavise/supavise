@@ -2,11 +2,32 @@ package nodeupgrade
 
 import (
 	"context"
+	"fmt"
 	"sort"
 	"time"
 
 	"github.com/supavise/supavise/internal/config"
+	"github.com/supavise/supavise/internal/logs"
 )
+
+// FeatureLogs is the Feature of a release that collects logs. Going back to a release without it
+// leaves what this one collected on disk and changes how the connection pooler writes its logs.
+const FeatureLogs = "logs"
+
+// logRollbackNotes are what `supavise rollback` says before it asks, when the release to go back to
+// does not report that it collects logs. stateDir is empty when the node could not say where it is.
+func logRollbackNotes(prev *Record, stateDir string) []string {
+	if Knows(prev.Features, FeatureLogs) {
+		return nil
+	}
+	if stateDir == "" {
+		stateDir = config.DefaultStateDir
+	}
+	return []string{
+		fmt.Sprintf("if %s is from before log collection, the connection pooler restarts once on this server and every pooled connection (ports 5432 and 6543) drops, unless [logs] enabled is false", prev.Version),
+		fmt.Sprintf("if %s is from before log collection, the logs collected so far stay in %s, with client IPs, emails and SQL statements, those of deleted projects included. Nothing prunes them there: delete the directory by hand when you no longer want them", prev.Version, logs.StoreDir(stateDir)),
+	}
+}
 
 // Rollback is `supavise rollback`: it puts the node back on the previous kept release, binary and
 // shared-service pins, and the projects that the current release's upgrade moved back on the
@@ -89,6 +110,9 @@ func Rollback(ctx context.Context, h Host, o Options) error {
 		}
 		o.say("%d project(s) go back to the releases they ran before the upgrade: %s", len(moves), refList(refs))
 		o.say("note: GoTrue's database migrations only go forward; the older GoTrue runs on the schema the newer one left")
+	}
+	for _, n := range logRollbackNotes(prev, node.DiskPath) {
+		o.say("note: %s", n)
 	}
 	o.say("note: when the old daemon starts it restarts, one after another and outside the canary and batches, every project whose PostgreSQL, GoTrue or PostgREST files %s and %s render differently and that runs the newer files; each such restart drops the project's database connections. A project that still runs the files of %s keeps running. A release built without the held-back-restart marks restarts every project whose files differ.", node.Version, prev.Version, prev.Version)
 	if !o.Yes {

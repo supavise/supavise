@@ -488,3 +488,21 @@ func TestExecJournal(t *testing.T) {
 		t.Errorf("missing program error = %v, want a hint about systemd", err)
 	}
 }
+
+// A follow that runs for weeks keeps only the end of what the program said on standard error.
+func TestTailBuffer(t *testing.T) {
+	var b tailBuffer
+	for range 100 {
+		if n, err := b.Write([]byte(strings.Repeat("w", 1000))); n != 1000 || err != nil {
+			t.Fatal(n, err)
+		}
+	}
+	_, _ = b.Write([]byte("Failed to open journal"))
+	if got := b.String(); len(got) != stderrMax || !strings.HasSuffix(got, "wFailed to open journal") {
+		t.Fatalf("%d bytes ending %q", len(got), got[len(got)-30:])
+	}
+	long := strings.Repeat("x", 3*stderrMax) + "end"
+	if n, err := b.Write([]byte(long)); n != len(long) || err != nil || b.String() != long[len(long)-stderrMax:] {
+		t.Fatal(n, err, len(b.String()))
+	}
+}

@@ -52,10 +52,33 @@ func classify(k *secrets.ProjectKeys, ref, apikey string) (role, jwt string, ok 
 // classifyWith is classify with the minter that signs for opaque keys; ws asks for the long lifetime
 // of the Realtime socket.
 func classifyWith(m *minter, k *secrets.ProjectKeys, ref, apikey string, ws bool) (role, jwt string, ok bool) {
+	info, jwt, ok := classifyKey(m, k, ref, apikey, ws)
+	return info.role, jwt, ok
+}
+
+// The kinds of API key a request can carry, as the logs record them. An opaque key's kind is its
+// type (secrets.KeyTypePublishable, secrets.KeyTypeSecret).
+const (
+	keyKindNone      = "none"      // no key
+	keyKindInvalid   = "invalid"   // not a credential of the project, or one that is switched off
+	keyKindLegacy    = "legacy"    // the anon or service_role JWT
+	keyKindTemporary = "temporary" // the dashboard's short-lived key
+)
+
+// keyInfo describes the API key of a request for the logs: never the key itself. id is the id of an
+// opaque key's record.
+type keyInfo struct{ kind, role, id string }
+
+// classifyKey is classifyWith that also says what kind of key it saw.
+func classifyKey(m *minter, k *secrets.ProjectKeys, ref, apikey string, ws bool) (info keyInfo, jwt string, ok bool) {
+	if apikey == "" {
+		return keyInfo{kind: keyKindNone}, "", false
+	}
+	refused := keyInfo{kind: keyKindInvalid}
 	// A project whose signing keys could not be read is in an unknown state (which key signs, which
 	// secret is trusted): nothing is accepted for it until they can.
-	if k == nil || apikey == "" || k.SigningErr != nil {
-		return "", "", false
+	if k == nil || k.SigningErr != nil {
+		return refused, "", false
 	}
 	if strings.HasPrefix(apikey, "sb_") {
 		// Compare against every active key, without stopping at the first match, so timing
@@ -70,33 +93,36 @@ func classifyWith(m *minter, k *secrets.ProjectKeys, ref, apikey string, ws bool
 			matched = &ok
 		}
 		if matched == nil || (matched.Type != secrets.KeyTypePublishable && matched.Type != secrets.KeyTypeSecret) {
-			return "", "", false
+			return refused, "", false
 		}
 		role, stored := secrets.RoleAnon, k.AnonKey
 		if matched.Type == secrets.KeyTypeSecret {
 			role, stored = secrets.RoleServiceRole, k.ServiceRoleKey
 		}
+		opaque := keyInfo{kind: matched.Type, role: role, id: matched.ID}
 		if mints(k) {
 			tok, err := m.mint(k, ref, role, matched.Template, ws)
 			if err != nil {
-				return "", "", false
+				return refused, "", false
 			}
-			return role, tok, true
+			return opaque, tok, true
 		}
 		if stored == "" {
-			return "", "", false
+			return refused, "", false
 		}
-		return role, stored, true
+		return opaque, stored, true
 	}
-	if k.LegacyDisabled {
-		return temporaryKey(k, ref, apikey)
-	}
-	if role, jwt, ok := legacyKey(k, ref, apikey); ok {
-		return role, jwt, true
+	if !k.LegacyDisabled {
+		if role, jwt, ok := legacyKey(k, ref, apikey); ok {
+			return keyInfo{kind: keyKindLegacy, role: role}, jwt, true
+		}
 	}
 	// The dashboard's temporary key is signed with the key in use, which is not the legacy secret once the
 	// project has an asymmetric key; it is accepted whether or not the legacy keys are on.
-	return temporaryKey(k, ref, apikey)
+	if role, jwt, ok := temporaryKey(k, ref, apikey); ok {
+		return keyInfo{kind: keyKindTemporary, role: role}, jwt, true
+	}
+	return refused, "", false
 }
 
 // legacyKey reports whether apikey is a legacy credential of the project: it equals the
@@ -243,9 +269,24 @@ type authResult struct {
 	set      map[string]string // canonical header name -> value
 	del      []string
 	rawQuery string
+
+	// kind, role and keyID describe the request's API key for the logs (keyInfo); all empty on a
+	// route whose credentials the gateway does not read.
+	kind, role, keyID string
+}
+
+// of returns res with the description of the request's key.
+func (res authResult) of(i keyInfo) authResult {
+	res.kind, res.role, res.keyID = i.kind, i.role, i.id
+	return res
 }
 
 func reject(status int, body string) authResult { return authResult{status: status, body: body} }
+
+// rejectKey is reject for a credential that is refused whatever the route asks.
+func rejectKey(status int, body string) authResult {
+	return reject(status, body).of(keyInfo{kind: keyKindInvalid})
+}
 
 // authorize applies the route's access rule to the request credentials and
 // computes the header and query rewrites. It follows the self-hosted Envoy
@@ -266,7 +307,11 @@ func authorizeWith(m *minter, rt *route, k *secrets.ProjectKeys, ref string, h h
 	case keyFunctions:
 		return authorizeFunctions(m, k, ref, h, rawQuery)
 	case keyS3:
-		return authorizeS3(k, ref, h, rawQuery)
+		res := authorizeS3(k, ref, h, rawQuery)
+		if res.status != 0 {
+			res.kind = keyKindInvalid
+		}
+		return res
 	}
 
 	queryKey, query := stripAPIKey(rawQuery)
@@ -283,26 +328,26 @@ func authorizeWith(m *minter, rt *route, k *secrets.ProjectKeys, ref string, h h
 	// verifies the JWT itself): refuse it as a bearer, and as an apikey where classify below
 	// would not already refuse it.
 	if disabledLegacyBearer(k, bearer) {
-		return reject(http.StatusUnauthorized, msgInvalidKey)
+		return rejectKey(http.StatusUnauthorized, msgInvalidKey)
 	}
 	if rt.access != accessKey && rt.access != accessAdmin && refusedLegacy(k, ref, key) {
-		return reject(http.StatusUnauthorized, msgInvalidKey)
+		return rejectKey(http.StatusUnauthorized, msgInvalidKey)
 	}
 	// Realtime reads the token once, at connect, and shuts a channel down when it expires: its JWT
 	// lives long (mint.go).
-	role, jwt, valid := classifyWith(m, k, ref, key, rt.keys == keyRealtime)
+	info, jwt, valid := classifyKey(m, k, ref, key, rt.keys == keyRealtime)
 
 	switch rt.access {
 	case accessKey, accessAdmin:
 		if !valid {
-			return reject(http.StatusUnauthorized, msgUnauthorized)
+			return reject(http.StatusUnauthorized, msgUnauthorized).of(info)
 		}
-		if rt.access == accessAdmin && role != secrets.RoleServiceRole {
-			return reject(http.StatusForbidden, msgForbidden)
+		if rt.access == accessAdmin && info.role != secrets.RoleServiceRole {
+			return reject(http.StatusForbidden, msgForbidden).of(info)
 		}
 	}
 
-	res := authResult{rawQuery: query, set: map[string]string{}}
+	res := authResult{rawQuery: query, set: map[string]string{}}.of(info)
 	if rt.keys == keyRealtime {
 		// A client-supplied x-api-key wins over apikey in Realtime, so it is always replaced.
 		res.del = append(res.del, "X-Api-Key")
@@ -340,31 +385,33 @@ func authorizeFunctions(m *minter, k *secrets.ProjectKeys, ref string, h http.He
 	apikey := strings.TrimSpace(h.Get("apikey"))
 	bearer := bearerToken(h.Get("Authorization"))
 	if apikey == "" && bearer == "" {
-		return res
+		return res.of(keyInfo{kind: keyKindNone})
 	}
 	if strings.HasPrefix(bearer, "sb_") && apikey != "" && apikey != bearer {
-		return reject(http.StatusUnauthorized, msgConflict)
+		return rejectKey(http.StatusUnauthorized, msgConflict)
 	}
 	key := apikey
 	if key == "" && strings.HasPrefix(bearer, "sb_") {
 		key = bearer
 	}
 	if disabledLegacyBearer(k, bearer) {
-		return reject(http.StatusUnauthorized, msgInvalidKey)
+		return rejectKey(http.StatusUnauthorized, msgInvalidKey)
 	}
 	if !strings.HasPrefix(key, "sb_") {
 		// The runtime verifies JWTs itself and would accept a legacy key: refuse it here.
 		if refusedLegacy(k, ref, key) {
-			return reject(http.StatusUnauthorized, msgInvalidKey)
+			return rejectKey(http.StatusUnauthorized, msgInvalidKey)
 		}
-		return res
+		// Passed through as it is; the description is for the logs only.
+		info, _, _ := classifyKey(m, k, ref, key, false)
+		return res.of(info)
 	}
-	_, jwt, ok := classifyWith(m, k, ref, key, false)
+	info, jwt, ok := classifyKey(m, k, ref, key, false)
 	if !ok {
-		return reject(http.StatusUnauthorized, msgInvalidKey)
+		return rejectKey(http.StatusUnauthorized, msgInvalidKey)
 	}
 	res.set = map[string]string{"Sb-Api-Key": jwt}
-	return res
+	return res.of(info)
 }
 
 // S3 refusals use Storage's own error document (S3 clients parse it), not plain text.

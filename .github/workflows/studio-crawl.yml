@@ -10,7 +10,8 @@ name: studio-crawl
 # green one of this branch or of main that pins the same Studio file, or, when the push changed Studio, the one studio.yml
 # builds for this commit. The path filter of
 # studio.yml is Studio's alone, which is why a change of the API server alone never started a browser run: this
-# workflow starts on pushes that touch the server, the proxy, the fleet, branching, domains or GitHub (the paths below)
+# workflow starts on pushes that touch the server, the proxy, the fleet, branching, domains, GitHub, log collection or
+# the unit files (the paths below)
 # and runs on every push to main, so that the release gate (deploy/release-gate.sh) always finds a run on the tagged
 # commit. A nightly run and a manual run (workflow_dispatch) cover the rest.
 on:
@@ -52,7 +53,7 @@ jobs:
         run: |
           tests/linux/crawl/changes.sh \
             'studio=^(studio/|internal/versions/versions\.yaml$|\.github/workflows/studio\.yml$)' \
-            'server=^(internal/(api|proxy|fleet|projectconfig|branching|domains|github|lifecycle|registry|reqstats)/|tests/linux/(crawl/|studio-crawl\.sh|lib\.sh)|\.github/workflows/studio-crawl\.yml$)' \
+            'server=^(internal/(api|proxy|fleet|projectconfig|branching|domains|github|lifecycle|registry|reqstats|logs|app|config)/|deploy/systemd/|tests/linux/(crawl/|studio-crawl\.sh|lib\.sh)|\.github/workflows/studio-crawl\.yml$)' \
             | tee -a "$GITHUB_OUTPUT"
 
   # The scan of Studio's source behind internal/api/studio_calls_test.go: studio/calls.json must be what the scan of the
@@ -136,6 +137,8 @@ jobs:
             /tmp/supavise-crawl-out/crawl-report.json
             /tmp/supavise-crawl-out/summary.md
             /tmp/supavise-crawl-out/calls.jsonl
+            /tmp/supavise-crawl-out/log-sql.jsonl
+            /tmp/supavise-crawl-out/log-sql-new.jsonl
             /tmp/supavise-crawl-out/fixtures.json
             /tmp/supavise-crawl-out/screenshots
           if-no-files-found: ignore

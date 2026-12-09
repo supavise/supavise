@@ -274,6 +274,39 @@ jobs:
           logs: /tmp/supavise-upgrade-e2e-logs
           artifact: upgrade-e2e-${{ matrix.arch }}
 
+  # Log collection on real units (tests/linux/logs-smoke.sh): the collector's user, group and sandbox, rows of the eight
+  # collected streams through the Management API, redaction of a password in a statement, isolation of two projects,
+  # a stopped collector, the sweep of a deleted project, and the unit skipped under a binary without log collection.
+  # With a previous release from before log collection (the merge base with origin/main), also under its units.
+  logs-smoke:
+    needs: plan
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    steps:
+      # The whole history: the previous release is origin/main as this branch last merged it.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/linux-test
+        with:
+          build-name: build the previous release and this checkout
+          build: |
+            git fetch --no-tags origin main
+            base=$(git merge-base HEAD FETCH_HEAD)
+            git worktree add --detach /tmp/prev-tree "$base"
+            # The previous release pins what this checkout pins, so that its daemon moves no service.
+            cp internal/versions/versions.yaml /tmp/prev-tree/internal/versions/versions.yaml
+            (cd /tmp/prev-tree && CGO_ENABLED=0 go build -trimpath -o /tmp/supavise-prev ./cmd/supavise)
+            CGO_ENABLED=0 go build -trimpath -o /tmp/supavise ./cmd/supavise
+          name: logs smoke
+          run: sudo LOG_DIR=/tmp/supavise-logs-smoke-logs SUPAVISE_BIN=/tmp/supavise SUPAVISE_BIN_PREV=/tmp/supavise-prev tests/linux/logs-smoke.sh
+          logs: /tmp/supavise-logs-smoke-logs
+          artifact: logs-smoke-${{ matrix.arch }}
+
   # Members and roles under systemd: users with each role, Studio's permission list, a Read-only
   # PAT refused writes through the API, the real MCP server and Supabase CLI, invitations by mail.
   roles-smoke:

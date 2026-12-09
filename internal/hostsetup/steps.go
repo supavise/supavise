@@ -23,9 +23,12 @@ import (
 const (
 	titleUnits       = "Install the systemd units and the polkit rule"
 	titleDirectories = "Create the cluster and config.d directories in /etc/supavise"
-	titleMounts      = "Make the units wait for the data and config directories when they are mounts"
-	titleUFW         = "Open the mesh port in ufw when ufw is active"
-	titleConfigD     = "Refresh the cluster settings in config.d from the leader"
+	// The parenthesis is the plan's warning of the restart: an upgrade is planned by the installed
+	// binary, which learns of this release's changes through these titles.
+	titleLogs    = "Create the log collector's user and directories (a server that did not collect logs before also restarts its connection pooler once)"
+	titleMounts  = "Make the units wait for the data and config directories when they are mounts"
+	titleUFW     = "Open the mesh port in ufw when ufw is active"
+	titleConfigD = "Refresh the cluster settings in config.d from the leader"
 )
 
 // Options say where the host's files are and how to reach the rest of it. NewOptions' callers set
@@ -43,6 +46,8 @@ type Options struct {
 
 	// Owner gives the ids of the supavise user; ok is false when the user does not exist yet.
 	Owner func() (uid, gid int, ok bool)
+	// Accounts looks up the log collector's user (LogsUser); nil is the operating system's.
+	Accounts Accounts
 	// PeerPort is the TCP port of the mesh (7443), which ufw is told to admit; zero leaves ufw alone.
 	PeerPort int
 	// Packages are the packages the release declares; nil means DeclaredPackages.
@@ -86,10 +91,10 @@ func (o *Options) mountInfo() ([]byte, error) {
 }
 
 // DefaultSteps is the step list of this release, in the order they run: the unit files first
-// (the other steps may name units), then directories, mount protection, the firewall, packages
-// and the cluster settings.
+// (the other steps may name units), then directories, the log collector's user and store, mount
+// protection, the firewall, packages and the cluster settings.
 func DefaultSteps(o Options) []Step {
-	steps := []Step{unitsStep(o), directoriesStep(o), mountsStep(o), ufwStep(o)}
+	steps := []Step{unitsStep(o), directoriesStep(o), logsStep(o), mountsStep(o), ufwStep(o)}
 	pkgs := o.Packages
 	if pkgs == nil {
 		pkgs = DeclaredPackages

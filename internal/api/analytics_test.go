@@ -1,22 +1,28 @@
 package api
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
+	"net/http/httptest"
+	"net/url"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
 	plat "github.com/supavise/supavise/internal/api/gen/platform"
 	v1 "github.com/supavise/supavise/internal/api/gen/v1"
+	"github.com/supavise/supavise/internal/logs"
 	"github.com/supavise/supavise/internal/metrics"
+	"github.com/supavise/supavise/internal/oauth"
 	"github.com/supavise/supavise/internal/registry"
 	"github.com/supavise/supavise/internal/reqstats"
 )
 
-// The endpoints that need logs answer a 200 with an empty result and a string error that names
-// `supavise logs <ref>`: never a bare empty result, which reads as "no errors". The body satisfies
-// the spec's string-or-object union for every one of them.
+// On a node that collects no logs, the endpoints that need logs answer a 200 with an empty result
+// and a string error that names `supavise logs <ref>`: never a bare empty result, which reads as
+// "no errors". The body satisfies the spec's string-or-object union for every one of them.
 func TestLogEndpointsSayThereAreNoLogs(t *testing.T) {
 	f := newFixture(t)
 	const pp = "/platform/projects/" + testRef + "/analytics/endpoints/"
@@ -78,6 +84,389 @@ func TestV1LogsAllIsGone(t *testing.T) {
 	rec := f.do("GET", "/v1/projects/"+testRef+"/analytics/endpoints/logs.all", nil)
 	if rec.Code != http.StatusGone || !strings.Contains(rec.Body.String(), "removed") {
 		t.Errorf("v1 logs.all: %d %s, want 410", rec.Code, rec.Body)
+	}
+}
+
+// fakeLogs is a logs.Querier that records what the API asked of it and answers res.
+type fakeLogs struct {
+	mu      sync.Mutex
+	res     logs.QueryResult
+	queries []logs.QueryRequest
+	stats   []string // "<function id> <interval>"
+}
+
+func (l *fakeLogs) Query(_ context.Context, q logs.QueryRequest) logs.QueryResult {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.queries = append(l.queries, q)
+	return l.res
+}
+
+func (l *fakeLogs) FunctionStats(_ context.Context, q logs.QueryRequest, functionID, interval string) logs.QueryResult {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.queries = append(l.queries, q)
+	l.stats = append(l.stats, functionID+" "+interval)
+	return l.res
+}
+
+// take returns the requests since the last take.
+func (l *fakeLogs) take() []logs.QueryRequest {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	q := l.queries
+	l.queries = nil
+	return q
+}
+
+// logsFixture is a server whose Deps.Logs is a fake.
+func logsFixture(t *testing.T) (*fixture, *fakeLogs) {
+	t.Helper()
+	f := newFixture(t)
+	l := &fakeLogs{res: logs.QueryResult{Rows: []map[string]any{{"id": "a", "count": 2}}}}
+	srv, err := NewServer(Deps{Registry: f.reg, Secrets: f.mgr.sec, Manager: f.mgr, Config: f.cfg, PGMetaURL: f.meta.URL, Logs: l})
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.srv = srv
+	f.ownerOn(srv)
+	return f, l
+}
+
+// logAnswer is the body of a log endpoint's answer: a 200 that satisfies the spec, with a "result"
+// array and the error string, if any.
+func logAnswer(t *testing.T, rec *httptest.ResponseRecorder, key string) (rows []any, msg string) {
+	t.Helper()
+	if rec.Code != http.StatusOK {
+		t.Fatalf("%s: status %d: %s", key, rec.Code, rec.Body)
+	}
+	if rec.Header().Get("X-Supavise-Stub") != "" {
+		t.Errorf("%s: served by the stub", key)
+	}
+	validateAgainstSpec(t, key, rec.Body.Bytes())
+	var out struct {
+		Result []any  `json:"result"`
+		Error  string `json:"error"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
+		t.Fatalf("%s: %v: %s", key, err, rec.Body)
+	}
+	if out.Result == nil {
+		t.Fatalf("%s: no result array in %s", key, rec.Body)
+	}
+	return out.Result, out.Error
+}
+
+const logsHintOneServer = "On the server, `supavise logs " + testRef + "` reads the service logs."
+
+// logQueryRoutes are the routes that run a log query.
+var logQueryRoutes = []string{
+	"/platform/projects/{ref}/analytics/endpoints/logs.all.otel",
+	"/platform/projects/{ref}/analytics/endpoints/logs",
+	"/v1/projects/{ref}/analytics/endpoints/logs",
+}
+
+func TestLogQueriesReachTheEngine(t *testing.T) {
+	f, l := logsFixture(t)
+	const sql = "select id, count() as count from logs where source = 'edge_logs' and event_message like '%a+b&c%'"
+	start := time.Date(2026, 12, 8, 11, 0, 0, 0, time.UTC)
+	end := time.Date(2026, 12, 8, 11, 42, 17, 123_000_000, time.UTC)
+	p, err := f.reg.GetProject(t.Context(), testRef)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cases := []struct {
+		name       string
+		start, end string
+		from, to   time.Time
+	}{
+		{"both bounds", "2026-12-08T11:00:00.000Z", "2026-12-08T11:42:17.123Z", start, end},
+		{"an offset", "2026-12-08T13:00:00+02:00", "", start, time.Time{}},
+		{"empty end, as Studio's default ranges send it", "2026-12-08T11:00:00.000Z", "", start, time.Time{}},
+		{"no bounds", "", "", time.Time{}, time.Time{}},
+	}
+	for _, path := range logQueryRoutes {
+		real := strings.Replace(path, "{ref}", testRef, 1)
+		for _, c := range cases {
+			for _, method := range []string{"GET", "POST"} {
+				name := method + " " + path + ", " + c.name
+				params := map[string]string{"sql": sql, "iso_timestamp_start": c.start, "iso_timestamp_end": c.end}
+				var rec *httptest.ResponseRecorder
+				if method == "GET" {
+					q := url.Values{}
+					for k, v := range params {
+						q.Set(k, v)
+					}
+					rec = f.do(method, real+"?"+q.Encode(), nil)
+				} else {
+					// Studio adds ?key= to its POSTs.
+					rec = f.do(method, real+"?key=last-hour-stats", params)
+				}
+				rows, msg := logAnswer(t, rec, method+" "+path)
+				if len(rows) != 1 || msg != "" || strings.Contains(rec.Body.String(), `"error"`) {
+					t.Errorf("%s: %s, want the engine's row and no error", name, rec.Body)
+				}
+				got := l.take()
+				if len(got) != 1 {
+					t.Fatalf("%s: %d queries", name, len(got))
+				}
+				q := got[0]
+				if q.Ref != testRef || q.Home != p.NodeID || q.User != f.userID || q.SQL != sql || q.Withhold {
+					t.Errorf("%s: request %+v", name, q)
+				}
+				if !q.From.Equal(c.from) || !q.To.Equal(c.to) || q.From.IsZero() != c.from.IsZero() || q.To.IsZero() != c.to.IsZero() {
+					t.Errorf("%s: from %v to %v, want %v to %v", name, q.From, q.To, c.from, c.to)
+				}
+				if q.Hint != logsHintOneServer {
+					t.Errorf("%s: hint %q, want %q", name, q.Hint, logsHintOneServer)
+				}
+			}
+		}
+	}
+}
+
+// The engine's answer is passed on as it is: an error string with an empty result, and an empty
+// result without an error. "result" is an array even when the engine returns no slice.
+func TestLogQueryAnswersOfTheEngine(t *testing.T) {
+	f, l := logsFixture(t)
+	const path = "/v1/projects/" + testRef + "/analytics/endpoints/logs?sql=select+1"
+	const key = "GET /v1/projects/{ref}/analytics/endpoints/logs"
+	l.res = logs.QueryResult{Error: "function_logs is not collected. " + logsHintOneServer}
+	rows, msg := logAnswer(t, f.do("GET", path, nil), key)
+	if len(rows) != 0 || msg != l.res.Error {
+		t.Errorf("rows %v error %q", rows, msg)
+	}
+	l.res = logs.QueryResult{Rows: []map[string]any{}}
+	rec := f.do("GET", path, nil)
+	if got := strings.TrimSpace(rec.Body.String()); got != `{"result":[]}` {
+		t.Errorf("body %s, want an empty result and no error", got)
+	}
+}
+
+// A notice of the engine reaches callers of the v1 API, and not Studio's platform endpoints.
+func TestLogQueryNoticeIsForV1(t *testing.T) {
+	f, l := logsFixture(t)
+	l.res = logs.QueryResult{Rows: []map[string]any{{"id": "a"}}, Notice: "The search reached a limit of this server."}
+	notice := func(path string) string {
+		t.Helper()
+		rec := f.do("GET", path+"?sql=select+1", nil)
+		var out struct {
+			Result []any  `json:"result"`
+			Notice string `json:"notice"`
+		}
+		if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil || len(out.Result) != 1 {
+			t.Fatalf("%s: %v %s", path, err, rec.Body)
+		}
+		return out.Notice
+	}
+	if got := notice("/v1/projects/" + testRef + "/analytics/endpoints/logs"); got != l.res.Notice {
+		t.Errorf("v1: %q", got)
+	}
+	for _, p := range []string{"logs", "logs.all.otel"} {
+		if got := notice("/platform/projects/" + testRef + "/analytics/endpoints/" + p); got != "" {
+			t.Errorf("%s: %q", p, got)
+		}
+	}
+}
+
+// What the API refuses itself never reaches the engine, answers 200 with an empty result and ends
+// with where the logs can be read.
+func TestLogQueryRefusals(t *testing.T) {
+	f, l := logsFixture(t)
+	huge := `{"sql":"` + strings.Repeat("a", maxLogQueryBody) + `"}`
+	cases := []struct {
+		name, method, query string
+		body                any
+		want                string
+	}{
+		{"no sql", "GET", "", nil, "`sql`"},
+		{"blank sql", "GET", "?sql=+%20", nil, "`sql`"},
+		{"no body", "POST", "", nil, "`sql`"},
+		{"an empty object", "POST", "", "{}", "`sql`"},
+		{"null", "POST", "", "null", "`sql`"},
+		{"sql in the query string of a POST", "POST", "?sql=select+1", nil, "`sql`"},
+		{"lql", "GET", "?lql=s:event_message", nil, "LQL"},
+		{"lql beside sql", "POST", "", map[string]any{"sql": "select 1", "lql": "x"}, "LQL"},
+		{"a bad start", "GET", "?sql=select+1&iso_timestamp_start=yesterday", nil, "`iso_timestamp_start`"},
+		{"a bad end", "POST", "", map[string]any{"sql": "select 1", "iso_timestamp_end": "2026-12-08"}, "`iso_timestamp_end`"},
+		{"not JSON", "POST", "", "{", "JSON"},
+		{"a number for sql", "POST", "", `{"sql":1}`, "JSON"},
+		{"an array", "POST", "", `[]`, "JSON"},
+		{"a body over the limit", "POST", "", huge, "256 KiB"},
+	}
+	for _, path := range logQueryRoutes {
+		real := strings.Replace(path, "{ref}", testRef, 1)
+		for _, c := range cases {
+			rows, msg := logAnswer(t, f.do(c.method, real+c.query, c.body), c.method+" "+path)
+			if len(rows) != 0 || !strings.Contains(msg, c.want) || !strings.HasSuffix(msg, " "+logsHintOneServer) {
+				t.Errorf("%s %s, %s: rows %v error %q, want %q and the hint", c.method, path, c.name, rows, msg, c.want)
+			}
+			if q := l.take(); len(q) != 0 {
+				t.Errorf("%s %s, %s: reached the engine: %+v", c.method, path, c.name, q)
+			}
+		}
+	}
+}
+
+func TestFunctionStats(t *testing.T) {
+	f, l := logsFixture(t)
+	const id = "11111111-2222-3333-4444-555555555555"
+	for _, path := range []string{
+		"/platform/projects/{ref}/analytics/endpoints/functions.combined-stats",
+		"/v1/projects/{ref}/analytics/endpoints/functions.combined-stats",
+	} {
+		real := strings.Replace(path, "{ref}", testRef, 1)
+		l.stats = nil
+		rows, msg := logAnswer(t, f.do("GET", real+"?function_id="+id+"&interval=1hr", nil), "GET "+path)
+		if len(rows) != 1 || msg != "" {
+			t.Errorf("%s: rows %v error %q", path, rows, msg)
+		}
+		if q := l.take(); len(q) != 1 || q[0].Ref != testRef || q[0].User != f.userID || q[0].SQL != "" || q[0].Withhold || q[0].Hint != logsHintOneServer {
+			t.Errorf("%s: request %+v", path, q)
+		}
+		if len(l.stats) != 1 || l.stats[0] != id+" 1hr" {
+			t.Errorf("%s: stats %v", path, l.stats)
+		}
+		for _, query := range []string{"", "?interval=1hr", "?function_id=" + id} {
+			rows, msg := logAnswer(t, f.do("GET", real+query, nil), "GET "+path)
+			if len(rows) != 0 || !strings.HasSuffix(msg, " "+logsHintOneServer) || !strings.Contains(msg, "required") {
+				t.Errorf("%s%s: rows %v error %q", path, query, rows, msg)
+			}
+			if q := l.take(); len(q) != 0 {
+				t.Errorf("%s%s: reached the engine", path, query)
+			}
+		}
+	}
+}
+
+// With logs on, the endpoints that logs cannot answer still refuse, and no longer say that no logs
+// are collected.
+func TestEndpointsThatLogsDoNotAnswer(t *testing.T) {
+	f, l := logsFixture(t)
+	const pp = "/platform/projects/{ref}/analytics/endpoints/"
+	want := "Supavise does not collect this for the dashboard. " + logsHintOneServer
+	for _, c := range []struct{ method, name string }{
+		{"GET", "logs.all"}, {"POST", "logs.all"}, {"GET", "functions.req-stats"}, {"GET", "functions.resource-usage"},
+		{"GET", "api_keys.last_used.otel"}, {"GET", "project.metrics"}, {"GET", "project.metrics.otel"}, {"GET", "service-health"},
+	} {
+		path := strings.Replace(pp+c.name, "{ref}", testRef, 1)
+		rows, msg := logAnswer(t, f.do(c.method, path+"?sql=select+1", nil), c.method+" "+pp+c.name)
+		if len(rows) != 0 || msg != want {
+			t.Errorf("%s %s: rows %v error %q, want %q", c.method, c.name, rows, msg, want)
+		}
+	}
+	if q := l.take(); len(q) != 0 {
+		t.Errorf("reached the engine: %+v", q)
+	}
+}
+
+// The hint names the project's node on a cluster, and the request names it as the project's home.
+func TestLogsHintAndHomeOnACluster(t *testing.T) {
+	f, l := logsFixture(t)
+	n2 := f.addNode(t, "east", "eu-west-1", "east.example.com", registry.NodeActive)
+	cl, err := f.reg.GetCluster(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := f.reg.SetProjectNode(t.Context(), testRef, n2, cl.Epoch); err != nil {
+		t.Fatal(err)
+	}
+	logAnswer(t, f.do("GET", "/v1/projects/"+testRef+"/analytics/endpoints/logs?sql=select+1", nil), "GET /v1/projects/{ref}/analytics/endpoints/logs")
+	q := l.take()
+	want := "On the server that hosts this project (node east), `supavise logs " + testRef + "` reads the service logs."
+	if len(q) != 1 || q[0].Home != n2 || q[0].Hint != want {
+		t.Errorf("request %+v, want home %s and hint %q", q, n2, want)
+	}
+}
+
+// Statement text is withheld from the Read-only role, which may not read the project's service key
+// and JWT secret. The query names the project of the URL and no other, whatever it says itself; a
+// caller without a role on that project, or without any, does not reach the engine.
+func TestLogQueryRolesAndProjects(t *testing.T) {
+	rf := newRolesFixture(t)
+	l := &fakeLogs{}
+	rf.srv.logs = l
+	body := map[string]any{"sql": "select 1 from logs where project = '" + secondRef + "'", "ref": secondRef}
+	for _, c := range []struct {
+		role, ref string
+		status    int
+		withhold  bool
+	}{
+		{"owner", testRef, 200, false}, {"admin", testRef, 200, false}, {"dev", testRef, 200, false},
+		{"ro", testRef, 200, true}, {"scoped", testRef, 200, false}, {"stranger", testRef, 403, false},
+		{"owner", secondRef, 200, false}, {"ro", secondRef, 200, true}, {"scoped", secondRef, 403, false},
+		{"owner", "cccccccccccccccccccc", 404, false}, {"owner", "system", 404, false},
+	} {
+		for _, req := range []struct {
+			method, path string
+			body         any
+		}{
+			{"POST", "/v1/projects/" + c.ref + "/analytics/endpoints/logs?ref=" + secondRef, body},
+			{"GET", "/platform/projects/" + c.ref + "/analytics/endpoints/logs.all.otel?sql=select+1&ref=" + secondRef, nil},
+			{"GET", "/v1/projects/" + c.ref + "/analytics/endpoints/functions.combined-stats?function_id=x&interval=1hr", nil},
+		} {
+			rec := rf.as(c.role, req.method, req.path, req.body)
+			q := l.take()
+			if rec.Code != c.status {
+				t.Errorf("%s %s %s: %d %s, want %d", c.role, req.method, req.path, rec.Code, rec.Body, c.status)
+				continue
+			}
+			if c.status != 200 {
+				if len(q) != 0 {
+					t.Errorf("%s %s %s: reached the engine: %+v", c.role, req.method, req.path, q)
+				}
+				continue
+			}
+			if len(q) != 1 || q[0].Ref != c.ref || q[0].User != rf.ids[c.role] || q[0].Withhold != c.withhold {
+				t.Errorf("%s %s %s: request %+v, want ref %s, user %s, withhold %v", c.role, req.method, req.path, q, c.ref, rf.ids[c.role], c.withhold)
+			}
+		}
+	}
+}
+
+// The MCP server and the CLI call the Management API with OAuth and personal access tokens. Their
+// owner's role decides whether statement text is withheld; an OAuth token needs analytics:read and
+// stays inside the organization it was issued for.
+func TestLogQueryTokens(t *testing.T) {
+	x := newOAuthAuthzFixture(t)
+	l := &fakeLogs{}
+	x.srv.logs = l
+	const base = "/v1/projects/"
+	routes := []struct {
+		method, path string
+		body         any
+	}{
+		{"GET", "/analytics/endpoints/logs?sql=select+1", nil},
+		{"POST", "/analytics/endpoints/logs", map[string]any{"sql": "select 1"}},
+		{"GET", "/analytics/endpoints/functions.combined-stats?function_id=x&interval=1hr", nil},
+	}
+	for _, r := range routes {
+		for _, role := range []string{"owner", "ro"} {
+			for kind, tok := range map[string]string{"PAT": x.pat(role), "OAuth": x.token(role, oauth.ScopeAnalyticsRead)} {
+				rec := x.req(tok, r.method, base+testRef+r.path, r.body)
+				q := l.take()
+				// The v1 spec gives the function chart no scope, so no OAuth token may call it.
+				if kind == "OAuth" && strings.Contains(r.path, "combined-stats") {
+					if rec.Code != http.StatusForbidden || len(q) != 0 {
+						t.Errorf("OAuth token of %s, %s: %d %s, want 403", role, r.path, rec.Code, rec.Body)
+					}
+					continue
+				}
+				if rec.Code != http.StatusOK || len(q) != 1 || q[0].Ref != testRef || q[0].User != x.ids[role] || q[0].Withhold != (role == "ro") {
+					t.Errorf("%s token of %s, %s %s: %d %s, request %+v", kind, role, r.method, r.path, rec.Code, rec.Body, q)
+				}
+			}
+		}
+		for name, c := range map[string]struct{ token, ref string }{
+			"without analytics:read":  {x.token("owner", oauth.ScopeProjectsRead, oauth.ScopeSecretsRead), testRef},
+			"of another organization": {x.token("owner", oauth.ScopeAnalyticsRead), authzOtherRef},
+			"PAT without a role":      {x.pat("stranger"), testRef},
+		} {
+			rec := x.req(c.token, r.method, base+c.ref+r.path, r.body)
+			if q := l.take(); rec.Code != http.StatusForbidden || len(q) != 0 {
+				t.Errorf("token %s, %s %s: %d %s, request %+v, want 403", name, r.method, r.path, rec.Code, rec.Body, q)
+			}
+		}
 	}
 }
 

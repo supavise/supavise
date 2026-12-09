@@ -30,14 +30,15 @@ func (s *Server) routesUnsupported(add func(string, handlerFunc)) {
 		add(m+" /v1/projects/{ref}/config/auth/third-party-auth/{tpa_id}", s.refuse(http.StatusNotFound, "Third-party auth integration not found."))
 	}
 
-	// The Auth overview's usage numbers come from the logs. Studio shows "There was an error fetching the auth
-	// metrics" for an error and zero sign-ups and zero active users for an empty answer.
+	// The Auth overview's usage numbers are counts that hosted derives from its logs. Studio shows
+	// "There was an error fetching the auth metrics" for an error and zero sign-ups and zero active
+	// users for an empty answer.
 	add("GET /platform/projects/{ref}/analytics/endpoints/auth.metrics", func(w http.ResponseWriter, r *http.Request) error {
 		p, err := s.loadProject(r.Context(), r.PathValue("ref"))
 		if err != nil {
 			return err
 		}
-		return errf(http.StatusBadRequest, "Supavise does not collect the Auth usage metrics, because it has no log store. "+
+		return errf(http.StatusBadRequest, "Supavise does not collect the Auth usage metrics. "+
 			"%s, run `supavise logs %s --service auth` to read the Auth log.", s.logsHost(r.Context(), p), p.Ref)
 	})
 

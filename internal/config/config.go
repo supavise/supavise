@@ -65,6 +65,7 @@ type Config struct {
 	Alerts    Alerts    `toml:"alerts"`
 	Health    Health    `toml:"health"`
 	Compute   Compute   `toml:"compute"`
+	Logs      Logs      `toml:"logs"`
 	// Node, Replicas, Failover and AWS configure the cluster of servers (cluster.go). Replicas
 	// and Failover are the same on every node; Node and AWS belong to one.
 	Node     Node     `toml:"node"`
@@ -175,6 +176,7 @@ func Default() *Config {
 		},
 		Artifacts: Artifacts{BaseURL: "https://github.com/supabase/slim-services/releases/download"},
 		Update:    DefaultUpdate(),
+		Logs:      DefaultLogs(),
 		Node:      Node{PeerListen: ":" + strconv.Itoa(PortPeer)},
 		Replicas:  DefaultReplicas(),
 		Failover:  DefaultFailover(),
@@ -256,6 +258,9 @@ func (c *Config) Validate() error {
 		return err
 	}
 	if err := c.Compute.Validate(); err != nil {
+		return err
+	}
+	if err := c.Logs.validate(); err != nil {
 		return err
 	}
 	if err := c.validateAlerts(); err != nil {

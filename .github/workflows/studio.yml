@@ -3,13 +3,14 @@ name: studio
 # Builds platform-mode Studio (studio/build.sh) and runs the headless spike against it, then the remote MCP endpoint end to
 # end on the amd64 build (mcp-e2e). Public-repo runners have 4 vCPU and 16 GB RAM; ci-prepare.sh adds swap and frees disk.
 #
-# The workflow starts on every push, and the `changes` job decides what runs: the build (and the spike) only when the push
-# touched Studio, its pin or this file, as the path filter this replaces did; mcp-e2e when the push touched Studio or
-# anything the endpoint depends on (the API server, the proxy, the fleet, the OAuth walk), and always on main, so that the
-# release gate (deploy/release-gate.sh) finds a run of both on the tagged commit; ai-e2e when the push touched Studio or
-# anything the AI Assistant's provider depends on (the API server, the fleet, the config, `supavise studio ai`, its script),
-# and on a manual run. When the build did not run, mcp-e2e and ai-e2e take the amd64 build of the newest successful run of
-# this branch or of main that pins the same Studio file (tests/linux/crawl/fetch-studio.sh), which is the same code.
+# The workflow starts on every push, and the `changes` job decides what runs: the build (and the spike) only when the
+# push touched Studio, its pin or this file, as the path filter this replaces did; mcp-e2e when the push touched Studio
+# or anything the endpoint depends on (the API server, the proxy, the fleet, log collection, the unit files, the OAuth
+# walk), and always on main, so that the release gate (deploy/release-gate.sh) finds a run of both on the tagged commit;
+# ai-e2e when the push touched Studio or anything the AI Assistant's provider depends on (the API server, the fleet, the
+# config, `supavise studio ai`, its script), and on a manual run. When the build did not run, mcp-e2e and ai-e2e take
+# the amd64 build of the newest successful run of this branch or of main that pins the same Studio file
+# (tests/linux/crawl/fetch-studio.sh), which is the same code.
 on:
   push:
     branches: [main, "ws/**", "integrate/**"]
@@ -37,7 +38,7 @@ jobs:
         run: |
           tests/linux/crawl/changes.sh \
             'studio=^(studio/|internal/versions/versions\.yaml$|\.github/workflows/studio\.yml$)' \
-            'mcp=^(internal/(api|proxy|fleet|oauth)/|internal/branching/testdata/|tests/linux/(oauth/|oauth-smoke\.sh|lib\.sh))' \
+            'mcp=^(internal/(api|proxy|fleet|oauth|logs|app|config)/|deploy/systemd/|internal/branching/testdata/|tests/linux/(oauth/|oauth-smoke\.sh|lib\.sh))' \
             'ai=^(internal/(api|fleet|config)/|cmd/supavise/cmd_studio_ai|tests/linux/(ai/|ai-smoke\.sh|lib\.sh))' \
             | tee -a "$GITHUB_OUTPUT"
 

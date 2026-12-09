@@ -249,6 +249,12 @@ func (pl *PostgresPlane) authSpec(ctx context.Context, p *registry.Project, keys
 	if err != nil {
 		return units.Spec{}, err
 	}
+	// [logs] auth_level is for the users' projects; the dashboard's Auth stays at warn. The saved
+	// auth settings, merged below, still have the last word.
+	logLevel := config.LogsAuthWarn
+	if !system {
+		logLevel = pl.cfg.Logs.AuthLogLevel()
+	}
 	auth := units.Spec{
 		Service:     config.SvcGoTrue,
 		Ref:         p.Ref,
@@ -285,7 +291,7 @@ func (pl *PostgresPlane) authSpec(ctx context.Context, p *registry.Project, keys
 			// auto-confirm on; the Management API turns it off when SMTP is configured.
 			"GOTRUE_MAILER_AUTOCONFIRM": "true",
 			"GOTRUE_DISABLE_SIGNUP":     strconv.FormatBool(system),
-			"GOTRUE_LOG_LEVEL":          "warn",
+			"GOTRUE_LOG_LEVEL":          logLevel,
 		},
 	}
 	if system {

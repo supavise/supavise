@@ -1,6 +1,6 @@
 // Package hostsetup is the host layer of a Supavise upgrade: `supavise system converge`, a list of
-// idempotent root steps that bring a server's unit files, directories, mount protection, firewall
-// and packages to what a release expects, and `supavise install --aws-first-boot`, which prepares
+// idempotent root steps that bring a server's unit files, directories, the log collector's user and
+// store, mount protection, firewall and packages to what a release expects, and `supavise install --aws-first-boot`, which prepares
 // an EC2 instance's data volume before the installer runs.
 //
 // A release carries a converge revision (Revision). Converge writes the revision it completed to
@@ -23,7 +23,7 @@ import (
 // Revision is the converge revision of this release. It is raised when the step list gains a
 // step or a step changes what it does, so that a node whose marker is behind is known to need a
 // converge. The release manifest names the same number (host.converge_revision).
-const Revision = 1
+const Revision = 2
 
 // Runner runs the commands converge and the first-boot code need (systemctl, ufw, lsblk, mount,
 // apt-get). Tests replace it. The output is stdout and stderr together.

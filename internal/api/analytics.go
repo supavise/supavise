@@ -1,21 +1,31 @@
 package api
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
+	"errors"
+	"io"
 	"net/http"
+	"strings"
 	"time"
 
 	plat "github.com/supavise/supavise/internal/api/gen/platform"
+	"github.com/supavise/supavise/internal/logs"
 	"github.com/supavise/supavise/internal/registry"
 	"github.com/supavise/supavise/internal/reqstats"
 )
 
-// Analytics endpoints. On hosted Supabase they answer from Logflare and ClickHouse. A node has
-// no log store: it keeps a journal per service unit (read with `supavise logs`), not a table the
-// dashboard can query. The endpoints that need logs say so in the body's "error" field instead of
+// Analytics endpoints. On hosted Supabase they answer from Logflare and ClickHouse. Here the log
+// queries and the function invocation chart are answered by Deps.Logs (internal/logs), which reads
+// the records the node collects; no SQL reaches a database. The two usage endpoints that a request
+// count can answer are answered from internal/reqstats.
+//
+// An endpoint that nothing here can answer (every log endpoint of a node that collects no logs, and
+// the others that need data a node does not keep) says so in the body's "error" field instead of
 // answering an empty "result", which Studio, the MCP server and the CLI read as "no log lines" and
-// "no errors". The two usage endpoints that a request count can answer are answered from
-// internal/reqstats.
+// "no errors". A log query is answered the same way when it is refused: HTTP 200, a "result" array
+// and the reason, which ends with where `supavise logs` reads the service logs.
 //
 // The "error" of a 200 answer is the spec's string-or-object union. Studio renders a string in the
 // logs explorer, on the per-product log pages, in the API report and in the Auth overview
@@ -23,24 +33,27 @@ import (
 
 func (s *Server) routesAnalytics(add func(string, handlerFunc)) {
 	const p = "/platform/projects/{ref}/analytics/endpoints/"
-	// Log queries: the explorer, the per-product log pages, the reports and the MCP server's
-	// get_logs and query_logs.
-	for _, name := range []string{"logs.all", "logs.all.otel", "logs"} {
-		add("GET "+p+name, s.logsUnavailable)
-		add("POST "+p+name, s.logsUnavailable)
+	// Log queries in the ClickHouse dialect: the explorer, the per-product log pages and the MCP
+	// server's get_logs and query_logs.
+	for _, path := range []string{p + "logs.all.otel", p + "logs", "/v1/projects/{ref}/analytics/endpoints/logs"} {
+		add("GET "+path, s.logQuery)
+		add("POST "+path, s.logQuery)
 	}
-	// Endpoints whose rows Hosted derives from logs (function invocations, the last use of an API
-	// key, service health). auth.metrics is a refusal (unsupported.go): Studio's Auth overview shows
-	// zero sign-ups for an empty answer.
+	// The invocation chart of one Edge Function.
+	add("GET "+p+"functions.combined-stats", s.functionStats)
+	add("GET /v1/projects/{ref}/analytics/endpoints/functions.combined-stats", s.functionStats)
+	// logs.all takes BigQuery SQL (Reports sends it), which nothing here reads.
+	add("GET "+p+"logs.all", s.logsUnavailable)
+	add("POST "+p+"logs.all", s.logsUnavailable)
+	// Endpoints whose rows Hosted derives from logs or metrics that a node does not keep (function
+	// resource use, the last use of an API key, service health). auth.metrics is a refusal
+	// (unsupported.go): Studio's Auth overview shows zero sign-ups for an empty answer.
 	for _, name := range []string{
-		"functions.combined-stats", "functions.req-stats", "functions.resource-usage",
+		"functions.req-stats", "functions.resource-usage",
 		"api_keys.last_used.otel", "project.metrics", "project.metrics.otel", "service-health",
 	} {
 		add("GET "+p+name, s.logsUnavailable)
 	}
-	add("GET /v1/projects/{ref}/analytics/endpoints/logs", s.logsUnavailable)
-	add("POST /v1/projects/{ref}/analytics/endpoints/logs", s.logsUnavailable)
-	add("GET /v1/projects/{ref}/analytics/endpoints/functions.combined-stats", s.logsUnavailable)
 	// Hosted removed logs.all from the Management API on 2026-09-23 (its spec lists only 410).
 	add("GET /v1/projects/{ref}/analytics/endpoints/logs.all", func(http.ResponseWriter, *http.Request) error {
 		return errf(http.StatusGone, "This endpoint has been removed")
@@ -115,21 +128,146 @@ func (s *Server) dailyStats(w http.ResponseWriter, r *http.Request) error {
 	return nil
 }
 
-// logsUnavailable is the answer of an endpoint that needs logs. The text names the command that
-// does read them.
+// maxLogQueryBody bounds the body of a log query sent with POST.
+const maxLogQueryBody = 256 << 10
+
+// logParams are the parameters of a log query: the query string of a GET, the JSON body of a POST.
+// An empty or absent bound leaves that end of the range open; Studio sends an empty end on its
+// default ranges.
+type logParams struct {
+	SQL   string `json:"sql"`
+	LQL   string `json:"lql"`
+	Start string `json:"iso_timestamp_start"`
+	End   string `json:"iso_timestamp_end"`
+}
+
+// logQuery answers a log query from Deps.Logs. Every answer to a caller of an existing project is a
+// 200 with a "result" array; what cannot be answered is said in "error".
+func (s *Server) logQuery(w http.ResponseWriter, r *http.Request) error {
+	if s.logs == nil {
+		return s.logsUnavailable(w, r)
+	}
+	q, err := s.logRequest(r)
+	if err != nil {
+		return err
+	}
+	refuse := func(msg string) error {
+		writeLogResult(w, logs.QueryResult{Error: msg + " " + q.Hint})
+		return nil
+	}
+	var in logParams
+	if r.Method == http.MethodPost {
+		b, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxLogQueryBody))
+		var tooLarge *http.MaxBytesError
+		if errors.As(err, &tooLarge) {
+			return refuse("The request body of a log query is limited to 256 KiB.")
+		}
+		if err != nil {
+			return refuse("The request body could not be read.")
+		}
+		if len(bytes.TrimSpace(b)) > 0 && json.Unmarshal(b, &in) != nil {
+			return refuse("The request body is not a JSON object with string values.")
+		}
+	} else {
+		v := r.URL.Query()
+		in = logParams{SQL: v.Get("sql"), LQL: v.Get("lql"), Start: v.Get("iso_timestamp_start"), End: v.Get("iso_timestamp_end")}
+	}
+	if in.LQL != "" {
+		return refuse("Supavise does not support LQL; send the query as `sql`.")
+	}
+	if strings.TrimSpace(in.SQL) == "" {
+		return refuse("The `sql` parameter is required.")
+	}
+	q.SQL = in.SQL
+	for _, bound := range []struct {
+		name, value string
+		to          *time.Time
+	}{{"iso_timestamp_start", in.Start, &q.From}, {"iso_timestamp_end", in.End, &q.To}} {
+		if bound.value == "" {
+			continue
+		}
+		t, err := time.Parse(time.RFC3339Nano, bound.value)
+		if err != nil {
+			return refuse("`" + bound.name + "` must be an ISO 8601 timestamp.")
+		}
+		*bound.to = t.UTC()
+	}
+	res := s.logs.Query(r.Context(), q)
+	// The notice is for callers of the v1 API (the MCP server's tools), who read a short list as
+	// the whole answer. Studio pages by itself and reads only "result" and "error".
+	if !strings.HasPrefix(r.URL.Path, "/v1/") {
+		res.Notice = ""
+	}
+	writeLogResult(w, res)
+	return nil
+}
+
+// functionStats answers the invocation chart of one Edge Function from its gateway records. The
+// engine checks the values of function_id and interval.
+func (s *Server) functionStats(w http.ResponseWriter, r *http.Request) error {
+	if s.logs == nil {
+		return s.logsUnavailable(w, r)
+	}
+	q, err := s.logRequest(r)
+	if err != nil {
+		return err
+	}
+	id, interval := r.URL.Query().Get("function_id"), r.URL.Query().Get("interval")
+	if id == "" || interval == "" {
+		writeLogResult(w, logs.QueryResult{Error: "The `function_id` and `interval` parameters are required. " + q.Hint})
+		return nil
+	}
+	writeLogResult(w, s.logs.FunctionStats(r.Context(), q, id, interval))
+	return nil
+}
+
+// logRequest is what a log query takes from the caller and the project, before its parameters. The
+// ref is the one of the URL path that the route's permission check covered, never one of the query.
+// A caller who may not read the project's service key and JWT secret does not get statement text.
+func (s *Server) logRequest(r *http.Request) (logs.QueryRequest, error) {
+	p, err := s.loadProject(r.Context(), r.PathValue("ref"))
+	if err != nil {
+		return logs.QueryRequest{}, err
+	}
+	canRead, err := s.canReadSecrets(r, p)
+	if err != nil {
+		return logs.QueryRequest{}, err
+	}
+	q := logs.QueryRequest{Ref: p.Ref, Home: p.NodeID, Withhold: !canRead, Hint: s.logsHint(r.Context(), p)}
+	if u := principalFrom(r.Context()); u != nil {
+		q.User = u.UserID
+	}
+	return q, nil
+}
+
+// writeLogResult writes the answer of a log query; "result" is an array also when it has no rows.
+func writeLogResult(w http.ResponseWriter, res logs.QueryResult) {
+	if res.Rows == nil {
+		res.Rows = []map[string]any{}
+	}
+	writeJSON(w, http.StatusOK, res)
+}
+
+// logsHint says where a project's service logs can be read; it ends every refusal of a log query.
+func (s *Server) logsHint(ctx context.Context, p *registry.Project) string {
+	return s.logsHost(ctx, p) + ", `supavise logs " + p.Ref + "` reads the service logs."
+}
+
+// logsUnavailable is the answer of an endpoint that needs logs and has none to answer from: every
+// log endpoint of a node that collects no logs, and the endpoints that logs here cannot answer. The
+// text names the command that does read them.
 func (s *Server) logsUnavailable(w http.ResponseWriter, r *http.Request) error {
 	p, err := s.loadProject(r.Context(), r.PathValue("ref"))
 	if err != nil {
 		return err
 	}
-	var out plat.AnalyticsResponseOutput
-	var e plat.AnalyticsResponseOutput_Error
-	if err := e.FromAnalyticsResponseOutputError0(logsUnavailableMessage(p.Ref, s.logsHost(r.Context(), p))); err != nil {
-		return err
+	var msg string
+	if s.logs == nil {
+		msg = logsUnavailableMessage(p.Ref, s.logsHost(r.Context(), p))
+	} else {
+		msg = "Supavise does not collect this for the dashboard. " + s.logsHint(r.Context(), p)
 	}
-	result := []interface{}{}
-	out.Result, out.Error = &result, &e
-	writeJSON(w, http.StatusOK, out)
+	writeLogResult(w, logs.QueryResult{Error: msg})
 	return nil
 }
 

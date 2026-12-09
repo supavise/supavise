@@ -144,27 +144,27 @@
   {
    "op": "GET /platform/organizations/{slug}/analytics/audit-log-drains",
    "reach": "static",
-   "reason": "Log drains need a log store, which a node does not have: profile.disabled_features holds project_settings:log_drains."
+   "reason": "A node does not send logs to other services (log drains): profile.disabled_features holds project_settings:log_drains."
   },
   {
    "op": "POST /platform/organizations/{slug}/analytics/audit-log-drains",
    "reach": "static",
-   "reason": "Log drains need a log store, which a node does not have: profile.disabled_features holds project_settings:log_drains."
+   "reason": "A node does not send logs to other services (log drains): profile.disabled_features holds project_settings:log_drains."
   },
   {
    "op": "DELETE /platform/organizations/{slug}/analytics/audit-log-drains/{token}",
    "reach": "static",
-   "reason": "Log drains need a log store, which a node does not have: profile.disabled_features holds project_settings:log_drains."
+   "reason": "A node does not send logs to other services (log drains): profile.disabled_features holds project_settings:log_drains."
   },
   {
    "op": "PUT /platform/organizations/{slug}/analytics/audit-log-drains/{token}",
    "reach": "static",
-   "reason": "Log drains need a log store, which a node does not have: profile.disabled_features holds project_settings:log_drains."
+   "reason": "A node does not send logs to other services (log drains): profile.disabled_features holds project_settings:log_drains."
   },
   {
    "op": "POST /platform/organizations/{slug}/analytics/audit-log-drains/{token}/test",
    "reach": "static",
-   "reason": "Log drains need a log store, which a node does not have: profile.disabled_features holds project_settings:log_drains."
+   "reason": "A node does not send logs to other services (log drains): profile.disabled_features holds project_settings:log_drains."
   },
   {
    "op": "GET /platform/organizations/{slug}/apps",
@@ -389,27 +389,27 @@
   {
    "op": "GET /platform/projects/{ref}/analytics/log-drains",
    "reach": "crawl",
-   "reason": "Log drains need a log store, which a node does not have: profile.disabled_features holds project_settings:log_drains."
+   "reason": "A node does not send logs to other services (log drains): profile.disabled_features holds project_settings:log_drains."
   },
   {
    "op": "POST /platform/projects/{ref}/analytics/log-drains",
    "reach": "static",
-   "reason": "Log drains need a log store, which a node does not have: profile.disabled_features holds project_settings:log_drains."
+   "reason": "A node does not send logs to other services (log drains): profile.disabled_features holds project_settings:log_drains."
   },
   {
    "op": "DELETE /platform/projects/{ref}/analytics/log-drains/{token}",
    "reach": "static",
-   "reason": "Log drains need a log store, which a node does not have: profile.disabled_features holds project_settings:log_drains."
+   "reason": "A node does not send logs to other services (log drains): profile.disabled_features holds project_settings:log_drains."
   },
   {
    "op": "PUT /platform/projects/{ref}/analytics/log-drains/{token}",
    "reach": "static",
-   "reason": "Log drains need a log store, which a node does not have: profile.disabled_features holds project_settings:log_drains."
+   "reason": "A node does not send logs to other services (log drains): profile.disabled_features holds project_settings:log_drains."
   },
   {
    "op": "POST /platform/projects/{ref}/analytics/log-drains/{token}/test",
    "reach": "static",
-   "reason": "Log drains need a log store, which a node does not have: profile.disabled_features holds project_settings:log_drains."
+   "reason": "A node does not send logs to other services (log drains): profile.disabled_features holds project_settings:log_drains."
   },
   {
    "op": "GET /platform/projects/{ref}/privatelink/associations",
@@ -858,7 +858,7 @@
    "op": "GET /platform/projects/{ref}/analytics/endpoints/auth.metrics",
    "status": 400,
    "reach": "crawl",
-   "reason": "The Auth overview's usage numbers come from logs, which a node does not keep; Studio shows its error alert and the message names supavise logs."
+   "reason": "The Auth overview's usage numbers are Auth metrics, which a node does not collect; Studio shows its error alert and the message names supavise logs."
   },
   {
    "op": "GET /platform/telemetry/feature-flags",
@@ -971,34 +971,58 @@
  ],
  "dom": [
   {
-   "route": "/project/[ref]/logs/*",
+   "route": "/project/[ref]/logs/multigres-logs",
    "text": "Error fetching",
    "reach": "crawl",
-   "reason": "A node keeps no log store, so a log page shows the explicit error that points to `supavise logs`, which reads the journal; a stub that answered with an empty table would read as \"no errors\"."
+   "reason": "The Multigres logs page queries multigres_logs, which a node does not collect: the answer says so and names `supavise logs`, because an empty table would read as \"no errors\"."
+  },
+  {
+   "route": "/project/[ref]/logs/pg-upgrade-logs",
+   "text": "Error fetching",
+   "reach": "crawl",
+   "reason": "The Postgres upgrade logs page queries pg_upgrade_logs, which a node does not collect: the answer says so and names `supavise logs`, because an empty table would read as \"no errors\"."
+  },
+  {
+   "route": "/project/[ref]/logs/pipelines-logs",
+   "text": "Error fetching",
+   "reach": "crawl",
+   "reason": "The Pipelines logs page queries etl_replication_logs, which a node does not collect: the answer says so and names `supavise logs`, because an empty table would read as \"no errors\"."
+  },
+  {
+   "route": "/project/[ref]/logs/replication-logs",
+   "text": "Error fetching",
+   "reach": "static",
+   "reason": "The old address of the Pipelines logs page redirects to it, so it can show that page's error for etl_replication_logs, which a node does not collect."
+  },
+  {
+   "route": "/project/[ref]/logs/dedicated-pooler-logs",
+   "text": "Error fetching",
+   "reach": "static",
+   "reason": "The Dedicated Pooler logs page queries pgbouncer_logs, which a node does not collect; Studio sends a caller without a dedicated pooler to the shared pooler page."
+  },
+  {
+   "route": "/project/[ref]/functions/[functionSlug]/logs",
+   "text": "Error fetching",
+   "reach": "static",
+   "reason": "The page asks for what a function printed (function_logs), which a node does not collect: with nothing else to show, the answer says so and names `supavise logs`."
   },
   {
    "route": "/project/[ref]/auth/audit-logs",
    "text": "Error fetching",
    "reach": "static",
-   "reason": "The Auth audit log page is a log query, which a node answers with the explicit error that points to `supavise logs`."
+   "reason": "The Auth audit log page queries auth_audit_logs, which a node does not collect: the answer says so and names `supavise logs`."
   },
   {
    "route": "/project/[ref]/observability/storage",
    "text": "Failed to",
    "reach": "crawl",
-   "reason": "The report cards are log queries, which a node answers with the explicit error that points to `supavise logs`; a card that drew an empty chart would read as \"no requests\"."
+   "reason": "The report cards query logs.all (the BigQuery dialect), which a node answers with the explicit error that points to `supavise logs`; a card that drew an empty chart would read as \"no requests\"."
   },
   {
    "route": "/project/[ref]/observability/api-overview",
    "text": "Failed to",
    "reach": "crawl",
-   "reason": "The API Gateway report's cards are log queries, which a node answers with the explicit error that points to `supavise logs`; a card that drew an empty chart would read as \"no requests\". The crawl waits for the text on a page that has not shown it yet, because the cards retry before they print it."
-  },
-  {
-   "route": "/project/[ref]/functions/[functionSlug]/invocations",
-   "text": "Failed to",
-   "reach": "crawl",
-   "reason": "The invocations list is a log query, which a node answers with the explicit error that points to `supavise logs`; Studio words it \"Failed to retrieve logs\"."
+   "reason": "The API Gateway report's cards query logs.all (the BigQuery dialect), which a node answers with the explicit error that points to `supavise logs`; a card that drew an empty chart would read as \"no requests\". The crawl waits for the text on a page that has not shown it yet, because the cards retry before they print it."
   }
  ]
 }

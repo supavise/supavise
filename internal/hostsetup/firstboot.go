@@ -30,8 +30,9 @@ type IMDS interface {
 	Tags(ctx context.Context) (map[string]string, error)
 }
 
-// Accounts looks up and creates the users and groups first boot needs when the data volume comes
-// from an earlier install. The default is the operating system's.
+// Accounts looks up the users and groups that first boot needs when the data volume comes from an
+// earlier install, and that converge needs for the log collector. The default is the operating
+// system's.
 type Accounts interface {
 	UserByName(name string) (uid, gid int, ok bool)
 	UserNameByID(uid int) (name string, ok bool)

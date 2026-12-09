@@ -95,7 +95,8 @@ Laptops are not a target: `supabase start --runtime native` covers local develop
 **Reserved, designed in but not built.**
 
 - **File-database engine.** The project record carries `engine: postgres | file` and the data plane sits behind a five-call interface. Turso has no open multi-tenant server yet; when one exists it becomes one more shared process per shard, with auth and quotas in `supavise`'s proxy.
-- **Image transforms, Logflare.** Optional units behind flags.
+- **Image transforms.** An optional unit behind a flag.
+- **Logflare.** Not planned as a unit: the log pages are answered by Supavise itself (section 15).
 - **Automatic failback, `pg_rewind` and a witness.** A node that returns is rebuilt from the archive and moved back by hand; no lease or third-party witness exists (section 12.5).
 - **Cross-region failover of the service address.** An Elastic IP belongs to one region, so the address moves by hand across regions.
 
@@ -130,7 +131,7 @@ Hosted Supabase builds a preview branch from every pull request of a connected r
 | Separate TCP edge for Postgres | Supavisor on 5432/6543 | Supavisor already routes every project on the username; hosted does the same |
 | wal-g or pgBackRest | `archive_command` = `supavise wal push`, nightly `pg_basebackup` | Postgres built-ins plus a Go S3 client |
 | Docker runner | none | Native artifacts work as a real runtime |
-| Logflare and Vector in v1 | journald and `supavise logs <ref>`, which reads a project's units from the journal; optional later | Heaviest service. The Management API answers a log query with an empty result and an `error` that names the command, and counts requests in the proxy for the project home's chart (`internal/reqstats`) |
+| Logflare and Vector | journald, `supavise logs <ref>`, and Supavise's own log store and query engine (section 15) | Heaviest service. Counts of requests for the project home's chart stay in the proxy (`internal/reqstats`) |
 | Path-based routing mode | wildcard DNS required; sslip.io for trials | Realtime and Storage resolve tenants from the host |
 | Local-CA laptop mode | Supabase's own dockerless CLI | It already exists and uses the same artifacts |
 | Separate control-plane database | registry in the system Postgres | One cluster, one backup path, same unit shape as a project |
@@ -451,5 +452,21 @@ A branch or a restore as a new project gets a fresh key set of its parent's shap
 | `upgrade-e2e`, `upgrade-smoke` | an existing project migrates on upgrade with the legacy secret in use and an ES256 key on standby, no token and no service changes, a restart of the daemon changes neither, the previous release runs the migrated project; a project's key set survives a service upgrade (the previous release is the merge base, so these checks run only when the installed build has signing keys) |
 | `replication` (two servers) | a rotation and a revoke reach the read replica, and a planned move keeps the key in use and the JWKS |
 | `studio-crawl` | the JWT Keys page of a legacy project: the migration banner, migrate, rotate, create a standby key and revoke the legacy secret, each judged by the key list the API answers |
+
+## 15. Logs
+
+Studio's log pages and the MCP log tools are answered from files that each server keeps, with no database and no Logflare. `internal/logs/README.md` has the packages, the layout and the bounds.
+
+**Two writers.** The daemon records the requests its proxy served: it is the one place with the client address, the status and the key role. A separate process, `supavise logs-collect`, follows the journal of the Postgres, Auth, PostgREST, Storage and pooler units and writes their lines. Each writer owns one class of files with its own size limit, so a flood of requests cannot push out what the services logged.
+
+**Why a separate user reads the journal.** Reading the journal takes the `systemd-journal` group, which opens the whole host journal (sshd, sudo, cloud-init, root units). The daemon serves the internet, so it does not get the group. The collector runs as `supavise-logs`, with no network, no config file, no registry and no project secret; the daemon tells it what it needs in one file. A separate uid is needed because a process of the same uid can open another's pipes through `/proc` (`deploy/systemd/README.md`, "What is not isolated").
+
+**Why journal text and not Postgres `jsonlog`.** `jsonlog` needs `logging_collector=on`, which restarts every cluster, leaves files that count against the project's disk quota and moves lines out of `supavise logs`. The cost of the choice is that a Postgres entry has no SQLSTATE and no application name.
+
+**Why ingest rather than query the journal.** One query path serves both writers, each project has size limits, secrets are removed before storage and a Studio page starts no process. The cost is that service lines use disk twice.
+
+**Queries.** `internal/logs/logql` reads the subset of ClickHouse SQL that Studio and the MCP server send, over records in memory. On a cluster the leader asks each other server for a partial result over the mesh and merges them. An answer carries an `error` only when its rows would mislead, because Studio then drops the rows.
+
+**Not collected.** Edge Function console output (its lines name no project), Realtime's own log (unescaped text that a client can forge), the Auth audit log and metrics. `docs/guide.md`, "Read a project's logs", lists what an operator sees.
 
 Supavise is not affiliated with or endorsed by Supabase Inc.
