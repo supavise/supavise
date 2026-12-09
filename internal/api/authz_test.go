@@ -290,6 +290,19 @@ func matrixCases() []routeCase {
 		// hosted: reports belong to Developers and up
 		rc("YYYNYN", "PUT", pp+"/content", map[string]any{"name": "a report", "type": "report", "visibility": "user", "content": map[string]any{}}),
 		rc("YYYYYN", "POST", pp+"/analytics/endpoints/logs.all", map[string]any{}),
+		// log queries: every member who sees the project
+		rc("YYYYYN", "GET", pp+"/analytics/endpoints/logs.all.otel?sql=select+1", nil),
+		rc("YYYYYN", "POST", pp+"/analytics/endpoints/logs.all.otel", map[string]any{"sql": "select 1"}),
+		rc("YYYYYN", "GET", pp+"/analytics/endpoints/logs?sql=select+1", nil),
+		rc("YYYYYN", "POST", pp+"/analytics/endpoints/logs", map[string]any{"sql": "select 1"}),
+		rc("YYYYYN", "GET", pp+"/analytics/endpoints/functions.combined-stats", nil),
+		rc("YYYYYN", "GET", p+"/analytics/endpoints/logs?sql=select+1", nil),
+		rc("YYYYYN", "POST", p+"/analytics/endpoints/logs", map[string]any{"sql": "select 1"}),
+		rc("YYYYYN", "GET", p+"/analytics/endpoints/functions.combined-stats", nil),
+		rc("YYYYYN", "GET", p+"/analytics/endpoints/usage.api-counts", nil),
+		// the project the scoped member has no role on
+		rc("YYYYNN", "GET", "/v1/projects/"+secondRef+"/analytics/endpoints/logs?sql=select+1", nil),
+		rc("YYYYNN", "POST", "/platform/projects/"+secondRef+"/analytics/endpoints/logs.all.otel", map[string]any{"sql": "select 1"}),
 		// a project of the organization that the scoped member has no role on
 		rc("YYYYNN", "GET", "/platform/projects/"+secondRef, nil),
 		rc("YYYYNN", "POST", "/v1/projects/"+secondRef+"/database/query", sql),
@@ -595,6 +608,11 @@ func TestRoutesOfTheRefreshedSpecsHaveTheirOwnRule(t *testing.T) {
 		{"DELETE", "/v1/projects/{ref}/functions", members.ActFunctionsWrite},
 		{"DELETE", "/v2/projects/{ref}/functions", members.ActFunctionsWrite},
 		{"POST", "/v1/projects/{ref}/analytics/endpoints/logs", members.ActAnalyticsRead},
+		// log content and usage counts are analytics, not the {ref} fallback's right to see the project
+		{"GET", "/v1/projects/{ref}/analytics/endpoints/logs", members.ActAnalyticsRead},
+		{"GET", "/v1/projects/{ref}/analytics/endpoints/logs.all", members.ActAnalyticsRead},
+		{"GET", "/v1/projects/{ref}/analytics/endpoints/functions.combined-stats", members.ActAnalyticsRead},
+		{"GET", "/v1/projects/{ref}/analytics/endpoints/usage.api-counts", members.ActAnalyticsRead},
 	} {
 		n := routeNeed(c.method, c.path)
 		if n.kind != needCheck || n.action != c.action {

@@ -380,6 +380,9 @@ var routeRules = []routeRule{
 	// POST /v1/projects/{ref}/analytics/endpoints/logs carries the query in its body but only reads.
 	rule("POST", "/v1/projects/{ref}/analytics/endpoints/**", chk(members.ActAnalyticsRead, "logflare")),
 	rule("R", "/platform/projects/{ref}/analytics/**", chk(members.ActAnalyticsRead, "logflare")),
+	// Log and usage reads of the Management API: log content needs the analytics permission, not
+	// only the right to see the project.
+	rule("R", "/v1/projects/{ref}/analytics/**", chk(members.ActAnalyticsRead, "logflare")),
 	rule("W", "/platform/projects/{ref}/analytics/**", chk(members.ActAnalyticsAdminWrite, "logflare")),
 	rule("W", "/v2/projects/{ref}/analytics/**", chk(members.ActAnalyticsAdminWrite, "logflare")),
 	rule("R", "/v1/projects/{ref}/branches/**", chk(members.ActRead, members.ResPreviewBranches)),

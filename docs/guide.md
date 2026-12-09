@@ -17,6 +17,10 @@ This guide picks up after the install in the [README](../README.md#get-started).
 - [Back up and restore](#back-up-and-restore)
 - [Move a project from hosted Supabase](#move-a-project-from-hosted-supabase)
 - [Move a project off Supavise](#move-a-project-off-supavise)
+- [Read a project's logs](#read-a-projects-logs)
+  - [What each source holds](#what-each-source-holds)
+  - [Who can see what](#who-can-see-what)
+  - [Settings, disk and removal](#settings-disk-and-removal)
 - [Monitor the node](#monitor-the-node)
 - [What the dashboard shows differently](#what-the-dashboard-shows-differently)
 - [Read replicas and failover](#read-replicas-and-failover)
@@ -299,7 +303,7 @@ The command restarts Studio if it has to, and the Assistant works as soon as the
 - **What the provider is told.** The conversation, and the SQL a person attaches or the Assistant writes, always. How much of the database follows the organization's AI setting, which only an Owner changes (the organization's **General** settings, or the prompt Studio shows the first time someone uses the Assistant):
   - *Disabled*: no database information. The answers are generic.
   - *Schema only*: names of schemas, tables, columns and policies, data types and relationships, but no rows.
-  - *Schema and logs*, *Schema, logs and database data*: the Assistant may also pass on logs, and with the last level the rows of the read-only queries it runs. The logs of a server are in the journal (`supavise logs`) and not in Studio, so the logs level adds nothing here.
+  - *Schema and logs*, *Schema, logs and database data*: the Assistant may also pass on logs, and with the last level the rows of the read-only queries it runs. The Assistant's own log tool does not reach a Supavise server (see **What does not work**), so the logs level adds no tool here. Log text that you paste or attach to the chat goes to the provider with the rest of the conversation. The log pages can also start a chat from the rows that you select, and those rows go to the provider whatever this setting is.
 
   A new organization starts at *Disabled*, as on hosted Supabase. Choose the level you accept for the provider you set: it is your provider that receives it.
 - **What does not work.** The Assistant cannot search Supabase's documentation, list a project's extensions, Edge Functions or branches through its own tools, or read advisors and logs, because those tools come from the server's MCP endpoint, which takes OAuth and personal access tokens and not a dashboard session. It runs SQL (with the person's approval), reads policies and reports, can deploy a function and answers from its model otherwise. The legacy documentation chat (`/api/ai/docs`) is not set up.
@@ -322,7 +326,7 @@ Supavise runs the checks when you ask, in the project's own database, as Studio'
 - **How fresh.** Supavise keeps a result for 10 seconds. A migration, or a statement that creates, alters or drops something, clears it when it reaches the project through the Management API: Studio's SQL editor and an MCP client's `execute_sql` and `apply_migration` do that. A change over a direct or pooler connection, such as `supabase db push`, shows within 10 seconds. A project runs one check at a time, and a few projects at once, so a burst of changes waits for the check under way and then shares one new check.
 - **Time limit.** The checks stop after 30 seconds. If the dashboard answers "took longer than 30 seconds", run them again when the database is less busy.
 - **Rules.** If you turn on the **Disable Advisor rules** feature preview in Studio, you can disable a check for the whole project. Owners and Administrators change the rules; everyone reads them. A disabled check leaves the dashboard, the CLI and MCP lists.
-- **What is missing.** Hosted Supabase also reports health checks (error rates of the API, Auth, Storage and Edge Functions, and infrastructure alerts). Supavise keeps no logs or metrics for them, so the checks answer "unavailable", which Studio and the MCP server leave out. The compliance checks (SSL enforcement, connection logging, network restrictions, point-in-time recovery, password policy, backup admin) and the Postgres security-patch check are not reported: they look like hosted's compliance checks, and Supavise has no add-on to key them on.
+- **What is missing.** Hosted Supabase also reports health checks (error rates of the API, Auth, Storage and Edge Functions, and infrastructure alerts). Supavise does not compute them from its logs or metrics, so the checks answer "unavailable", which Studio and the MCP server leave out. The compliance checks (SSL enforcement, connection logging, network restrictions, point-in-time recovery, password policy, backup admin) and the Postgres security-patch check are not reported: they look like hosted's compliance checks, and Supavise has no add-on to key them on.
 
 ## Back up and restore
 
@@ -581,14 +585,29 @@ Hosted Supabase, or any Postgres 17, takes a Supavise project the same way: you 
 - **Vault and pgsodium.** The dumps leave them out. `GET /v1/projects/<ref>/pgsodium` returns the node project's root key if you need to decrypt data that you export yourself.
 - **Auth and Storage versions.** If the restore stops on an `auth` or `storage` table or column that the new project lacks, the node runs a newer version than the target. Fix it as in step 3.
 
-## Monitor the node
+## Read a project's logs
 
-```bash
-sudo -u supavise supavise status   # one verdict for the node and every project
-curl https://api.<domain>/healthz  # for an uptime monitor; reveals nothing else
+Studio's log pages and the MCP server's log tools show a project's recent logs, and `supavise logs` on the server reads the system journal. Each Supavise server keeps its own copy of the logs, 28 days and up to 10 GiB by default.
+
+**In the dashboard.** Open **Logs** in a project for the combined view, the page of each service or the Logs Explorer. A function's **Logs** tab and its overview chart show the requests that reached the function. The Supabase MCP server's log tools and `GET /v1/projects/<ref>/analytics/endpoints/logs` read the same records.
+
+Queries use the ClickHouse form of SQL that Studio sends. Supavise reads a subset of it, over one table named `logs`, with the columns `id`, `timestamp`, `event_message`, `source`, `severity_text` and `log_attributes`. It has no joins, subqueries, CTEs or `SELECT *`, and it does not read BigQuery SQL. No query runs in a database. For example, in the Logs Explorer:
+
+```sql
+select timestamp, event_message, log_attributes['response.status_code'] as status
+from logs
+where source = 'edge_logs'
+order by timestamp desc
+limit 20
 ```
 
-To read a project's logs, run `supavise logs` on the server:
+A query that lists rows returns 100 rows unless you write a `LIMIT`, and at most 1000 (a page can run a little over, so that it ends on a whole millisecond). A query that groups or counts has no row limit, and answers with an error instead of a partial result when it makes more than 20,000 groups or would need too much memory. A server runs a few log queries at a time; when it cannot take another, the page says the log queries are busy.
+
+One query reads at most 1,000,000 records or 512 MiB of stored lines of the time range, and runs for at most 20 seconds. When a count or a chart reaches one of these, it answers with an error that says to narrow the time range or the filter; lines outside the range do not count against the bounds. A list of rows that reaches one stops early instead: it holds the newest matches, back to a time it states, and does not look further. The `notice` field of the answer of `GET /v1/projects/<ref>/analytics/endpoints/logs` says so, beside the rows, with that time. Studio shows no notice, so a list that is shorter than expected may have stopped there: narrow the range to be sure.
+
+When a page cannot give a true answer, it shows an error that says why and names `supavise logs <ref>`. This covers a source that Supavise does not collect, a collector that is not running, and the project's own server not answering. An error replaces the rows in Studio.
+
+**On the server.**
 
 ```bash
 sudo supavise logs <ref>                                  # the last 100 lines of everything the project writes
@@ -597,7 +616,90 @@ sudo supavise logs <ref> --since 1h                       # an age (30m, 2h, 1d)
 sudo supavise logs <ref> -f                               # keep printing new lines
 ```
 
-It reads the systemd journal, so run it with `sudo`, on the server that hosts the project (on a cluster, the dashboard's message names the node). A project's Postgres, Auth and REST units log under their own names. Realtime, Storage, the pooler and the Edge Runtime serve every project, so the command shows only their lines that mention the project's ref. Auth, REST, Realtime and Storage are set to log warnings and errors, so a healthy project prints little from them. The dashboard has no log store: its Logs pages, the Reports that read logs and the MCP server's log tools answer with an error that names this command, instead of an empty list. Use `supavise logs system` for the dashboard's own Postgres and Auth.
+The command reads the systemd journal, so run it with `sudo`, on the server that hosts the project (on a cluster, the dashboard's message names the node). A project's Postgres, Auth and REST units log under their own names. Realtime, Storage, the pooler and the Edge Runtime serve every project, so the command shows only their lines that mention the project's ref. The journal holds lines that the dashboard does not, such as the Realtime service's own log. `supavise functions logs --all` prints the whole Edge Runtime log, with what functions write to the console. Use `supavise logs system` for the dashboard's own Postgres and Auth, which the dashboard's log pages do not show.
+
+### What each source holds
+
+| Source (`source = ...`) | Holds | Read from |
+|---|---|---|
+| `edge_logs` | Requests to the project's API address, its replica addresses and its load balancer, refused ones included: method, host, path, query, status, error code, time taken, request id, client address, user agent, referer (without its query), the kind, role and id of the key and, for a token that verifies, its subject, role and session | The server's proxy |
+| `function_edge_logs` | One row for each request to a deployed Edge Function | The server's proxy |
+| `realtime_logs` | Requests to `/realtime/v1`, with messages that start `gateway:`. A WebSocket appears when it closes | The server's proxy |
+| `postgres_logs` | What Postgres logs. With the default `log_statement = 'ddl'` a statement that is not DDL appears only when something else logs it, such as an error | The journal |
+| `auth_logs` | Failed requests, warnings and errors of Auth. Successful requests need `auth_level = "info"` | The journal |
+| `postgrest_logs` | Requests that PostgREST logs at its level (failed ones) and its server messages | The journal |
+| `storage_logs` | Storage's lines about the project; at its level, mostly failed requests | The journal |
+| `supavisor_logs` | The connection pooler's lines about the project | The journal |
+
+Successful REST and Storage requests are in `edge_logs`, not in the pages of those services.
+
+Supavise does not collect:
+
+- What Edge Functions print to the console (`function_logs`). Those lines don't say which project wrote them.
+- The Realtime service's own log. Its lines are unescaped text, so a value from a client could pass as another project's line.
+- The Auth audit log (`auth_audit_logs`), the Auth usage metrics, the Reports that send BigQuery SQL, project metrics, the "last used" column of API keys, log drains and branch action logs in this view.
+
+Some columns that hosted fills stay empty: country, cache status, and the SQLSTATE and application name of a Postgres entry. The CPU and memory cards of a function's overview read 0, because Supavise does not measure them; Studio draws a missing value as zero.
+
+### Who can see what
+
+Every role that can see a project can read its logs. A project-scoped role reads the logs of its projects only. A personal access token or an OAuth app reads them when its permissions include analytics reads, and the role of its owner decides what is withheld.
+
+Logs can hold client addresses, email addresses and SQL. Treat read access to logs as access to that data.
+
+- **Statements are withheld from Read-only.** A caller who cannot read the project's `service_role` key and JWT secret sees Postgres errors, but the statement text, its context and bound parameters are replaced by `[statement withheld]` or left out. An error message or its detail can still quote values, for example the whole row that broke a constraint.
+- **Secrets are removed, as far as Supavise can recognize them.** Before a record is stored, Supavise removes API keys, JWTs, bearer tokens, password verifiers, passwords in connection strings and URLs, and the values of query parameters with names such as `token` or `password`. For Auth, Realtime and Functions it keeps only the names of query parameters. When a statement speaks of a password, secret, token or similar, Supavise removes every string in it. Before a query reads a record, Supavise also replaces the project's own keys, JWT secret and signing keys, database passwords and saved SMTP and OAuth secrets of 16 characters or more. This is best effort: a secret in a shape that Supavise does not know, or split across two journal entries, can survive. Storage does not give its S3 access key secrets out again, so those are not matched by value.
+- **Not stored:** the `Authorization`, `apikey` and `Cookie` headers, the other request headers except those that the `edge_logs` row above names, and request and response bodies.
+
+**Treat log text as untrusted.** Anyone who knows a project's address can create rows in `edge_logs`, `function_edge_logs` and `realtime_logs`, and a flood of requests can push older rows of these three out of the project's size limit. The service logs have a separate limit, so requests do not push them out. Rows of `supavisor_logs` carry user names that a client chose, and anyone who knows a project's ref can create them. The other service logs also quote what clients send, such as paths, email addresses and SQL. Keep that in mind before you let an AI tool act on what it reads in a log.
+
+Each project may record 200 requests a second (1000 at once) in the proxy, and each service of a project 200 lines a second (5000 at once). Above that, records are dropped and a warning row says how many. journald also limits each unit before Supavise reads it, so one busy project in a shared service such as Storage can cause lines of others to be lost.
+
+### Settings, disk and removal
+
+Logs are on by default. Set them per server in `/etc/supavise/config.toml`, then restart Supavise with `sudo systemctl restart supavise` (a restart drops requests for a few seconds):
+
+```toml
+[logs]                    # this server only; set it on each server of a cluster
+enabled        = true     # false: collect nothing
+retention_days = 28       # 1 to 90
+max_project_mb = 1024     # per project, at least 64: half for requests, half for service logs
+max_total_mb   = 10240    # per server, at least 64, split the same way
+auth_level     = "warn"   # "info" also logs successful Auth requests
+```
+
+Environment variables override the file (`SUPAVISE_LOGS_ENABLED`, `SUPAVISE_LOGS_RETENTION_DAYS` and so on).
+
+- **`enabled = false`** stops collection. The log pages then say that Supavise does not collect logs and name `supavise logs`. Records written earlier still expire.
+- **Changing `enabled`** restarts the connection pooler on that server, which drops every pooled connection (ports 5432 and 6543). The pooler writes JSON while logs are on.
+- **`auth_level = "info"`** adds the email addresses and client addresses of successful requests to the journal and the log store, and restarts the Auth service of each project when Supavise next writes its service files. The dashboard's own Auth stays at `warn`.
+- **Disk.** The records are in `/var/lib/supavise/logstore`, so they use disk beside the journal. The limits count each file as at least one 4 KiB block, so that many projects with little to log do not pass them unseen, and a limit can still be passed by the size of the files that are open. When free disk space falls below 1 GiB or 5% of the disk, whichever is more, Supavise deletes the oldest records of the server to make room and keeps the newest, down to 64 MiB of them. If it still cannot keep a record, the log pages say that free disk space is too low, the collector waits instead of moving on in the journal (it reads those lines when there is room), and request records are dropped. A log write that fails does not fail a request.
+- **The first read.** When the collector starts to follow the journal, at the upgrade or after `enabled = false`, it follows from that moment, and a second read, beside it, goes back through the journal as far as the retention (28 days by default), if the journal still holds that much, so service lines written before then are stored too. That read starts with the oldest lines: until it ends, which can take a while on a busy journal, a query over an earlier time range may find only part of its lines. A collector that was stopped for more than ten minutes reads what it missed the same way. The collector also waits, after it starts, until the daemon has written its control file: a file left from before is not trusted. Requests are recorded only while logs are on.
+- **Backups.** Supavise does not back up logs or send them anywhere. A snapshot or image of the disk includes them. On an AWS stack, the daily and final snapshots of the data volume hold the logs of their moment, past the retention time and after you delete a project.
+- **Deleted projects.** A deleted project's logs can't be queried. The files are removed about an hour after the last write. A server that was removed from a cluster, or that is disconnected, keeps its files.
+
+**The journal reader.** `supavise system converge` creates a system user, `supavise-logs`, and a unit, `supavise-logs.service`, that runs as that user. It is the one account of Supavise that is in the `systemd-journal` group. The group lets it read the whole system journal of the host; the unit keeps only the lines of Supavise's services, has no network, and cannot read `/etc/supavise` or project data. The daemon, which serves the internet, is not in that group. The log collection of service logs needs systemd.
+
+**On a cluster.** Each server collects what runs or arrives on it, and the leader asks the others when you query. These gaps apply:
+
+- A fenced or disconnected server leaves its records out. You see an error if the server that hosts the project does not answer and you ask for its Postgres, Auth or REST logs, and nothing else matched or you asked for those sources alone. Otherwise the rows appear without a notice.
+- A server on an older release does not answer. A follower with a project of its own running can't be upgraded (see [Updates and maintenance](#updates-and-maintenance)), so it collects nothing until you move the project.
+- The log pages follow the leader's `enabled` setting. A server with logs off collects nothing and adds nothing to the leader's answer.
+- `supavise node rm` loses the removed server's logs.
+- Each row has the time of the server that recorded it.
+
+Behind a load balancer or another proxy, the client address in `edge_logs` is that proxy's address. Auth rows don't appear in the request timeline of the combined view, because Auth does not log the proxy's request id.
+
+**Going back to a release without logs.** `supavise rollback` restarts the connection pooler once (not if logs were off) and leaves `/var/lib/supavise/logstore` in place. Nothing prunes it there, and it can hold client addresses, email addresses and statements, also of projects that you delete later. Delete the directory by hand when you no longer want it. The `supavise-logs` user and unit file stay. If you run `supavise update config` on the older release, it rewrites `config.toml` without the `[logs]` section, so a later upgrade starts with logs on again.
+
+## Monitor the node
+
+```bash
+sudo -u supavise supavise status   # one verdict for the node and every project
+curl https://api.<domain>/healthz  # for an uptime monitor; reveals nothing else
+```
+
+To read what a project's services log, see [Read a project's logs](#read-a-projects-logs).
 
 Add an `[alerts]` section to `/etc/supavise/config.toml` to get a webhook or email when a backup fails, disk runs low, the server's memory runs low, a project's disk quota is nearly full, a project turns unhealthy, a certificate nears expiry, an update is available, or an upgrade starts, succeeds or fails. With a second server you also get one when a replica is unhealthy or lags, a server stops answering, a failover starts, ends or fails, or a server is fenced. Before planned work, `supavise maintenance announce` shows a notice in the dashboard. The deploy guide's [health and alerts](../deploy/README.md#health-alerts-and-maintenance-notices) section has the details.
 
@@ -610,7 +712,7 @@ A server can run out of memory while every project is under its own limit, becau
 Studio is the real hosted dashboard. Where a page depends on something a server does not have, it says so instead of showing an empty list or a success that did nothing.
 
 - **The AI Assistant.** It needs a model provider that you set on the server; until then it says so. See [Use the AI Assistant](#use-the-ai-assistant).
-- **Logs and Reports.** The Logs Explorer and the log pages of each service show an error that points to `supavise logs <ref>`. The charts of the Auth, Edge Functions and some other reports have no way to show an error and stay empty.
+- **Logs and Reports.** The log pages show what [Read a project's logs](#read-a-projects-logs) describes, and say so for a source that Supavise does not collect. Reports that read logs are not answered: some show an error that points to `supavise logs <ref>`, and the Auth, Edge Functions and some other report charts have no way to show an error and stay empty.
 - **Requests on the project home.** The chart counts the requests that the server's proxy served to the project's REST, Auth, Storage and Realtime APIs, by minute, hour or day. The counts live in memory: they start at zero when `supavise` restarts, and on a two-server cluster they leave out the requests that the second server served.
 - **Database Webhooks.** Select **Enable webhooks** to create the `supabase_functions` schema and turn on `pg_net`. If you created a schema with that name yourself, the button fails with a message: drop or rename your schema first. Webhooks you create after that send an HTTP request when a row is inserted, updated or deleted, as you chose; the response is in `net._http_response`. A branch created with data cannot send those requests to the network unless it was created with `--allow-egress`.
 - **Audit logs.** **Organization settings > Audit Logs** lists the requests that changed something in the organization: when, who (email, and whether it was a dashboard session, a personal access token or an OAuth app), from which address, the route and the status. **Account > Audit Logs** lists your own. Reads, the SQL editor, saved snippets, log queries and other calls that only read are not recorded, and neither are request bodies, so a password or a key never lands in the log. A refused request is recorded too; it is in the organization's log when the person who made it is a member, and in their own Account page otherwise. On a cluster, the address of a request that went through a follower can read `127.0.0.1` when Edge Functions are enabled. The server keeps 90 days (`audit_retention_days` under `[api]` in `/etc/supavise/config.toml`); a page covers at most 62 days and shows the newest 5000 events. A member who is scoped to one project cannot open the organization's page.
@@ -668,7 +770,7 @@ By default every move is yours to start. `[failover] mode = "project"` or `"serv
 | Management API and `supabase link` | Not available | Yes: the parts that Studio, the Supabase CLI and the MCP server call | Yes |
 | Remote MCP server with OAuth sign-in | No OAuth: the stack's MCP route stays closed to outside connections until you open it | Yes, at `api.<domain>/mcp`, one organization per sign-in | Yes |
 | AI Assistant | Optional: add your own OpenAI API key to the stack's environment file (`OPENAI_API_KEY`) | Yes, with a provider and key you bring: `supavise studio ai set` takes OpenAI or any OpenAI-compatible API (OpenRouter, LiteLLM, Vercel AI Gateway, Azure OpenAI's v1 endpoint, vLLM, Ollama) and your model names. Documentation search, advisors and logs are not available to it ([details](#use-the-ai-assistant)) | Yes; sending database information to the model provider is an opt-in setting of the organization |
-| Logs pages | Logflare and Vector, with an override file | No log store. `supavise logs <ref>` on the server reads the journal; the dashboard says so | Yes |
+| Logs pages | Logflare and Vector, with an override file | Yes, without Logflare: requests and the logs of Postgres, Auth, REST, Storage and the pooler, kept on the server for 28 days by default. No Edge Function console output, Reports or log drains ([details](#read-a-projects-logs)) | Yes |
 | Branching | Not available | Yes, as on hosted: a branch starts with its parent's schema, Edge Functions and saved settings (and its data, if you ask). A merge page in the dashboard shows the schema diff, and update, reset, delete and restore work. Each operation is a recorded run with logs, and `notify_url` gets a signed webhook. On a single server, a branch that nobody uses pauses and wakes on the next request ([details](#give-an-agent-or-a-preview-its-own-branch)) | Yes, schema-only or with data, with persistent branches |
 | GitHub integration | Not available: it builds branches, which this setup lacks | Yes, through a GitHub App that you create on your own server (`supavise github app create`). Each pull request gets a preview branch, a `Supabase Preview` check and one comment, and with Deploy to production on, a push to the production branch deploys migrations and Edge Functions. GitHub must reach `api.<domain>/hooks/github`; for a server it can't reach, use an Actions workflow ([details](#build-a-preview-branch-from-every-pull-request)) | Yes, through Supabase's own GitHub App |
 | Security and Performance Advisors | Studio's advisor pages for its one project; `supabase db advisors --remote=<url>` checks a database by its URL | Yes: Studio, `supabase db advisors --remote` and the MCP server's `get_advisors`, with the database checks Studio runs and checks from the Auth settings; the health checks answer "unavailable" | Yes, with health checks too, and the Management API |
@@ -697,16 +799,16 @@ A Supavise release is a tested bundle: the `supavise` binary plus pinned version
 
 ```bash
 sudo supavise upgrade --check   # is there a newer release, and what changes?
-sudo supavise upgrade --plan    # exactly what will update and restart
+sudo supavise upgrade --plan    # what will update and restart
 sudo supavise upgrade           # apply it
 sudo -u supavise supavise status
 ```
 
-`supavise upgrade` checks that the node is healthy and the release is signed, then backs up every project before it changes anything. It also brings the host forward (unit files, directories, the firewall rule for the mesh port) with `supavise system converge`, which restarts no project. It restarts Supavise (HTTPS pauses for a few seconds), updates the shared services one at a time, then updates projects: one canary first, then batches of five, with a health check after each. A project that restarts drops its connections briefly. The rollout stops at the first failure and puts the node back on the previous release.
+`supavise upgrade` checks that the node is healthy and the release is signed, then backs up every project before it changes anything. It also brings the host forward (unit files, directories, the firewall rule for the mesh port) with `supavise system converge`, which restarts no project. It restarts Supavise (HTTPS pauses for a few seconds), updates the shared services one at a time, then updates projects: one canary first, then batches of five, with a health check after each. A project that restarts drops its connections briefly. On a server that did not collect logs before, the connection pooler also restarts once, which drops pooled connections, in an automatic upgrade window too; the plan lists this under the host changes. The rollout stops at the first failure and puts the node back on the previous release.
 
 **Two servers and AWS stacks.** Run `supavise upgrade` on each server, the leader first when the release adds registry migrations: a follower one release behind runs against the leader's newer registry. While the two run different releases, automatic failover waits. On AWS, `sudo -E supavise upgrade --aws` also brings the CloudFormation stack forward, with your AWS credentials. It shows a change set and refuses any change that would replace the instance, the data volume or the address. [Bring a v0.1.x AWS stack forward](../deploy/README.md#bring-a-v01x-aws-stack-forward) has the steps, and the FAQ below the order to follow.
 
-**Going back.** `sudo supavise rollback` returns to the previous release; the node keeps the last three. If the newer release changed Supavise's own database, rollback refuses and explains how to restore that database from its pre-upgrade backup first.
+**Going back.** `sudo supavise rollback` returns to the previous release; the node keeps the last three. If the newer release changed Supavise's own database, rollback refuses and explains how to restore that database from its pre-upgrade backup first. Going back to a release without log collection restarts the connection pooler and leaves the collected logs on disk ([details](#settings-disk-and-removal)).
 
 **Automatic upgrades (opt-in).** By default the node only tells you a release exists. To let it upgrade itself inside a weekly window:
 
@@ -737,6 +839,8 @@ A node needs about 1.5 GB of memory for itself and about 150 MB per idle project
 | `t4g.large` (default) | 8 GiB | about 35, or about 20 with room for traffic |
 | `t4g.xlarge` | 16 GiB | about 90 |
 | `m7g.2xlarge` | 32 GiB | about 200 |
+
+Logs add disk use, up to 10 GiB per server by default, and a collector process that systemd limits to 256 MB of memory and half a CPU. Neither is in the figures above, and the cost of log collection and log queries is not measured on a server.
 
 These figures come from measurements up to 50 projects on amd64 and arm64 ([docs/reference/footprint.md](reference/footprint.md)); the 32 GiB row extends them.
 

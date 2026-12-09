@@ -1,0 +1,46 @@
+name: logs-capture
+
+# What the services of a node really write to the journal, for the log parsers: tests/linux/logs-capture.sh sets up a
+# node with two projects, drives traffic and keeps the lines of Postgres, Auth, PostgREST, Storage and the pooler (also
+# with SUPAVISOR_LOG_FORMAT=json), journal entries with their fields, and a PostgREST sample from a host that is not in
+# UTC. The artifacts logs-capture-<arch> hold a sanitized copy; summary.txt, also in the job summary, has the answers.
+# Every secret on the runner is a throwaway one. The release gate does not read this workflow.
+on:
+  push:
+    branches: ["integrate/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: logs-capture-${{ github.ref }}
+  cancel-in-progress: true
+
+# bash with -eo pipefail, so a failing command piped into tee fails the step.
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  # Both architectures: each has its own build of every service, the pooler among them.
+  capture:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: ubuntu-24.04, arch: amd64 }
+          - { runner: ubuntu-24.04-arm, arch: arm64 }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/linux-test
+        with:
+          name: capture service logs
+          run: sudo CAPTURE_DIR=/tmp/supavise-logs-capture SUPAVISE_BIN=/tmp/supavise tests/linux/logs-capture.sh
+          logs: /tmp/supavise-logs-capture
+          artifact: logs-capture-${{ matrix.arch }}
+      - if: always()
+        name: results
+        run: cat /tmp/supavise-logs-capture/summary.txt | tee -a "$GITHUB_STEP_SUMMARY" || true

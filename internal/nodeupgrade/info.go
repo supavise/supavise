@@ -55,8 +55,8 @@ type Info struct {
 	// manifest after the binary has described itself.
 	WALIncompatible bool `json:"-"`
 	// Features are the capabilities the binary has that a rollback must know about, because the
-	// release before it lacked them (FeatureSigningKeys). A binary built before the list existed
-	// reports none.
+	// release before it lacked them (FeatureSigningKeys, FeatureLogs). A binary built before the list
+	// existed reports none.
 	Features []string `json:"features,omitempty"`
 }
 
@@ -106,7 +106,7 @@ func OwnInfo(version string) (*Info, error) {
 	}
 	return &Info{Version: version, Platform: runtime.GOOS + "-" + runtime.GOARCH, Pins: PinsOf(v), RegistrySchema: registry.SchemaVersion(), RegistryMigrations: registry.MigrationNames(),
 		HostChanges: hostsetup.Titles(), ConvergeRevision: hostsetup.Revision, InfraRevision: infra.Current,
-		Features: []string{FeatureSigningKeys}}, nil
+		Features: []string{FeatureSigningKeys, FeatureLogs}}, nil
 }
 
 // ParseInfo reads the JSON `supavise release-info --json` prints.

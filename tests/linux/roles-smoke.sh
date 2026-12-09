@@ -21,10 +21,11 @@
 #   request that a local HTTP server receives and a net._http_response row with its status; the script
 #   runs as a superuser, so a Developer's own supabase_functions schema is refused, a trigger the
 #   Developer adds to the migrations table does not fire, and a role of theirs is not dropped;
-# - the dashboard's honesty about logs: a log query answers an error that names `supavise logs <ref>`
-#   (never a bare empty result), `supavise logs` prints the project's Postgres lines and only the
-#   project's lines of the shared services, and the project home's request chart counts the
-#   requests the proxy served (usage.api-counts);
+# - the dashboard's logs: the v1 log query answers rows, a Read-only member does not get the text of a statement
+#   that an Owner reads, a stream the server does not collect (function_logs) and the endpoints it does not answer
+#   (logs.all) say so and name `supavise logs <ref>` (never a bare empty result), `supavise logs` prints the
+#   project's Postgres lines and only the project's lines of the shared services, and the project home's request
+#   chart counts the requests the proxy served (usage.api-counts);
 # - the MCP server (apply_migration, execute_sql) and, when SUPABASE_CLI is set, the Supabase CLI
 #   (secrets set) list as Read-only and are refused writes; an Owner's can;
 # - [mail] reaches supavise-gotrue@system: an invitation to a new address (GoTrue invite) and to an
@@ -418,14 +419,29 @@ grep -q '^/roles-hook .*"record".*"fires"' "$WORK/hooks.txt" || { cat "$WORK/hoo
 code=$(papi "${JWT[dev]}" POST "/platform/pg-meta/$REF/query" '{"query":"drop trigger roles_hook on public.hook_t"}')
 [[ $code == 200 || $code == 201 ]] || fail "dropping the webhook trigger answered $code"
 
-log "Logs: queries say there are no logs, supavise logs reads the journal, the request chart counts proxy requests"
-# A log query is an error, not an empty answer (Studio's logs pages, the reports and the MCP tools show it).
+log "Logs: the query endpoint, what is not collected, supavise logs reads the journal, the request chart counts proxy requests"
+# logs.all (the BigQuery dialect of the Reports pages) is not answered: an error, not an empty answer.
 code=$(papi "${JWT[dev]}" GET "/platform/projects/$REF/analytics/endpoints/logs.all?sql=select%201&iso_timestamp_start=2026-01-01T00:00:00Z&iso_timestamp_end=2026-01-01T01:00:00Z")
 [[ $code == 200 ]] || fail "logs.all answered $code"
 [[ $(json_get 'len(d["result"])' <"$WORK/last.json") == 0 ]] || fail "logs.all returned rows"
 json_get 'd["error"]' <"$WORK/last.json" | grep -q "supavise logs $REF" || { cat "$WORK/last.json" >&2; fail "logs.all does not say to run supavise logs $REF"; }
 [[ $(st "${PAT[owner]}" GET "$CFG/analytics/endpoints/logs.all") == 410 ]] || fail "v1 logs.all is not gone (410)"
-json_get 'd["error"]' < <(body "${PAT[owner]}" GET "$CFG/analytics/endpoints/logs") | grep -q "supavise logs $REF" || fail "v1 logs does not say to run supavise logs $REF"
+# logq TOKEN SQL: the body of a v1 log query.
+logq() { body "$1" GET "$CFG/analytics/endpoints/logs?sql=$(python3 -c 'import sys,urllib.parse; print(urllib.parse.quote(sys.argv[1], safe=""))' "$2")"; }
+# A statement that fails is in the Postgres log with its text.
+sql "select * from roles_logs_marker_table" >/dev/null 2>&1 && fail "a table that should not exist was found"
+Q="select event_message, log_attributes['parsed.query'] as q from logs where source = 'postgres_logs' and event_message like '%roles_logs_marker_table%'"
+statement_collected() { [[ $(logq "${PAT[owner]}" "$Q" | json_get '"error" not in d and any("roles_logs_marker_table" in (r.get("q") or "") for r in d["result"])') == True ]]; }
+( wait_for 90 3 "the failed statement in postgres_logs" statement_collected ) \
+  || { logq "${PAT[owner]}" "$Q" >&2; journalctl --no-pager -u supavise-logs.service | tail -20 >&2; fail "the v1 log query does not answer the statement's row"; }
+# A Read-only member gets the row and not the statement.
+logq "${PAT[ro]}" "$Q" >"$WORK/ro-logs.json"
+[[ $(json_get '"error" not in d and len(d["result"]) > 0 and not any(r.get("q") for r in d["result"])' <"$WORK/ro-logs.json") == True ]] \
+  || { cat "$WORK/ro-logs.json" >&2; fail "the Read-only member's answer has no row, or has the statement's text"; }
+# function_logs is not collected: the answer says so and where the logs are.
+logq "${PAT[owner]}" "select id from logs where source = 'function_logs'" >"$WORK/fn-logs.json"
+[[ $(json_get 'len(d["result"]) == 0 and "does not collect function_logs" in d["error"] and "supavise logs '"$REF"'" in d["error"]' <"$WORK/fn-logs.json") == True ]] \
+  || { cat "$WORK/fn-logs.json" >&2; fail "function_logs does not say that it is not collected"; }
 # Iceberg and vector buckets are hidden: the profile lists them as disabled features.
 [[ $(curl -sS -m 30 -H "Authorization: Bearer ${JWT[owner]}" "$ADMIN/platform/profile" | json_get '"storage:analytics" in d["disabled_features"] and "storage:vectors" in d["disabled_features"]') == True ]] \
   || fail "the profile does not hide storage:analytics and storage:vectors"

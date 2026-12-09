@@ -7,6 +7,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/supavise/supavise/internal/config"
 )
 
 func TestCheckRollback(t *testing.T) {
@@ -317,5 +319,44 @@ func TestAutomaticRollbackWarnsAboutTheRealtimeIndex(t *testing.T) {
 	}
 	if len(notes) != 0 || strings.Contains(h.out.String(), "note: Realtime") {
 		t.Fatalf("repeated the note: %q\n%s", notes, h.out)
+	}
+}
+
+// Going back to a release without log collection says that the pooler restarts and that the log store
+// stays, before it asks; going back to a release that collects logs says neither.
+func TestRollbackSaysWhatLogCollectionLeavesBehind(t *testing.T) {
+	h := rollbackHost()
+	o := runOpts(h)
+	o.Yes, h.confirm = false, false // the notes come before the question
+	if err := Rollback(context.Background(), h, o); code(t, err) != ExitRefused {
+		t.Fatalf("%v\n%s", err, h.out)
+	}
+	mustContain(t, h.out.String(), "note: if v1.0.0 is from before log collection, the connection pooler restarts once")
+	mustContain(t, h.out.String(), "stay in /var/lib/supavise/logstore")
+	mustContain(t, h.out.String(), "Nothing prunes them there: delete the directory by hand")
+
+	h = rollbackHost()
+	h.node.DiskPath = "/srv/supavise"
+	if err := Rollback(context.Background(), h, runOpts(h)); err != nil {
+		t.Fatalf("%v\n%s", err, h.out)
+	}
+	mustContain(t, h.out.String(), "stay in /srv/supavise/logstore")
+
+	h = rollbackHost()
+	h.prev.Features = []string{FeatureSigningKeys, FeatureLogs}
+	if err := Rollback(context.Background(), h, runOpts(h)); err != nil {
+		t.Fatalf("%v\n%s", err, h.out)
+	}
+	for _, s := range []string{"log collection", "logstore", "pooler"} {
+		if strings.Contains(h.out.String(), s) {
+			t.Errorf("a rollback to a release that collects logs mentions %q:\n%s", s, h.out)
+		}
+	}
+}
+
+func TestLogRollbackNotesWithoutAStateDirectory(t *testing.T) {
+	n := logRollbackNotes(&Record{Version: "v0.5.0"}, "")
+	if len(n) != 2 || !strings.Contains(n[1], config.DefaultStateDir+"/logstore") {
+		t.Fatalf("notes = %q", n)
 	}
 }

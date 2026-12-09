@@ -1,14 +1,14 @@
 // Package svclog reads the logs of one project from the journal: `supavise logs <ref>`.
 //
-// A node keeps no log table for the dashboard. Every unit writes to journald, and the unit name
-// selects the log (docs/design.md section 2). A project owns three units (Postgres, GoTrue,
-// PostgREST); Realtime, Storage, Supavisor and the Edge Runtime serve every project, so their
-// lines are shown only when they mention the project's ref, which they carry as the tenant.
+// Every unit writes to journald, and the unit name selects the log (docs/design.md section 2). A
+// project owns three units (Postgres, GoTrue, PostgREST); Realtime, Storage, Supavisor and the Edge
+// Runtime serve every project, so their lines are shown only when they mention the project's ref,
+// which they carry as the tenant. The dashboard's log pages do not use this package to answer: they
+// read the records of internal/logs, whose collector follows the journal through Journal.
 package svclog
 
 import (
 	"bufio"
-	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -127,7 +127,7 @@ func (j ExecJournal) Start(ctx context.Context, args []string) (io.ReadCloser, e
 	}
 	ctx, cancel := context.WithCancel(ctx)
 	c := exec.CommandContext(ctx, prog, args...)
-	var stderr bytes.Buffer
+	var stderr tailBuffer
 	c.Stderr = &stderr
 	out, err := c.StdoutPipe()
 	if err != nil {
@@ -144,11 +144,30 @@ func (j ExecJournal) Start(ctx context.Context, args []string) (io.ReadCloser, e
 	return &proc{ReadCloser: out, c: c, cancel: cancel, stderr: &stderr, grep: slices.Contains(args, "--grep")}, nil
 }
 
+// stderrMax bounds what is kept of the program's standard error. The log collector's follow runs
+// for as long as the server does, and a warning that repeats would otherwise grow without end.
+const stderrMax = 8 << 10
+
+// tailBuffer keeps the last stderrMax bytes written to it: the failure is what was said last.
+type tailBuffer struct{ b []byte }
+
+func (t *tailBuffer) Write(p []byte) (int, error) {
+	n := len(p)
+	p = p[max(0, len(p)-stderrMax):]
+	if over := len(t.b) + len(p) - stderrMax; over > 0 {
+		t.b = t.b[:copy(t.b, t.b[over:])]
+	}
+	t.b = append(t.b, p...)
+	return n, nil
+}
+
+func (t *tailBuffer) String() string { return string(t.b) }
+
 type proc struct {
 	io.ReadCloser
 	c      *exec.Cmd
 	cancel context.CancelFunc
-	stderr *bytes.Buffer
+	stderr *tailBuffer
 	// grep is set when the arguments hold --grep: journalctl then exits 1, silently, when nothing
 	// matched (journalctl.c: "mimic grep's behavior"), which is an empty answer and not a failure.
 	grep bool

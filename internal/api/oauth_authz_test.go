@@ -447,7 +447,8 @@ var authzMCPCalls = []string{
 	"POST /v1/projects/{ref}/database/query/read-only",
 	"GET /v1/projects/{ref}/database/migrations",
 	"POST /v1/projects/{ref}/database/migrations",
-	"GET /v1/projects/{ref}/analytics/endpoints/logs.all",
+	"GET /v1/projects/{ref}/analytics/endpoints/logs",     // get_logs and query_logs of server 0.21.0
+	"GET /v1/projects/{ref}/analytics/endpoints/logs.all", // get_logs of earlier servers
 	"GET /v1/projects/{ref}/advisors/security",
 	"GET /v1/projects/{ref}/advisors/performance",
 	"POST /v2/projects/{ref}/advisors/run", // get_advisors with type health
@@ -497,7 +498,7 @@ func TestMCPCallsAreCoveredByAdvertisedScopes(t *testing.T) { // U2
 			t.Errorf("%s is advertised but no call of the MCP server needs it", s)
 		}
 	}
-	if n := len(authzMCPCalls); n != 32 {
+	if n := len(authzMCPCalls); n != 33 {
 		t.Errorf("the list holds %d calls; update it together with the MCP server's tools and this count", n)
 	}
 }

@@ -1,12 +1,12 @@
 // The browser side of the Studio crawl: Chromium with the node's made-up host names mapped to the proxy, a context
 // that blocks third parties and (in the route pass) every call that could change state, a tracker that turns what a
 // page does into findings, and the sign-in. crawl.mjs (the route pass) and probes.mjs (the probes) share it.
-import { appendFileSync, mkdirSync } from 'node:fs'
-import { join } from 'node:path'
+import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 
 import { chromium } from 'playwright-core'
 
-import { baseUrl, domFindings, guardNote, guardVerdict, hostKind, judgeResponse, noiseMatch, pairedLeftover, safeToClick } from './lib.mjs'
+import { baseUrl, domFindings, guardNote, guardVerdict, hostKind, judgeResponse, noiseMatch, pairedLeftover, safeToClick, sqlOfLogCall } from './lib.mjs'
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
@@ -36,6 +36,11 @@ export class Tracker {
     this.allow = allow
     this.noise = noise
     this.callsFile = callsFile
+    // The log queries pages made, with what the node answered: the log probes read the list, and log-sql.jsonl beside
+    // calls.jsonl keeps the SQL for a comparison with the engine's corpus.
+    this.logQueries = []
+    this.logSqlFile = callsFile ? join(dirname(callsFile), 'log-sql.jsonl') : null
+    if (this.logSqlFile) writeFileSync(this.logSqlFile, '')
     this.mutationAttempts = []
     this.externals = new Map() // host -> the labels of the records that asked for it
     this.totals = { calls: 0, stubs: 0, mutationAttempts: 0 }
@@ -64,6 +69,16 @@ export class Tracker {
     rec.noise += rec.paired.length - left.length
     for (const p of left) this.add({ kind: 'pageerror', allowed: false, detail: p.text.slice(0, 300) })
     rec.paired = []
+  }
+
+  // noteLogQuery adds the answer to the query once its body is in. A body that cannot be read (the page moved on) is
+  // dropped: the query is then in neither list.
+  noteLogQuery(response, query) {
+    response.json().then((body) => {
+      const q = { ...query, status: response.status(), rows: Array.isArray(body?.result) ? body.result.length : null, error: body?.error ?? null }
+      this.logQueries.push(q)
+      if (this.logSqlFile) appendFileSync(this.logSqlFile, `${JSON.stringify(q)}\n`)
+    }).catch(() => {})
   }
 
   // noteExternal: a third party the crawl blocked, and which record asked for it.
@@ -113,6 +128,8 @@ export class Tracker {
       }
       const kind = hostKind(u.host, domain)
       if (kind === 'external') return
+      const sql = kind === 'api' ? sqlOfLogCall(req.method(), u, req.postData()) : null
+      if (sql !== null) this.noteLogQuery(r, { page: this.rec.label, method: req.method(), path: u.pathname, sql })
       const stub = r.headers()['x-supavise-stub'] === 'true'
       const call = { method: req.method(), host: u.host, path: u.pathname, status: r.status(), stub }
       if (kind === 'api' || kind === 'project' || u.pathname.startsWith('/api/')) {

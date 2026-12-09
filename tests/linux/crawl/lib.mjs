@@ -420,6 +420,47 @@ export function isReadOnlyGraphQL(doc) {
 // sqlHead: the first n characters of a query on one line, to show what the guard aborted.
 export const sqlHead = (sql, n = 120) => String(sql ?? '').replace(/\s+/g, ' ').trim().slice(0, n)
 
+// ---- the log queries of the dashboard --------------------------------------------------------------
+const LOG_QUERY_PATH = /^\/(?:platform|v1)\/projects\/[^/]+\/analytics\/endpoints\/(?:logs|logs\.all\.otel)$/
+
+// sqlOfLogCall: the SQL of a call to a log query endpoint that the node answers (not logs.all, the BigQuery dialect),
+// from the query string of a GET or the body of a POST. null for any other call.
+export function sqlOfLogCall(method, url, postData) {
+  if (!LOG_QUERY_PATH.test(url.pathname)) return null
+  if (method === 'GET') return url.searchParams.get('sql')
+  if (method !== 'POST') return null
+  try {
+    return JSON.parse(postData).sql ?? null
+  } catch {
+    return null
+  }
+}
+
+// sqlShape: a query without its values, so that two runs of the same Studio code compare equal: no comment lines,
+// literals and numbers as "?", a list of them as one, one space between words, lower case.
+export function sqlShape(sql) {
+  return String(sql)
+    .replace(/'(?:\\.|''|[^'\\])*'|--[^\n]*/g, (m) => (m.startsWith('-') ? ' ' : '?'))
+    .replace(/\b\d+(?:\.\d+)?\b/g, '?')
+    .replace(/\?(?:\s*,\s*\?)+/g, '?')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase()
+}
+
+// newShapes: the captured queries whose shape the corpus (lines of {sql}) does not have, one per shape.
+export function newShapes(captured, corpus) {
+  const known = new Set(corpus.map((q) => sqlShape(q.sql)))
+  const out = []
+  for (const q of captured) {
+    const shape = sqlShape(q.sql)
+    if (known.has(shape)) continue
+    known.add(shape)
+    out.push(q)
+  }
+  return out
+}
+
 // READ_POSTS are the POST routes that only read: path regexps.
 const READ_POSTS = [
   /^\/platform\/projects\/[^/]+\/api-keys\/temporary$/,

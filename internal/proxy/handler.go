@@ -60,7 +60,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		case kindReplica, kindBalancer:
 			which = m.kind
 		}
-		route = s.serveProject(sw, r, m)
+		route = s.serveRecorded(sw, r, m, start)
 	}
 
 	lvl := slogLevel(sw.code())
@@ -164,8 +164,9 @@ func matchCleaned(pth string, err error) *route {
 // serveProject routes a request on <ref>.api.<domain>, or on one of the other hosts that reach a
 // project (m.kind): a replica's endpoint answers the Data API from that replica and nothing else; a
 // load balancer sends a GET or HEAD on /rest/v1 to the nearest healthy database and everything else
-// to the primary. On a load balancer host it returns the database the request went to.
-func (s *Server) serveProject(w http.ResponseWriter, r *http.Request, m hostMatch) (route string) {
+// to the primary. On a load balancer host it returns the database the request went to. info receives
+// what the request recorder needs to know about the routing and the credentials (record.go).
+func (s *Server) serveProject(w http.ResponseWriter, r *http.Request, m hostMatch, info *requestInfo) (route string) {
 	p := m.project
 	if m.kind == kindBalancer {
 		// Every answer from a balancer host says which database it came from: the primary, until a
@@ -175,6 +176,13 @@ func (s *Server) serveProject(w http.ResponseWriter, r *http.Request, m hostMatc
 	}
 	pth, trailing, err := cleanPath(r.URL)
 	rt := matchCleaned(pth, err)
+	if err == nil {
+		served := rt
+		if m.kind == kindReplica && rt != nil && rt.svc != svcRest {
+			served = nil // a 404 below: not an invocation of a function, not a Realtime socket
+		}
+		info.routed(pth, trailing, served)
+	}
 	// A route with its own CORS policy (Edge Functions) gets neither our preflight answer nor our
 	// headers, so the shortcut for preflights has to know the route; a replica's endpoint serves the
 	// Data API only, so the route is not there to own anything.
@@ -254,6 +262,7 @@ func (s *Server) serveProject(w http.ResponseWriter, r *http.Request, m hostMatc
 			// Before any route-specific rule: with the legacy keys disabled, a request that carries
 			// one of them anywhere in its headers or query is refused, whatever the route reads.
 			if carriesLegacyKey(k, r.Header, r.URL.RawQuery) {
+				info.keyKind = keyKindInvalid
 				refuseLegacy(w, rt)
 				return
 			}
@@ -261,6 +270,7 @@ func (s *Server) serveProject(w http.ResponseWriter, r *http.Request, m hostMatc
 				guardKeys = legacyNeedles(k)
 			}
 			res = authorizeWith(s.mint, rt, k, p.ref, r.Header, r.URL.RawQuery)
+			info.keyKind, info.role, info.keyID = res.kind, res.role, res.keyID
 			if res.status != 0 {
 				if res.ctype != "" {
 					w.Header().Set("Content-Type", res.ctype)
@@ -349,6 +359,9 @@ func (s *Server) serveProject(w http.ResponseWriter, r *http.Request, m hostMatc
 			tg.set = map[string]string{}
 		}
 		tg.set[config.StorageClientHostHeader] = r.Host
+		// Storage logs this header as sbReqId, which ties its log lines to the gateway's row of the
+		// same request. Set, not added: a client-chosen value is replaced.
+		tg.set[storageRequestIDHeader] = r.Header.Get(requestIDHeader)
 	case svcFunctions:
 		if tg.set == nil {
 			tg.set = map[string]string{}

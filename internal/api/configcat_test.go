@@ -64,6 +64,12 @@ func TestConfigCatDocument(t *testing.T) {
 	if v := doc.F["warehouse"]; v.T != ccString || v.V["s"] != "none" {
 		t.Errorf("warehouse = %v, want the string \"none\": Studio reads it with a string default", v)
 	}
+	// A node that collects no logs leaves Studio on the log pages that say so.
+	for _, name := range []string{"otelLegacyLogs", "otelUnifiedLogs"} {
+		if v := doc.F[name]; v.T != ccBool || v.V["b"] != false {
+			t.Errorf("%s = %v, want false without a log store", name, v)
+		}
+	}
 	// Everything else is off, as it is for a Studio without ConfigCat.
 	for name, s := range doc.F {
 		if name == "allowDataBranching" || name == "supaviseBranchClones" || name == "warehouse" {
@@ -77,10 +83,32 @@ func TestConfigCatDocument(t *testing.T) {
 
 // A node without a branching service has nothing to clone with.
 func TestConfigCatDocumentWithoutBranching(t *testing.T) {
-	doc := configCatDocument(false)
+	doc := configCatDocument(false, false)
 	flags := doc["f"].(map[string]ccSetting)
 	if flags["supaviseBranchClones"].V["b"] != false || flags["allowDataBranching"].V["b"] != true {
 		t.Errorf("flags %v", flags)
+	}
+}
+
+// A node that collects logs turns on the two flags with which Studio sends ClickHouse SQL, and no other
+// log flag.
+func TestConfigCatDocumentWithLogs(t *testing.T) {
+	f := newFixture(t)
+	f.srv.logs = &fakeLogs{}
+	rec := f.doAs("", "GET", configCatPath, nil)
+	var doc struct {
+		F map[string]ccSetting `json:"f"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &doc); err != nil {
+		t.Fatal(err)
+	}
+	for name, want := range map[string]bool{
+		"otelLegacyLogs": true, "otelUnifiedLogs": true,
+		"otelReports": false, "sqlEditorLogsSource": false, "showApiKeysLastUsed": false, "observabilityOverview": false,
+	} {
+		if v, ok := doc.F[name]; !ok || v.T != ccBool || v.V["b"] != want {
+			t.Errorf("%s = %v, want %v", name, v, want)
+		}
 	}
 }
 

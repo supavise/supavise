@@ -20,6 +20,7 @@ import (
 	"github.com/supavise/supavise/internal/domains"
 	"github.com/supavise/supavise/internal/github"
 	"github.com/supavise/supavise/internal/lifecycle"
+	"github.com/supavise/supavise/internal/logs"
 	"github.com/supavise/supavise/internal/members"
 	"github.com/supavise/supavise/internal/oauth"
 	"github.com/supavise/supavise/internal/projectconfig"
@@ -130,6 +131,9 @@ type Deps struct {
 	// (internal/reqstats); the dashboard's request charts (usage.api-counts, usage.api-requests-count)
 	// are answered from it. Nil: those endpoints say that nothing counts requests here.
 	Requests *reqstats.Counter
+	// Logs answers the dashboard's and the MCP server's log queries (internal/logs). Nil: the node
+	// collects no logs, and those endpoints say where to read them instead.
+	Logs logs.Querier
 	// GitHub is the GitHub integration (internal/github): the App of this server, the users'
 	// authorizations, the connected repositories and the webhooks that build preview branches. Nil:
 	// the node has none, and every GitHub surface of the dashboard is hidden. NewServer gives it
@@ -218,6 +222,8 @@ type Server struct {
 
 	// requests is Deps.Requests (analytics.go).
 	requests *reqstats.Counter
+	// logs is Deps.Logs (analytics.go).
+	logs logs.Querier
 
 	// audit is the audit log; auditPruned is when a Prune last ran, in Unix nanoseconds (audit.go).
 	audit       AuditStore
@@ -319,6 +325,7 @@ func NewServer(d Deps) (*Server, error) {
 		pgmetaKeyMu: make(chan struct{}, 1), roEnsured: map[string]readOnlyEnsured{},
 	}
 	s.requests = d.Requests
+	s.logs = d.Logs
 	if s.audit = d.Audit; s.audit == nil {
 		if pg, ok := d.Registry.(*registry.Postgres); ok {
 			s.audit = NewPGAuditStore(pg.Pool())

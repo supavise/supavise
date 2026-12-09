@@ -3,6 +3,9 @@ Description=Supavise control plane (Management API, proxy, lifecycle, WAL archiv
 Documentation=https://github.com/supavise/supavise
 After=network-online.target supavise-postgres@system.service
 Wants=network-online.target supavise-postgres@system.service supavise-gotrue@system.service
+# The log collector runs beside the daemon under its own user (supavise-logs.service); the daemon
+# itself is in no group that can read the journal. A collector that fails does not stop the daemon.
+Wants=supavise-logs.service
 # The daemon waits for the registry itself (up to 2 minutes), and Restart= must never
 # end in start-limit-hit: a stopped control plane after a reboot is worse than a loop.
 StartLimitIntervalSec=0

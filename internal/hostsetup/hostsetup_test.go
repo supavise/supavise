@@ -47,6 +47,12 @@ func (f *fakeRunner) ran(prefix string) int {
 	return n
 }
 
+// hostAccounts are the accounts of a host where the log collector's user already exists, with the
+// current user's ids so that the test can give it files.
+func hostAccounts() *fakeAccounts {
+	return &fakeAccounts{users: map[string][2]int{LogsUser: {os.Getuid(), os.Getgid()}}, gids: map[string]int{journalGroup: 101}}
+}
+
 // host is a temporary root: the directories converge works in, and the current user as the
 // supavise account.
 type host struct {
@@ -73,6 +79,7 @@ func newHost(t *testing.T) *host {
 		StateDir: h.state, ConfigDir: h.config, UnitDir: h.units, PolkitDir: h.polkit,
 		Owner:    func() (int, int, bool) { return os.Getuid(), os.Getgid(), true },
 		PeerPort: 7443, Runner: h.runner, Geteuid: func() int { return 0 },
+		Accounts:  hostAccounts(),
 		LookPath:  func(string) (string, error) { return "/usr/sbin/ufw", nil },
 		MountInfo: func() ([]byte, error) { return []byte(h.mountinfo), nil },
 	}
@@ -115,7 +122,7 @@ func TestConvergeIsIdempotent(t *testing.T) {
 	for _, r := range before {
 		pending[r.ID] = r.Pending
 	}
-	for _, id := range []string{"units", "directories", "mounts", "ufw", "marker"} {
+	for _, id := range []string{"units", "directories", "logs", "mounts", "ufw", "marker"} {
 		if !pending[id] {
 			t.Errorf("before the first run %q is not pending: %+v", id, before)
 		}
@@ -131,7 +138,7 @@ func TestConvergeIsIdempotent(t *testing.T) {
 	}
 	for _, want := range []string{"installed " + filepath.Join(h.units, "supavise.service"), "created " + filepath.Join(h.config, "cluster"),
 		"created " + filepath.Join(h.config, "config.d"), "wrote " + filepath.Join(h.units, "supavise.service.d", "10-supavise-data-mount.conf"),
-		"allowed 7443/tcp in ufw", "recorded converge revision 1"} {
+		"created " + filepath.Join(h.state, "logstore", "journal"), "allowed 7443/tcp in ufw", "recorded converge revision 2"} {
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("output lacks %q:\n%s", want, out.String())
 		}
@@ -492,7 +499,7 @@ func TestFailedStepLeavesNoMarker(t *testing.T) {
 		t.Errorf("marker written despite the failure: %+v", m)
 	}
 	last := res[len(res)-1]
-	if last.ID != MarkerID || !last.Pending || last.Detail != "revision 0 of 1" {
+	if last.ID != MarkerID || !last.Pending || last.Detail != "revision 0 of 2" {
 		t.Errorf("marker result = %+v", last)
 	}
 	if res[1].Error != "boom" {
@@ -710,7 +717,7 @@ func TestConfigSyncCheckGivesUpOnALeaderThatDoesNotAnswer(t *testing.T) {
 // cluster-settings step is in the step list of a node that has a syncer, and not in the release's list.
 func TestTitles(t *testing.T) {
 	titles := Titles()
-	want := []string{titleUnits, titleDirectories, titleMounts, titleUFW}
+	want := []string{titleUnits, titleDirectories, titleLogs, titleMounts, titleUFW}
 	if strings.Join(titles, "|") != strings.Join(want, "|") {
 		t.Errorf("titles = %q", titles)
 	}
@@ -799,6 +806,12 @@ func TestMonitor(t *testing.T) {
 	}
 	// While an upgrade runs the node is not judged.
 	quiet = true
+	mu.Unlock()
+	// A look that passed the check of Quiet before it was set is still under way and may read what
+	// is written next: let it finish, then count, then change the marker.
+	time.Sleep(50 * time.Millisecond)
+	mu.Lock()
+	n = len(got)
 	mu.Unlock()
 	if err := os.WriteFile(MarkerPath(dir), []byte("revision=0\n"), 0o644); err != nil {
 		t.Fatal(err)

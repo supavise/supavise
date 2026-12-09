@@ -1,0 +1,64 @@
+[Unit]
+Description=Supavise log collector (the journal of the supavise units, for the dashboard's log pages)
+Documentation=https://github.com/supavise/supavise
+# supavise.service wants this unit, so it starts with the daemon; PartOf= stops and restarts it with
+# the daemon. There is no [Install] section: nothing else starts it.
+PartOf=supavise.service
+# Restart= must never end in start-limit-hit.
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+# A user of its own, which `supavise system converge` creates, and the only member of
+# systemd-journal that Supavise has: the daemon, which serves the internet, must not read the host's
+# journal, and a process of the supavise uid could read this one's pipes through /proc. The primary
+# group is supavise, so that the daemon can read what this unit writes.
+User=supavise-logs
+Group=supavise
+SupplementaryGroups=systemd-journal
+Slice=supavise.slice
+# A release from before log collection has no logs-collect command. After a rollback to one, this
+# file is still installed; the condition then skips the unit instead of failing it.
+ExecCondition=/usr/local/bin/supavise logs-collect --check
+ExecStart=/usr/local/bin/supavise logs-collect
+Restart=always
+RestartSec=5s
+SyslogIdentifier=supavise-logs
+MemoryAccounting=yes
+CPUAccounting=yes
+MemoryMax=256M
+CPUQuota=50%
+
+# The journal and the two directories below are all it needs: no network at all.
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+IPAddressDeny=169.254.169.254 fd00:ec2::254
+CapabilityBoundingSet=
+AmbientCapabilities=
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+UMask=0027
+# The collector reads no config file, no registry and no project secret. Of the state directory it
+# sees what the daemon tells it (read-only) and the directory it writes; converge creates both.
+# PrivateNetwork and the address filter do not cover the unix sockets of the name resolvers, which
+# a process that reads the whole host journal could send what it read through, in the names it looks
+# up: the resolver's varlink socket (glibc's nss-resolve) and nscd's. The journal's own sockets
+# stay.
+InaccessiblePaths=-/etc/supavise -/run/dbus -/run/systemd/resolve/io.systemd.Resolve -/run/nscd/socket
+TemporaryFileSystem=/var/lib/supavise:ro
+BindReadOnlyPaths=/var/lib/supavise/logstore/control
+BindPaths=/var/lib/supavise/logstore/journal

@@ -43,6 +43,8 @@
 #                      within the follow time; the planned moves below keep the key in use and the JWKS
 #   pooler             the pooler of n2 serves the replica (a standby) and the primary (through the forwarder)
 #   lb                 the project's load balancer host answers with the route it took
+#   logs               a request that n2's proxy served on the replica's endpoint is in the leader's answer of the
+#                      project's log query, under the replica's identifier
 # 4. Planned move of one project, with a continuous writer through n2's proxy
 #   project-switchover `supavise projects failover <ref>`: n2 becomes its home, zero acknowledged rows lost
 #   branch-follower    while the first project is homed on n2: a schema-only branch of it is homed on n2 too and
@@ -85,7 +87,7 @@ RESULTS_TITLE="Two-server release test"
 MULTI_FAKE_AWS=0                 # lib-checks.sh does not start the fake AWS service (the spike's fakeaws checks use it)
 export MULTI_FAKE_AWS
 FACT_PREFIX=replication
-CHECK_ORDER="incus services launch boot prep net install claim projects storage token join cluster follower-status replica-setup replica-shapes replica-read replica-ddl signing-keys pooler lb project-switchover branch-follower project-failback branch-plan server-switchover server-failback hard-failover fenced rejoin upgrade-refused upgrade-leader upgrade-follower status-final follower-status-final"
+CHECK_ORDER="incus services launch boot prep net install claim projects storage token join cluster follower-status replica-setup replica-shapes replica-read replica-ddl signing-keys pooler lb logs project-switchover branch-follower project-failback branch-plan server-switchover server-failback hard-failover fenced rejoin upgrade-refused upgrade-leader upgrade-follower status-final follower-status-final"
 CHECK_ON_FAIL=on_fail
 
 # One prefix and one domain for the cluster: a joining server takes the leader's settings, and a domain left to the
@@ -399,6 +401,25 @@ c_lb() {
   [[ -n $route ]] || fail "the load balancer host of $ref answered without X-Supavise-Route"
   [[ $route == "$ref" || $route == "$ref"-rr-* ]] || fail "the load balancer sent the read to '$route'"
   echo "# the load balancer host of $ref routed a read to ${route/$ref/<ref>}"
+}
+
+c_logs() {
+  needs replica-setup
+  local ref ident marker sql q i
+  ref=$(sget ref1) ident=$(sget ident1)
+  marker=logs_follower_$RANDOM$RANDOM
+  # No table has this name: PostgREST refuses, and n2's proxy records the request all the same.
+  onl n2 replica_get "$ident" "$ref" "/rest/v1/$marker" >/dev/null || fail "the replica's endpoint on n2 did not answer"
+  sql="select log_attributes['identifier'] as i from logs where source = 'edge_logs' and log_attributes['request.path'] = '/rest/v1/$marker'"
+  q=$(python3 -c 'import sys,urllib.parse; print(urllib.parse.quote(sys.argv[1], safe=""))' "$sql")
+  for ((i = 0; i < 30; i++)); do
+    onl n1 papi GET "/v1/projects/$ref/analytics/endpoints/logs?sql=$q" >"$WORK/logs-follower.json" || true
+    [[ $(json_get '[r["i"] for r in d.get("result", [])]' <"$WORK/logs-follower.json" 2>/dev/null) == "['$ident']" ]] && break
+    sleep 2
+  done
+  [[ $(json_get '[r["i"] for r in d.get("result", [])]' <"$WORK/logs-follower.json") == "['$ident']" ]] \
+    || { cat "$WORK/logs-follower.json" >&2; fail "the request n2 served on $ident is not in n1's answer"; }
+  echo "# n1's log query has the request that n2 served, under the replica's identifier"
 }
 
 # ---- 4. planned move of one project ----------------------------------------------------------------------------
@@ -792,6 +813,7 @@ check replica-ddl "a new table is served by the replica's endpoint" c_replica_dd
 check signing-keys "a rotation and a revoke of the signing keys reach the replica; a revoked key's tokens are refused there" c_signing_keys
 check pooler "the pooler of n2 serves the replica and the primary" c_pooler
 check lb "the load balancer host routes a read" c_lb
+check logs "a request the follower served is in the leader's log answer" c_logs
 check_snap project-switchover "projects failover moves the project to n2 with no acknowledged row lost" c_project_switchover
 check branch-follower "a branch is homed on its parent's server; one with data is refused naming it; the plan names the branch" c_branch_follower
 check_snap project-failback "projects failover moves it back to n1" c_project_failback

@@ -6,14 +6,45 @@
 // A probe works on resources of its own (the probe parent "crawl-probe", branches made for it) or on the fixtures
 // whose state it exists to change (the paused, idle and scheduled branches), so no probe depends on another's leftovers.
 import { execFileSync } from 'node:child_process'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 import { newPage, openContext, pageText, settle, shot, signIn } from './browser.mjs'
-import { baseUrl } from './lib.mjs'
+import { baseUrl, newShapes } from './lib.mjs'
 import { createBranch, deployFunction, Failure, redact, sleep, waitBranch, waitFor } from './node.mjs'
 
 const ok = (cond, msg) => {
   if (!cond) throw new Failure(msg)
+}
+
+// ---- the log pages ---------------------------------------------------------------------------------
+// Each collected stream's page with the route that shows it. The Unified page (/logs) reads edge and Postgres rows.
+const LOG_PAGES = [
+  ['edge_logs', 'logs/edge-logs'], ['postgres_logs', 'logs/postgres-logs'], ['postgrest_logs', 'logs/postgrest-logs'],
+  ['auth_logs', 'logs/auth-logs'], ['storage_logs', 'logs/storage-logs'], ['realtime_logs', 'logs/realtime-logs'],
+  ['supavisor_logs', 'logs/pooler-logs'], ['function_edge_logs', 'logs/edge-functions-logs'], ['edge_logs', 'logs'],
+]
+const CORPUS = fileURLToPath(new URL('../../../internal/logs/logql/testdata/queries.jsonl', import.meta.url))
+
+// logTraffic makes a request, a statement or a login that each collected stream writes a line for, at the levels a node
+// runs the services with: refused requests, a failed statement, a wrong password at the pooler.
+async function logTraffic(e, ref, keys) {
+  const hit = (method, path, key, opts) => e.node.project(ref, method, path, key, opts)
+  await hit('GET', '/rest/v1/crawl_logs_no_table', keys.publishable)
+  await hit('GET', '/realtime/v1/api/crawl-logs', keys.publishable)
+  await hit('POST', '/auth/v1/token?grant_type=password', keys.publishable, { body: { email: 'nobody@example.com', password: 'wrong-password' } })
+  await hit('GET', '/storage/v1/object/crawl-no-bucket/x', keys.secret)
+  if (e.cfg.functions !== false) await hit('GET', '/functions/v1/hello', keys.publishable)
+  await e.node.sql(ref, 'select * from crawl_logs_no_table').catch(() => {})
+  // The pooler's session port is the one of studio-crawl.sh; psql is the artifact's, which the supavise user can run.
+  try {
+    execFileSync('sudo', ['-u', 'supavise', 'sh', '-c',
+      'PGPASSWORD=wrong "$(ls -d /var/lib/supavise/artifacts/postgres/*/bin/psql | head -1)" "host=127.0.0.1 port=$1 user=postgres.$2 dbname=postgres sslmode=disable connect_timeout=10" -c "select 1"',
+      'sh', String(e.cfg.pooler_session ?? 15432), ref], { stdio: 'ignore', timeout: 30_000 })
+  } catch {
+    // the login is meant to fail
+  }
 }
 
 class Env {
@@ -578,6 +609,68 @@ export const PROBES = [
     },
   },
 ]
+
+PROBES.push(
+  {
+    name: 'log-pages-show-rows',
+    async run(e) {
+      const ref = e.fx.projects.A
+      const keys = await e.node.keys(ref)
+      const pages = LOG_PAGES.filter(([s]) => e.cfg.functions !== false || s !== 'function_edge_logs')
+      // Through the API first, with the traffic repeated: a page asks once, so the rows have to be there before it opens.
+      for (const source of new Set(pages.map(([s]) => s))) {
+        let tries = 0
+        await waitFor(`rows in ${source}`, async () => {
+          if (tries++ % 5 === 0) await logTraffic(e, ref, keys)
+          const sql = encodeURIComponent(`select id from logs where source = '${source}' limit 1`)
+          const r = (await e.node.api('GET', `/v1/projects/${ref}/analytics/endpoints/logs?sql=${sql}`)).json
+          return !r.error && r.result.length > 0
+        }, { timeout: 180_000, every: 3000 })
+      }
+      const page = await e.page()
+      const failed = []
+      for (const [source, route] of pages) {
+        const from = e.tracker.logQueries.length
+        await e.goto(page, `/project/${ref}/${route}`)
+        const mine = () => e.tracker.logQueries.slice(from).filter((q) => q.sql.includes(`'${source}'`))
+        try {
+          await waitFor(`${route} to get rows of ${source}`, () => mine().some((q) => !q.error && q.rows > 0), { timeout: 45_000, every: 500 })
+          // A page sends its rows, chart and counts side by side: the others are judged once the page is quiet.
+          await settle(page)
+          ok(!mine().some((q) => q.error && !/busy/.test(q.error)), 'a query of the page answered an error')
+          // The Unified page words its error differently from the others.
+          await e.expectNoText(page, /Error fetching|Failed to retrieve logs/, route)
+        } catch (err) {
+          failed.push(`${route}: ${err.message}; answers: ${JSON.stringify(mine().map((q) => [q.rows, q.error])).slice(0, 200)}`)
+        }
+      }
+      ok(failed.length === 0, failed.join(' | '))
+      return `${pages.length} log pages got rows`
+    },
+  },
+  {
+    // Last, over every log query of the run: the route pass and the probe above.
+    name: 'log-queries-answered',
+    async run(e) {
+      const seen = e.tracker.logQueries
+      ok(seen.length > 0, 'the run captured no log query')
+      const corpus = readFileSync(CORPUS, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l))
+      const fresh = newShapes(seen, corpus)
+      writeFileSync(join(e.outDir, 'log-sql-new.jsonl'), fresh.map((q) => `${JSON.stringify(q)}\n`).join(''))
+      // An error that says that a stream is not collected, or that the node is busy, is an answer; any other one is a
+      // query that Studio sends and the engine does not take. A query that names only streams a node does not collect
+      // is not judged: the Multigres chart, for one, uses a function the engine does not have.
+      const collected = new Set(LOG_PAGES.map(([s]) => s))
+      const onlyUncollected = (sql) => {
+        const named = [...sql.matchAll(/'([a-z_]+_logs)'/g)].map((m) => m[1])
+        return named.length > 0 && !named.some((s) => collected.has(s))
+      }
+      const bad = seen.filter((q) => q.error && !/does not collect|cannot be shown|busy/.test(String(q.error)) && !onlyUncollected(q.sql))
+      ok(bad.length === 0, `${bad.length} log queries answered an error, first on ${bad[0]?.page}: ${String(bad[0]?.error).slice(0, 200)} (log-sql.jsonl has them all)`)
+      return `${seen.length} log queries, ${fresh.length} shapes the corpus does not have (log-sql-new.jsonl)`
+    },
+  },
+)
 
 export async function runProbes({ browser, cfg, fx, node, tracker, log, outDir }) {
   const env = new Env({ browser, cfg, fx, node, tracker, outDir })

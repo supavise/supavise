@@ -395,7 +395,7 @@ FEATURES = [
     ("plug", "MCP for AI tools", "AI tools sign in to your server's MCP endpoint with OAuth, and your own app can serve an MCP server from an Edge Function"),
     ("assistant", "AI Assistant", "Studio's AI Assistant with your own key, on OpenAI or any OpenAI-compatible gateway"),
     ("advisors", "Advisors", "Hosted's security and performance database checks, in the dashboard, CLI and MCP"),
-    ("pulse", "Monitoring", "CPU, memory and disk reports, resource warnings, and alerts by email or webhook"),
+    ("pulse", "Logs and monitoring", "Logs in Studio and MCP, CPU, memory and disk reports, warnings, email or webhook alerts"),
     ("backup", "Backups", "Point-in-time restore from the dashboard, including Storage files"),
     ("migrate", "Move from hosted", "Move a project from hosted Supabase with its data, users and legacy keys, or back again"),
     ("bucket", "Storage on S3", "Move Storage's files to an S3 bucket in place, with a short pause for writes"),

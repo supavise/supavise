@@ -347,21 +347,31 @@ The Compute and Disk page reads the disk percentage as `(disk_fs_used_system + d
 
 ## Logs, request charts and hosted-only pages
 
-A node has no log store and no hosted platform behind it. A stub that answers "success" or "nothing" for such a call reads as "no errors" or "it worked", so these calls are answered by handlers (`internal/api/analytics.go`, `unsupported.go`, `webhooks.go`). The renderings below come from reading Studio at the pinned commit; `studio/spike.sh` does not visit these pages.
+A node keeps its own log records (`internal/logs`) and has no hosted platform behind it. A stub that answers "success" or "nothing" for such a call reads as "no errors" or "it worked", so these calls are answered by handlers (`internal/api/analytics.go`, `unsupported.go`, `webhooks.go`). The renderings below come from reading Studio at the pinned commit; `studio/spike.sh` does not visit these pages.
 
-**Log queries.** `GET` and `POST` `/platform/projects/{ref}/analytics/endpoints/logs.all`, `logs.all.otel` and `logs`, and `GET` and `POST /v1/projects/{ref}/analytics/endpoints/logs` answer `200 {"result": [], "error": "<string>"}`. The string says that Supavise collects no logs for the dashboard and names ``supavise logs <ref>``; once the cluster has a second node it also names the node that hosts the project, because the command reads the journal of the server it runs on. The spec's `error` is a string or an object whose `code`, `errors`, `message` and `status` are all required, so a string is the only valid short form. `GET /v1/projects/{ref}/analytics/endpoints/logs.all` answers `410`, as hosted does since 2026-09-23 (its spec lists nothing else).
+**Log queries, with logs collected.** While `[logs]` is enabled, `configcat.go` turns `otelLegacyLogs` and `otelUnifiedLogs` on, so Studio sends ClickHouse SQL. These answer from the node's records:
 
-| Caller | What it does with the string |
+| Route | Studio and MCP callers |
+|---|---|
+| `GET`, `POST /platform/projects/{ref}/analytics/endpoints/logs.all.otel` and `logs` | The per-product log pages (rows, count, chart, single row), the Logs Explorer, Unified Logs (also a function's Logs tab), the functions list's last-hour counts |
+| `GET`, `POST /v1/projects/{ref}/analytics/endpoints/logs` | The MCP server's log tools |
+| `GET .../analytics/endpoints/functions.combined-stats` (platform and v1) | The function overview chart. CPU, memory and console counts are not in the answer, and Studio draws them as 0 |
+
+The answer is `200 {"result": [...], "error"?: "<string>"}`. A refusal, a source that is not collected (`function_logs`, `auth_audit_logs`, `workflow_run_logs` and others) and a source that cannot be answered have an `error` that ends with where `supavise logs <ref>` reads the service logs. `GET` takes `sql`, `iso_timestamp_start` and `iso_timestamp_end`; `POST` takes them in a JSON body.
+
+**What keeps refusing.** `logs.all` (BigQuery SQL, which Reports send; `otelReports` stays off), `functions.req-stats`, `functions.resource-usage`, `api_keys.last_used.otel`, `project.metrics`, `project.metrics.otel` and `service-health` answer `200 {"result": [], "error": "Supavise does not collect this for the dashboard. ..."}`. With `[logs]` disabled, they and the log queries answer "Supavise does not collect logs for the dashboard, so there is nothing to query here." Both texts name `supavise logs <ref>`, and once the cluster has a second node the node that hosts the project. The spec's `error` is a string or an object whose `code`, `errors`, `message` and `status` are all required, so a string is the only valid short form. `GET /v1/projects/{ref}/analytics/endpoints/logs.all` answers `410`, as hosted does since 2026-09-23 (its spec lists nothing else).
+
+| Caller | What it does with an `error` string |
 |---|---|
 | Logs explorer, per-product log pages (`useLogsQuery`, `useLogsPreview`) | Show it in the "Error fetching logs" block in place of the table. The event chart above the table stays empty. |
 | API report (`useApiReport`), Auth overview error cards (`OverviewErrors.constants.ts`) | Throw it: each chart or card shows the message. |
 | Unified logs (`unified-logs-infinite-query.ts`) | Throws it; the page shows its error state. |
 | Edge Functions list, last-hour stats | `handleError` on a string, which gives a generic error. |
 | API keys, "last used" (`api_keys.last_used.otel`) | Throws it; the page would say it cannot load the requests of the last 24 hours, but the flag that shows the column (`showApiKeysLastUsed`) is off here. |
-| MCP `get_logs`, `query_logs` | The tool returns the whole body wrapped as untrusted data, so the model reads the string. |
-| Auth report charts (`data/reports/v2/auth.config.ts`), Edge Function overview (`functions.combined-stats`, `functions.req-stats`, `functions.resource-usage`) | **Ignore it and draw zeros.** Studio reads `result` only. No answer from the server changes that short of a log store. |
+| MCP log tools | The tool returns the whole body wrapped as untrusted data, so the model reads the string. |
+| Auth report charts (`data/reports/v2/auth.config.ts`), Edge Function overview (`functions.combined-stats`, `functions.req-stats`, `functions.resource-usage`) | **Ignore it and draw zeros.** Studio reads `result` only. |
 
-`auth.metrics` (the Auth overview's numbers) answers `400` with the same pointer: an empty answer shows zero sign-ups and zero active users, and Studio shows its own error alert for a refusal. `service-health` and `project.metrics` answer like the log queries; Studio's Observability overview, which reads them, is behind a feature flag that is off here.
+`auth.metrics` (the Auth overview's numbers) answers `400` with the same pointer: an empty answer shows zero sign-ups and zero active users, and Studio shows its own error alert for a refusal. `service-health` and `project.metrics` are among the refusals above; Studio's Observability overview, which reads them, is behind a feature flag that is off here.
 
 **Request charts.** `GET /platform/projects/{ref}/analytics/endpoints/usage.api-counts` (and the v1 twin) answers one row per bucket of the `interval` Studio sends: `1hr` is 61 minute buckets, `1day` 25 hour buckets, `7day` 8 UTC day buckets (the other values of the spec's enum, `15min`, `30min`, `3hr` and `3day`, work too). Each row holds `timestamp` and `total_rest_requests`, `total_auth_requests`, `total_storage_requests` and `total_realtime_requests`, counted by the edge proxy of the server that answers (`internal/reqstats`). Empty buckets are in the answer, so Studio draws a continuous chart and does not fill gaps itself. `total_rest_requests` counts `/rest/v1` only (`/graphql/v1` and `/functions/v1` are counted separately and not charted). Studio declares the four field names and reads them; it does not show how hosted computes them, so the grouping is Supavise's. The counts start at zero when `supavise serve` starts and cover the requests this server's proxy served: on a two-server cluster the Management API runs on the leader, so the chart leaves out what the follower's proxy served. `usage.api-requests-count` answers the total of the current UTC hour and the 23 before it; Studio does not call it.
 

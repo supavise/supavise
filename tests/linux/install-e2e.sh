@@ -465,7 +465,8 @@ out=$(timeout 120 $SV update run --dry-run --at 2026-10-05T01:30:00Z 2>&1) || fa
 [[ ! -e /var/lib/supavise/update ]] || fail "update state sits in the supavise-writable state directory"
 [[ ! -d /var/lib/supavise-upgrade ]] || [[ $(stat -c %U /var/lib/supavise-upgrade) == root ]] || fail "/var/lib/supavise-upgrade is not owned by root"
 # The installer flags set the same keys.
-deploy/install.sh --binary "$SUPAVISE_BIN" --auto-upgrade=false --maintenance-window "Sun 04:00-06:00" >/dev/null 2>&1 || fail "re-run with --auto-upgrade=false"
+RERUN_LOG=$(mktemp)
+deploy/install.sh --binary "$SUPAVISE_BIN" --auto-upgrade=false --maintenance-window "Sun 04:00-06:00" >"$RERUN_LOG" 2>&1 || fail "re-run with --auto-upgrade=false: $(tail -15 "$RERUN_LOG")"
 [[ $($SV update config | grep -E '^(mode|window)' | tr '\n' ' ') == 'mode = "notify" window = "Sun 04:00-06:00" ' ]] || fail "the installer flags did not set the update settings: $($SV update config)"
 [[ $(grep -c '^OnCalendar=' "$T") == 8 ]] || fail "back in notify mode with OS updates on, the timer still ticks for the reboot"
 log "OS security updates can be switched off and on, and a re-run keeps the choice"
