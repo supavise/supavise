@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net/http"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 )
@@ -294,12 +295,30 @@ func TestWithFrameAncestorsNone(t *testing.T) {
 	}
 }
 
+// lockedBuffer is a log sink that the harness's background sync can write while the test reads it.
+type lockedBuffer struct {
+	mu sync.Mutex
+	b  bytes.Buffer
+}
+
+func (l *lockedBuffer) Write(p []byte) (int, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.b.Write(p)
+}
+
+func (l *lockedBuffer) String() string {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.b.String()
+}
+
 // T4: nothing of a request's query reaches the access log, and nothing of the gate's answer does either.
 func TestAccessLogHasNoQuery(t *testing.T) {
-	var logs bytes.Buffer
+	logs := &lockedBuffer{}
 	g := &fakeGate{query: "project_ref=abcdefghijklmnopqrst"}
 	h := newMCPHarness(t, g, func(o *Options) {
-		o.Logger = slog.New(slog.NewTextHandler(&logs, &slog.HandlerOptions{Level: slog.LevelDebug}))
+		o.Logger = slog.New(slog.NewTextHandler(logs, &slog.HandlerOptions{Level: slog.LevelDebug}))
 	})
 	const secret = "sbp_oauth_0123456789abcdef0123456789abcdef01234567"
 	for _, host := range []string{"api." + testDomain, "studio." + testDomain} {
