@@ -63,11 +63,9 @@ func TestFollowerForwardsTheManagementAPI(t *testing.T) {
 
 // With the leader's listener gone the follower says so.
 func TestFollowerReportsAnUnreachableLeader(t *testing.T) {
-	admin := newUpstream(t, "admin")
-	addr := admin.addr()
-	admin.srv.Close()
+	// Port 1: nothing listens there, and a port that a test closed could be taken by another test's server.
 	h := newHarness(t, func(o *Options) {
-		o.Config.Listen.Admin = addr
+		o.Config.Listen.Admin = "127.0.0.1:1"
 		o.Cluster = &Cluster{Leader: func() bool { return false }}
 	})
 	if resp, body := h.req("GET", "api."+testDomain, "/platform/projects"); resp.StatusCode != http.StatusBadGateway || !strings.Contains(body, "Upstream unavailable") {
