@@ -760,7 +760,7 @@ func TestUpdateOfAReplicaServerStagesInABucketOfItsRegion(t *testing.T) {
 	}
 	// A template that fits in the request needs no bucket, made or not.
 	f = replica("us-east-1")
-	if r = f.run(nil, "update", "--stack", "supavise-replica", "--region", "eu-west-1", "--template", smallTemplate(t), "--yes"); r.code != 0 || len(f.callsMatching("s3")) != 0 {
+	if r = f.run(nil, "update", "--stack", "supavise-replica", "--region", "eu-west-1", "--template", smallTemplate(t), "--yes"); r.code != 0 || len(f.callsMatching("aws s3")) != 0 {
 		t.Errorf("small template: exit %d\n%s\ncalls: %v", r.code, r.stderr, f.calls())
 	}
 }

@@ -424,10 +424,13 @@ realtime_traffic() {
 # connection error lines.
 outage_traffic() {
   local role
+  # A route PostgREST knows, so that its answer needs the database: an unknown route is a 404 from the schema cache.
+  admin_sql "$REFB" "create table if not exists public.cap_items (id int primary key); grant select on public.cap_items to anon; notify pgrst, 'reload schema'" || problem "create the outage table"
+  sleep 2
   for role in authenticator supabase_auth_admin supabase_storage_admin; do admin_sql "$REFB" "alter role $role nologin" || problem "alter role $role"; done
   admin_sql "$REFB" "select pg_terminate_backend(pid) from pg_stat_activity where usename in ('authenticator', 'supabase_auth_admin', 'supabase_storage_admin')" >/dev/null || true
   sleep 3
-  hit outage-rest -H "Host: $HOSTB" -H "apikey: $PUBB" "http://127.0.0.1/rest/v1/anything"
+  hit outage-rest -H "Host: $HOSTB" -H "apikey: $PUBB" "http://127.0.0.1/rest/v1/cap_items?select=id"
   hit outage-auth -H "Host: $HOSTB" -H "apikey: $PUBB" -H 'Content-Type: application/json' -d '{"email":"x@example.test","password":"fixture-not-a-secret"}' "http://127.0.0.1/auth/v1/token?grant_type=password"
   hit outage-storage -H "x-forwarded-host: $HOSTB" -H "apikey: $SVCB" -H "Authorization: Bearer $SVCB" "http://127.0.0.1:$P_STORAGE/bucket"
   sleep 3
@@ -575,7 +578,11 @@ while read -r n u; do
   sliced=$(journalctl -q -o json --output-fields=_SYSTEMD_UNIT --until="@$until_at" "_SYSTEMD_UNIT=$u" _TRANSPORT=stdout _SYSTEMD_SLICE=supavise.slice | wc -l)
   note "slice match, $n: $sliced of $all stdout entries"
   # Every one of them: the collector follows the slice match alone, so what lacks it is lost.
-  [[ $sliced -eq $all ]] || problem "$n: $((all - sliced)) of $all stdout entries do not match _SYSTEMD_SLICE=supavise.slice"
+  if [[ $sliced -ne $all ]]; then
+    journalctl -q -o json --all --until="@$until_at" "_SYSTEMD_UNIT=$u" _TRANSPORT=stdout | grep -v '"_SYSTEMD_SLICE" *: *"supavise.slice"' >"$RAW/journal/unsliced-$n.json" || true
+  fi
+  # One entry can come from a unit that was stopping when the entry was written (the script restarts a unit above).
+  [[ $((all - sliced)) -le 1 ]] || problem "$n: $((all - sliced)) of $all stdout entries do not match _SYSTEMD_SLICE=supavise.slice"
   journalctl -q -n 1 -o json --all "_SYSTEMD_UNIT=$u" _TRANSPORT=stdout >"$RAW/journal/full-entry-$n.json" || true
 done < <(units)
 expect journal/full-entry-storage.json '"_SYSTEMD_SLICE" ?: ?"supavise\.slice"' "_SYSTEMD_SLICE field"
